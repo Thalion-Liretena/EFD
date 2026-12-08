@@ -40,6 +40,7 @@ EFD.scenario          everything in one file: story setup, Lorebook and all scri
 Iskara-Map.html       a map of Iskara to look at outside NovelAI (not needed to play)
 Iskara.png            the same map as a picture
 README.md             this guide
+screenshots/          the pictures in this guide
 lorebook/EFD.lorebook the Iskara Lorebook on its own
 scripts/              every script on its own (*.naiscript)
 ```
@@ -62,9 +63,12 @@ The Lorebook holds nations, regions, cities, locations, characters, factions, fa
 
 ## Installation
 
-**Recommended: the scenario.** In NovelAI, import `EFD.scenario` and start a new story from it. It brings the Lorebook, the story settings and every script, in the right order. Nothing else is needed.
+**Recommended: the scenario.** In NovelAI, import `EFD.scenario` and start a new story from it. It brings the Lorebook, the story settings and every script, in the right order. Nothing else is needed, but two things matter:
 
-**By hand** (for an existing story): import `lorebook/EFD.lorebook` into the story's Lorebook, then add the files in `scripts/` as story scripts. Core, Base, Theme and Map are the foundation; the others are modules you can leave out, although they work best together. A good order is: Core, Base, Theme, Map, Character, Inventory, Encounter, Encounter-Data, Journal, Promotion, Relationships, Dungeons, Dungeons-Data, Dungeons-Theme.
+- **Enable all scripts when you load the scenario.** NovelAI shows the scenario's scripts when you import it; keep every one of them switched on. The suite only works with all of them running.
+- **Grant every permission the scripts ask for.** The first time a script needs something (for example to make AI requests or to edit the story), NovelAI asks you to allow it. Allow all of them, or parts of the suite stay silent.
+
+**By hand** (for an existing story): import `lorebook/EFD.lorebook` into the story's Lorebook, then add the files in `scripts/` as story scripts. Core, Base, Theme and Map are the foundation; the others are modules you can leave out, although they work best together. A good order is: Core, Base, Theme, Map, Character, Inventory, Encounter, Encounter-Data, Journal, Promotion, Relationships, Dungeons, Dungeons-Data, Dungeons-Theme. Enable the scripts you add, and grant their permissions when asked, as above.
 
 Everything the suite keeps is saved **per story**. Two stories never share a character, an inventory or a position on the map.
 
@@ -100,6 +104,8 @@ Most EFD dialogs share one layout: a list of sheets on the left, the selected sh
 
 The Settings dialog lists every installed EFD script on the left. Each module's own settings are described in its section below. Core's own pages:
 
+![The Settings dialog on the Core page](screenshots/settings-core.png)
+
 **Core**
 - **Button Style**: full toolbar buttons or icons only.
 - **Date Format**, **Time Format** and **Temperature Unit** (°C or °F): how dates, times and temperatures are shown, and how the AI is told to write them.
@@ -113,6 +119,8 @@ The Settings dialog lists every installed EFD script on the left. Each module's 
 
 The **Map** button opens the map dialog: an 11 × 11 tile view of Iskara in the middle, with information and actions in the columns beside it.
 
+![The map dialog: the tile view, the current location and the Camp, Forage and Tile actions](screenshots/map.png)
+
 ### The map
 
 - Your tile has a yellow border and an **@**. Tiles you can move to have a **green border**. Click one to travel there.
@@ -123,6 +131,8 @@ The **Map** button opens the map dialog: an 11 × 11 tile view of Iskara in the 
 - **At night you cannot travel** on the surface. The map says "It is too dark to travel, you need to camp." A journey started by day that runs into the night camps on its own and goes on at sunrise.
 - Weather, deep water and some rivers can block a step. Bridges, fords and ferries are crossed by walking.
 - Under the map, **Current location** describes your tile: nation, region, terrain, settlement, nearby places, weather. **Pop-out** opens the same information, with date and time, in a small window that stays open while you write.
+
+<img src="screenshots/popout-tile-info.png" alt="The Tile Info pop-out window" width="215">
 
 ### The side columns
 
@@ -173,6 +183,10 @@ The **Character** button opens your sheet.
 - **Confirm Character**: the checks your character must pass, **Select Region**, **Generate Starting Equipment** and **Confirm Character**. After confirmation you can no longer set attributes, skills and race by hand; from then on they improve through use (see [Getting better](#getting-better)).
 - **Import / Export**: copy your character out as text, or paste one in.
 
+![The Attributes page of the character sheet](screenshots/character-attributes.png)
+
+![The Skills page of the character sheet](screenshots/character-skills.png)
+
 ### Skill checks
 
 Skill checks work in **Text Adventure** mode.
@@ -184,6 +198,8 @@ Skill checks work in **Text Adventure** mode.
 5. The result (critical failure, failure, draw, success, critical success) goes to the AI for that one response, and a toast shows the roll.
 
 Without a selected skill, nothing is rolled. Your standing with a faction makes social checks with its members easier or harder.
+
+<img src="screenshots/popout-skills.png" alt="The Pop-out Skills window with a selected skill" width="218">
 
 ### Getting better
 
@@ -241,6 +257,8 @@ Item types: Clothing, Armor, Accessory, Bag, Weapon, Survival, Light, Tool, Cons
 
 New items from trades, loot or the AI always arrive in **Unassigned**, so you decide where they go.
 
+![The Worn page of the Inventory, with one sheet per container on the left](screenshots/inventory-worn.png)
+
 ### Inventory settings
 
 - **Cheats**: show the Add Item sheet, and allow another starting kit (needs Character cheats too).
@@ -272,6 +290,8 @@ Things that happened in the world and have reached you, newest first, with searc
 
 Every place you know: settlements, named landmarks and features, and every location you have discovered by walking near it. Search by name, and filter by nation, region and type with **Show Filter**.
 
+![The Locations page of the Journal](screenshots/journal-locations.png)
+
 ### Story content (cheat)
 
 With the Journal cheat on (Settings > Journal), this sheet lists every arc, event and quest in the Lorebook, with **Trigger**, **Offer**, **Start** and **Reset**. It also shows any entry it could not read.
@@ -299,6 +319,8 @@ The **Relationships** button opens these sheets:
 - **Import / Export**.
 
 You can also select a name or passage in the story, right-click and choose **Review Relationships**. A name without a bond creates the bond directly.
+
+![The Add Bond page of the Relationships dialog](screenshots/relationships-add-bond.png)
 
 ### Relationships settings
 
