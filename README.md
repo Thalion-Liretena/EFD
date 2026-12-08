@@ -222,12 +222,14 @@ Every level of a negative effect is −1 on all skill checks.
 | Effect | Comes from | Goes away |
 | --- | --- | --- |
 | Thirsty, Hungry (1–3) | A midnight without water or food. | Drinking or eating. |
-| Wounded (up to 1 + Constitution) | A significant wound in the story (the AI is asked after each response), traps. One wound too many makes you **Incapacitated**. | Treat Wounds (once a day), a nightly recovery roll. |
-| Exhausted (1–3) | 24 hours awake without 6 hours of sleep. | 6 hours of sleep in one stretch. |
-| Sick (1–3) | Untreated wounds that fester. | The nightly recovery roll. |
-| Poisoned (1–3) | Poison in the story, traps. | Treat Poison (once a day), the nightly recovery roll. |
+| Wounded (up to 1 + Constitution) | A significant wound in the story (the AI is asked after each response), traps. One wound too many makes you **Incapacitated**. | Treat Wounds (once a day), a nightly recovery roll, **Assess Healing**. |
+| Exhausted (1–3) | 24 hours awake without 6 hours of sleep. | 6 hours of sleep in one stretch, restoring magic (**Assess Healing**). |
+| Sick (1–3) | Untreated wounds that fester. | The nightly recovery roll, **Assess Healing**. |
+| Poisoned (1–3) | Poison in the story, traps. | Treat Poison (once a day), the nightly recovery roll, **Assess Healing**. |
 | Well Rested (+1) | A full night's sleep in a settlement. | The next midnight. |
 | Incapacitated | Too many wounds. No skill checks, no travel. | Any wound healing. |
+
+Healing in the story counts when you select it and choose **Assess Healing** in the right-click menu (see [Right-click menu](#right-click-menu)). Healed wounds or poison count as that day's treatment, so they do not fester.
 
 At each midnight you eat and drink one day of rations, unless you already did. Nights in a settlement cost no rations.
 
@@ -392,6 +394,7 @@ Select text in the story and right-click:
 | --- | --- |
 | **Fetch transaction** | Reads a trade, payment or gift from the selection: coins, rations and items. You review and correct everything before **Confirm**. |
 | **Fetch mending offer** | Select the passage with a craftsman. Tick the items you want mended; the AI says which they can fix, the price and how long it takes. **Accept** pays and moves time on. |
+| **Assess Healing** | Select the passage where you are healed: your own first aid, a spell, medicine, a companion or a healer. The AI says which levels of Wounded, Sick, Poisoned and Exhausted it removes. If the story mentions paying the healer, a window shows the price: **Confirm** pays and heals, **Cancel** changes nothing. Without a payment the healing applies at once. Each passage heals only once. |
 | **Fetch Task** / **Fetch Stage** | Drafts a task, or the next stage of a task, from the selection. You review it before saving. |
 | **Review Relationships** | Reviews the selection for relationship changes, or creates a bond for a selected name. |
 | **Promote Character** / **Promote Location** | Creates a Lorebook sheet from the selection. |
