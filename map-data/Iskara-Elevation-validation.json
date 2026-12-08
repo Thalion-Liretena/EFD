@@ -1,0 +1,257 @@
+{
+  "byLayer": {
+    "surface": {
+      "flat": 7476,
+      "hills": 1542,
+      "valley": 626,
+      "highlands": 845,
+      "mountains": 849,
+      "basin": 476,
+      "canyon": 76,
+      "plateau": 158,
+      "ravine": 52
+    },
+    "underground": {
+      "flat": 1908,
+      "ravine": 61,
+      "basin": 189,
+      "valley": 88
+    }
+  },
+  "byRegion": {
+    "rime-verge": {
+      "flat": 118,
+      "hills": 84,
+      "valley": 55,
+      "highlands": 64,
+      "mountains": 119
+    },
+    "splitpine-valleys": {
+      "hills": 115,
+      "highlands": 114,
+      "mountains": 199,
+      "flat": 79,
+      "valley": 13
+    },
+    "hearthrange": {
+      "hills": 73,
+      "highlands": 99,
+      "mountains": 144,
+      "valley": 53,
+      "flat": 104
+    },
+    "blackfir-basin": {
+      "highlands": 41,
+      "flat": 213,
+      "mountains": 50,
+      "hills": 43,
+      "basin": 103
+    },
+    "blackreed-heath": {
+      "flat": 337
+    },
+    "lacquer-hills": {
+      "mountains": 14,
+      "highlands": 29,
+      "hills": 167,
+      "flat": 71,
+      "valley": 14
+    },
+    "sallow-moors": {
+      "flat": 191,
+      "basin": 2,
+      "valley": 8
+    },
+    "redgrass-steppe": {
+      "highlands": 42,
+      "mountains": 3,
+      "hills": 110,
+      "flat": 451,
+      "valley": 61
+    },
+    "venn-basin": {
+      "flat": 185,
+      "basin": 143,
+      "valley": 28
+    },
+    "alderbelt": {
+      "flat": 173,
+      "valley": 43,
+      "basin": 24
+    },
+    "westgrass": {
+      "flat": 197,
+      "hills": 27,
+      "highlands": 19,
+      "canyon": 2,
+      "mountains": 1
+    },
+    "crown-basin": {
+      "flat": 179,
+      "valley": 19,
+      "basin": 87
+    },
+    "breakwater-isles": {
+      "flat": 183
+    },
+    "eastreach-prairie": {
+      "flat": 189,
+      "hills": 43,
+      "highlands": 27,
+      "mountains": 12
+    },
+    "reedbank-reach": {
+      "flat": 137,
+      "valley": 28,
+      "hills": 42,
+      "highlands": 5
+    },
+    "lantern-coast": {
+      "hills": 67,
+      "flat": 298,
+      "highlands": 51,
+      "valley": 4
+    },
+    "reed-coast": {
+      "flat": 365,
+      "hills": 10,
+      "valley": 1
+    },
+    "ashbarrow-hills": {
+      "valley": 21,
+      "flat": 97,
+      "hills": 130,
+      "highlands": 58
+    },
+    "reedwash": {
+      "flat": 268,
+      "valley": 33
+    },
+    "redstone-pass": {
+      "mountains": 84,
+      "highlands": 63,
+      "canyon": 25,
+      "valley": 6,
+      "hills": 59,
+      "flat": 85,
+      "plateau": 12
+    },
+    "flint-heights": {
+      "highlands": 39,
+      "hills": 20,
+      "flat": 10,
+      "mountains": 82,
+      "valley": 5,
+      "plateau": 10
+    },
+    "crownward-march": {
+      "flat": 76,
+      "hills": 54,
+      "highlands": 55,
+      "valley": 23
+    },
+    "pearl-delta": {
+      "flat": 577,
+      "hills": 19,
+      "highlands": 12,
+      "mountains": 3
+    },
+    "dryward": {
+      "plateau": 30,
+      "highlands": 17,
+      "hills": 11,
+      "flat": 55,
+      "valley": 2,
+      "mountains": 62,
+      "ravine": 8
+    },
+    "serewater-vale": {
+      "flat": 117,
+      "canyon": 21,
+      "valley": 60
+    },
+    "cinder-hills": {
+      "hills": 73,
+      "flat": 31,
+      "ravine": 14,
+      "highlands": 51,
+      "valley": 9
+    },
+    "scar-rim": {
+      "valley": 25,
+      "flat": 153,
+      "canyon": 28,
+      "plateau": 106
+    },
+    "thorn-barrens": {
+      "flat": 122,
+      "hills": 84,
+      "ravine": 28,
+      "highlands": 59,
+      "mountains": 76,
+      "valley": 6
+    },
+    "chain-of-wells": {
+      "valley": 11,
+      "flat": 252,
+      "basin": 8
+    },
+    "redwater-vale": {
+      "flat": 233,
+      "valley": 29,
+      "hills": 5
+    },
+    "lower-redwater": {
+      "flat": 93,
+      "hills": 14,
+      "valley": 25,
+      "ravine": 2
+    },
+    "confluence-reach": {
+      "flat": 272,
+      "valley": 9
+    },
+    "blackwater-basin": {
+      "flat": 229,
+      "valley": 17,
+      "basin": 89
+    },
+    "siltmouth": {
+      "flat": 145,
+      "basin": 20,
+      "hills": 1,
+      "valley": 11
+    },
+    "embergrass": {
+      "flat": 483
+    },
+    "rainward-march": {
+      "flat": 332,
+      "hills": 128
+    },
+    "mossvault": {
+      "flat": 185,
+      "hills": 163,
+      "valley": 7
+    },
+    "drowned-verge": {
+      "flat": 191
+    },
+    "ventward": {
+      "flat": 558,
+      "ravine": 22
+    },
+    "gloamvault": {
+      "flat": 464,
+      "ravine": 39
+    },
+    "spore-warrens": {
+      "flat": 533,
+      "basin": 189
+    },
+    "drowned-ways": {
+      "flat": 353,
+      "valley": 88
+    }
+  }
+}

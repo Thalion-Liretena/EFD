@@ -1,0 +1,412 @@
+# Echoes of the First Dawn (public beta)
+
+Echoes of the First Dawn (EFD) is a narrative RPG suite for NovelAI, set on Iskara, the grimdark continent of *The Black Inheritance*. You travel Iskara on a tile map, with a real clock, day and night, seasons and weather. When you camp, explore, visit a place, enter a dungeon or meet someone on the road, the suite hands the scene to the NovelAI story with everything the AI needs to know: where you are, what time it is, what the weather does and what just happened.
+
+The suite adds mechanics only where the AI tends to fail: travel time, weather, rations, wounds, belongings, relationships, skill checks. Everything else (trade, conversation, combat, consequences) stays in the story. There are no hit points; the **Wounded** status stands in for health.
+
+This is a **beta**. Expect rough edges, and keep backups of stories you care about.
+
+> **What the beta leaves out:** the premade story arcs, events and quests are not included. The Journal works fully, and its Arcs, Events and Quests categories and templates are in the Lorebook, so you can write your own (see [Writing your own arcs, events and quests](#writing-your-own-arcs-events-and-quests)).
+
+---
+
+## Contents
+
+- [Files](#files)
+- [Installation](#installation)
+- [Getting started](#getting-started)
+- [The toolbar](#the-toolbar)
+- [Settings (Core)](#settings-core)
+- [Map (Base)](#map-base)
+- [Character](#character)
+- [Inventory](#inventory)
+- [Journal](#journal)
+- [Relationships](#relationships)
+- [Encounters](#encounters)
+- [Dungeons](#dungeons)
+- [Promotion](#promotion)
+- [Right-click menu](#right-click-menu)
+- [What the AI reads](#what-the-ai-reads)
+- [Undo, retry and saving](#undo-retry-and-saving)
+- [Cheats](#cheats)
+- [Known limits](#known-limits)
+
+---
+
+## Files
+
+```
+EFD.scenario          everything in one file: story setup, Lorebook and all scripts (start here)
+Iskara-Map.html       a map of Iskara to look at outside NovelAI (not needed to play)
+Iskara.png            the same map as a picture
+README.md             this guide
+lorebook/EFD.lorebook the Iskara Lorebook on its own
+scripts/              every script on its own (*.naiscript)
+```
+
+| Script (`scripts/`) | What it is |
+| --- | --- |
+| `EFD-Core` | Required. Shared toolbar, Settings, AI requests and safe writes to the Author's Note, Lorebook and story. |
+| `EFD-Base` | The map: travel, clock, day and night, weather, camping, foraging, scene hand-off to the story. |
+| `EFD-Theme` | Map graphics for Base. |
+| `EFD-Map` | Map data for Base: the tiles of Iskara, climate zones, travel and weather rules. |
+| `EFD-Character` | Your protagonist: sheet, attributes, skills, status effects, skill checks. |
+| `EFD-Inventory` | Coins, rations, clothing, containers and belongings. |
+| `EFD-Journal` | Tasks and quests, news, known locations. |
+| `EFD-Encounter` + `EFD-Encounter-Data` | Random encounters while you travel, camp or play in the story. |
+| `EFD-Relationships` | Bonds with people, standing with factions, companions. |
+| `EFD-Promotion` | Turns people and places from the story into Lorebook sheets. |
+| `EFD-Dungeons` + `EFD-Dungeons-Data` + `EFD-Dungeons-Theme` | Explorable caves, crypts, ruins, vaults and more, walked cell by cell. |
+
+The Lorebook holds nations, regions, cities, locations, characters, factions, faiths, races, creatures, encounters, lore and the EFD Suite templates.
+
+## Installation
+
+**Recommended: the scenario.** In NovelAI, import `EFD.scenario` and start a new story from it. It brings the Lorebook, the story settings and every script, in the right order. Nothing else is needed.
+
+**By hand** (for an existing story): import `lorebook/EFD.lorebook` into the story's Lorebook, then add the files in `scripts/` as story scripts. Core, Base, Theme and Map are the foundation; the others are modules you can leave out, although they work best together. A good order is: Core, Base, Theme, Map, Character, Inventory, Encounter, Encounter-Data, Journal, Promotion, Relationships, Dungeons, Dungeons-Data, Dungeons-Theme.
+
+Everything the suite keeps is saved **per story**. Two stories never share a character, an inventory or a position on the map.
+
+The suite's AI requests use the model chosen in Core settings (GLM-4.6 by default). NovelAI gives each script a limited AI allowance that refills over a few minutes; if you click many AI actions quickly, a toast may ask you to wait.
+
+## Getting started
+
+1. **Create your character.** A new story opens a *Character Generation* dialog. Press **Character Generator**, choose a race (it sets your starting attributes and skills), fill in your name, sex, age and the rest, and spend your free points: 5 attribute points and 12 skill points.
+2. **Choose a starting region** on the **Confirm Character** page, and press **Generate Starting Equipment** if you want the AI to dress and equip you (clothing, a bag with belongings, a weapon, 10 silver, 10 copper and two days of food and water).
+3. **Confirm Character.** You are placed next to a random settlement of your starting region, the character sheet closes and the map opens.
+4. On the map, travel, or press **Visit...** or **Explore** to step into the story. From there you play in the story as usual, and the suite keeps the clock, weather and your situation up to date in the Author's Note.
+
+For skill checks, play in **Text Adventure** mode (see [Skill checks](#skill-checks)).
+
+## The toolbar
+
+EFD adds one row of buttons to the NovelAI script panel:
+
+| Button | Opens |
+| --- | --- |
+| Settings (gear icon) | Settings for every EFD script. |
+| **Map** | The map of Iskara (or the dungeon you are in). |
+| **Character** | Your character sheet. |
+| **Inventory** | Your belongings. |
+| **Journal** | Tasks, quests, news and known locations. |
+| **Relationships** | Bonds, factions and companions. |
+
+The **Button Style** setting in Core switches these between full buttons and icons only.
+
+Most EFD dialogs share one layout: a list of sheets on the left, the selected sheet on the right. Changes save as you make them; there is no Save or Apply button unless a form says so.
+
+## Settings (Core)
+
+The Settings dialog lists every installed EFD script on the left. Each module's own settings are described in its section below. Core's own pages:
+
+**Core**
+- **Button Style**: full toolbar buttons or icons only.
+- **Date Format**, **Time Format** and **Temperature Unit** (°C or °F): how dates, times and temperatures are shown, and how the AI is told to write them.
+- **Difficulty**: Forgiving, Balanced (default) or Unforgiving. Every skill check is one grade easier (Forgiving) or harder (Unforgiving). Encounters lean more helpful or more hostile to match. The dice are never changed.
+- **AI model for Requests**: GLM-4.6 (default) or Xialong. **Run Check** tests whether Xialong is available to you.
+
+**Ban**
+- **Banned Strings**: one word or phrase per line. Before every story generation the AI is told never to write them. Use it for words you are tired of seeing.
+
+## Map (Base)
+
+The **Map** button opens the map dialog: an 11 × 11 tile view of Iskara in the middle, with information and actions in the columns beside it.
+
+### The map
+
+- Your tile has a yellow border and an **@**. Tiles you can move to have a **green border**. Click one to travel there.
+- Hover a tile to see what it is: terrain, ground, vegetation, crops, roads, rivers, settlements and places.
+- The map shows the season (snow, autumn colours, dry season), the light of the time of day, and the weather when **Weather effects** is on.
+- A move closes the story's current chapter: if the story doesn't already end with `***`, one is written.
+- Each move takes real travel time, based on terrain, elevation, vegetation and roads (roads are faster). The clock, weather and daylight follow every move.
+- **At night you cannot travel** on the surface. The map says "It is too dark to travel, you need to camp." A journey started by day that runs into the night camps on its own and goes on at sunrise.
+- Weather, deep water and some rivers can block a step. Bridges, fords and ferries are crossed by walking.
+- Under the map, **Current location** describes your tile: nation, region, terrain, settlement, nearby places, weather. **Pop-out** opens the same information, with date and time, in a small window that stays open while you write.
+
+### The side columns
+
+- **Date and time**, sunrise, sunset and daylight.
+- **Water** and **Food**: how many days of rations you carry (from Inventory).
+- **Journey**: **Continue journey** appears when an encounter interrupted a journey.
+- **Camp**: **Enter**, **Wait** and **Sleep** (not inside settlements).
+  - **Enter** steps into the story at a campsite on your tile.
+  - **Wait** and **Sleep** pass time. Type minutes or a target time, or use the presets (next sunrise, noon, sunset, midnight). Sleep is what cures Exhaustion; 6 hours in one stretch are needed. With companions, the night is split into watches.
+- **Forage**: **Forage Water** and **Forage Food** spend 30 to 120 minutes and roll a Survival check. The dialog shows how hard it is here and why (terrain, season, weather, night). A success adds days of rations.
+- **Tile**: actions for your tile.
+  - **Explore** steps into the story on your tile, looking around. On a named place (a cave, a ruin, a landmark) the AI knows its name and outside, but nothing hidden. Clicking your own tile does the same.
+  - **Visit...** (in settlements) lists the gates and every place in the settlement. Choose one and press **Go** to walk up to it in the story.
+  - **Enter** (on an explorable place) starts a dungeon visit. See [Dungeons](#dungeons).
+  - **Travel to...** (at surface and underground gates) changes between the surface and the Deep Accord tunnels.
+- **Fast Travel** (at caravanserais, trade posts, river landings and harbors): **Caravan**, **River boat** and **Ship**. Each lists the next stops with region, travel time, direction and fare. **Travel** pays the fare from your purse and takes you there; time passes, weather rolls, and only hostile encounters can stop the trip. An interrupted passage can be continued for free.
+- **Cheat**: only with the Movement Cheat on (see [Cheats](#cheats)).
+
+### Stepping into the story
+
+Visit..., Explore, Camp Enter and encounters on the map always begin a **new chapter**: the suite writes a `***` line, the AI writes one or two opening paragraphs in second person, and the map closes. Then you play on in the story.
+
+While you play, the suite keeps track for you:
+- **Time**: after every story response, it asks the AI how long the response took and moves the clock. Undo and retry take that time back.
+- **Weather** changes as time passes and is written into the Author's Note.
+- **Leaving a settlement** in the story ends the scene, so the next Visit starts fresh.
+- **Encounters** can happen during story time too (see [Encounters](#encounters)).
+
+Walking on from one place to another inside the same settlement continues the scene instead of starting a new chapter.
+
+### Map settings (Settings > Base)
+
+- **Current Date** and **Current Time**: set the clock by hand.
+- **Travel animation**: instant or normal.
+- **Weather effects**: draw the weather on the map, or not.
+- **Core sleep**: 6 to 9 hours, the deep-sleep part of every night in camp.
+- **Movement Cheat**: see [Cheats](#cheats).
+- **Sync Map**: reload the map data from EFD-Map (after updating it).
+
+## Character
+
+The **Character** button opens your sheet.
+
+- **Overview**: identity (name, race, sex, age, role, origin), persona (character, capabilities, agenda, secrets) and body. The race is chosen from the 26 races of Iskara.
+- **Attributes**: Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma, from 1 (Weak) to 5 (Exceptional). Click a name to see what it does.
+- **Skills**: 25 skills, from 0 (Untrained) to 5 (Master), each tied to one attribute. Click a name for its description. **Pop-out Skills** opens a small window to pick skills while you write, with your five most recently used skills.
+- **Status**: your current status effects (below), with **Drink**, **Eat**, **Treat Wounds** and **Treat Poison**.
+- **Confirm Character**: the checks your character must pass, **Select Region**, **Generate Starting Equipment** and **Confirm Character**. After confirmation you can no longer set attributes, skills and race by hand; from then on they improve through use (see [Getting better](#getting-better)).
+- **Import / Export**: copy your character out as text, or paste one in.
+
+### Skill checks
+
+Skill checks work in **Text Adventure** mode.
+
+1. Press the play button next to a skill (on the Skills page or in Pop-out Skills).
+2. Write your action or dialogue and submit it.
+3. The AI judges how hard the task is, from Easy to Extraordinary. When you act against a creature or a person with a sheet, its sheet decides the grade.
+4. The dice roll: 3d6 + attribute + skill against the grade (Easy 10, Routine 12, Challenging 14, Hard 16, Very hard 18, Extreme 20, Extraordinary 22). Every roll also has a 5% chance of a critical success and a 5% chance of a critical failure.
+5. The result (critical failure, failure, draw, success, critical success) goes to the AI for that one response, and a toast shows the roll.
+
+Without a selected skill, nothing is rolled. Your standing with a faction makes social checks with its members easier or harder.
+
+### Getting better
+
+There are no experience points or levels. Skills improve by using them, and attributes improve with their skills.
+
+- A skill check earns one **practice mark** when it succeeds at a task that tests you: Easy for an Untrained skill, Routine for Novice, Challenging for Competent, Hard for Proficient, Very hard for Expert. Failures and successes at easier tasks earn nothing.
+- Each skill earns **at most one mark a day**, so a long fight counts as much as a single library visit.
+- 3, 5, 8, 12 and 18 marks raise a skill one level (0 to 1 up to 4 to 5). The Skills page shows each skill's bar, for example `Stealth · Dexterity · 1/18`, and its description names the task grade that still teaches it.
+- An **attribute** rises after its skills have gained 3, 4, 5 and 6 levels. **Constitution** has no skills; it grows each time Wounded, Sick, Poisoned or Exhausted heals completely (6, 8, 10 and 12 times).
+- Training, study and reading are played in the story: select the skill, describe the training, and a good check earns its mark like any other.
+- Checks from foraging, treating wounds, repairs and dungeon traps count too; hidden checks such as passive Perception do not. With Character cheats on, nothing is earned.
+- The check toast says whether you earned a mark, and a rise gets its own toast.
+
+### Status effects
+
+Every level of a negative effect is −1 on all skill checks.
+
+| Effect | Comes from | Goes away |
+| --- | --- | --- |
+| Thirsty, Hungry (1–3) | A midnight without water or food. | Drinking or eating. |
+| Wounded (up to 1 + Constitution) | A significant wound in the story (the AI is asked after each response), traps. One wound too many makes you **Incapacitated**. | Treat Wounds (once a day), a nightly recovery roll. |
+| Exhausted (1–3) | 24 hours awake without 6 hours of sleep. | 6 hours of sleep in one stretch. |
+| Sick (1–3) | Untreated wounds that fester. | The nightly recovery roll. |
+| Poisoned (1–3) | Poison in the story, traps. | Treat Poison (once a day), the nightly recovery roll. |
+| Well Rested (+1) | A full night's sleep in a settlement. | The next midnight. |
+| Incapacitated | Too many wounds. No skill checks, no travel. | Any wound healing. |
+
+At each midnight you eat and drink one day of rations, unless you already did. Nights in a settlement cost no rations.
+
+### Character settings
+
+- **Cheats**: change attributes and skills freely at any time, delete status effects, and generate starting equipment again.
+
+## Inventory
+
+The **Inventory** button opens your belongings. Each sheet in the list shows how many items it holds.
+
+- **Add Item** (only with Inventory Cheats on): name, type, layer (for clothing and armor), whether it is a container, count, description, and where it goes. Without Cheats, new items come from the story: Fetch transaction, loot and starting equipment.
+- **Unassigned**: items you don't have right now but want to keep (lost, given away, or just received). The AI does not see them.
+- **Coin Purse**: gold, silver and copper. Coins are never converted on their own.
+- **Rations**: food and water in days. How much you can carry depends on your Strength.
+- **Worn**: what you wear, from under to outer layer, plus accessories and worn bags.
+- **Dropped (close-by)**: things you put down nearby.
+- **Stored (out of reach)**: things kept elsewhere, such as at an inn.
+- **One sheet per container**: everything marked as a container (a backpack, a belt with pouches, a chest) gets its own sheet.
+- **Import / Export**: copy the inventory out as text, or paste one in.
+
+Every item row has:
+- **Move**: put it somewhere else (another container, worn, stored...).
+- **Drop / Pick up**: for things you carry.
+- **Edit** and **Delete**.
+- **Repair**: try to mend it yourself with a Crafting check. A fitting tool makes it easier. Once per item per full sleep. A critical failure makes it worse.
+
+Item types: Clothing, Armor, Accessory, Bag, Weapon, Survival, Light, Tool, Consumable, Material, Valuable, Document, Other. A carried **Light** item (torch, lantern) lets you light your way in dungeons.
+
+New items from trades, loot or the AI always arrive in **Unassigned**, so you decide where they go.
+
+### Inventory settings
+
+- **Cheats**: show the Add Item sheet, and allow another starting kit (needs Character cheats too).
+
+## Journal
+
+The **Journal** button opens these sheets:
+
+### Tasks
+
+Your tasks and quests. Each task has a title, details and stages.
+
+- Click a row to open its details; click again to close them.
+- **Track / Untrack**: up to three tracked tasks are what the AI sees. New tasks are tracked while a slot is free.
+- **Add Task** creates a task with its first stage. **Add Stage** adds the next one. **Advance Stage** completes the current stage and starts the next.
+- **Complete Task**, **Fail Task**, **Abandon Task**, **Reopen Task**, **Remove Task**.
+- **Show Filter** lets you show Active, Completed, Failed, Abandoned or All tasks.
+- **Reset Journal** (at the bottom) empties the journal after a confirmation; a backup is kept.
+
+Offered quests show **Accept Quest** and **Decline Quest**.
+
+You can also have the AI fill tasks in from the story: select text, right-click, and choose **Fetch Task** or **Fetch Stage** (see [Right-click menu](#right-click-menu)). You always review the result before it is saved.
+
+### News
+
+Things that happened in the world and have reached you, newest first, with search and a nation filter. News travels: you hear of things in your city at once, in your region after a day, in your nation after three days, and from farther away after a week. The latest few news items are given to the AI as background hearsay.
+
+### Locations
+
+Every place you know: settlements, named landmarks and features, and every location you have discovered by walking near it. Search by name, and filter by nation, region and type with **Show Filter**.
+
+### Story content (cheat)
+
+With the Journal cheat on (Settings > Journal), this sheet lists every arc, event and quest in the Lorebook, with **Trigger**, **Offer**, **Start** and **Reset**. It also shows any entry it could not read.
+
+### Writing your own arcs, events and quests
+
+The beta ships no premade arcs, events or quests, but the system is there:
+
+- The Lorebook has the categories **Arcs**, **Events** and **Quests**, and EFD Suite holds an **Arc Template**, an **Event Template** and a **Quest Template**. Copy a template into the right category and fill it in. Keep the field names as they are; the Journal reads them.
+- Make your entries **disabled** (and hidden if you like), so they never reach the AI on their own. The Journal feeds the AI what it needs at the right moment.
+- **Arcs** are stories that unfold in the world over time, beat by beat on set days. They run on their own as the days pass and produce news.
+- **Events** are single scenes. **Quests** are multi-stage tasks with a giver, contacts, hand-overs and endings. In this beta you start them from the **Story content** sheet (turn on the Journal cheat). A quest ending can raise or lower your standing with a faction.
+- After editing, open the Story content sheet: it lists anything it could not read.
+
+## Relationships
+
+The **Relationships** button opens these sheets:
+
+- **Add Bond**: name, type (Platonic or Intimate) and a short description of someone who matters. **Create Bond** adds it.
+- **People**: your bonds. The description is what the AI reads about your relationship. A bond links to the person's Lorebook sheet if there is one; otherwise **Promote** can create one.
+- **Companions**: people travelling with you, with status (With you, Waiting at a place, Parted, Dead), role, terms, loyalty and condition. Companions share your rations, keep watch at night, and are present in scenes.
+- **Factions**: your standing with each faction of Iskara: Hostile, Wary, Neutral, Friendly or Devoted, with an optional membership and rank. Standing changes one step at a time.
+- **Review**: changes the AI noticed. After each story response, the AI flags passages where a relationship clearly changed. **Review Flagged** or **Review Recent Story** asks the AI for proposals (a new bond, a changed description, standing up or down, joining or leaving the party, loyalty, condition). Each has **Accept** and **Reject**. Nothing changes until you accept.
+- **History**: every change, with date, place and reason.
+- **Import / Export**.
+
+You can also select a name or passage in the story, right-click and choose **Review Relationships**. A name without a bond creates the bond directly.
+
+### Relationships settings
+
+- **Flag changes**: let the AI flag changed relationships after each response (on by default).
+- **Party limit**: how many companions can travel with you (default 3, 0 turns companions off).
+- **Cheats**: set standing and loyalty directly.
+
+## Encounters
+
+Encounters happen on their own; there is no Encounter button.
+
+- **On the map**: every hour of travel, waiting, sleep and foraging can bring an encounter. The chance depends on how dangerous the area is (far from settlements, near lairs and ruins, at night, in bad weather), the region and how long it has been since the last one. Creatures, people, named characters, hazards and strangers in towns all fit their place, time, season and weather.
+- **In the story**: story time rolls for encounters too.
+- When one happens on the map, the action stops, a new chapter starts, and the AI writes two to four sentences that bring the encounter in. During story time, the encounter simply joins the scene you are in. From there you play it out in the story. Nothing is decided for you.
+- Encounters can be hostile, wary, neutral or helpful. The Difficulty setting tips the balance.
+- **When it is over**: after each story response the suite asks the AI whether the encounter has ended (killed, driven off, fled, parted ways, passed). If so, an **Encounter resolved** dialog offers **Back to Map**, **Continue Narration** and **Not over yet**. The first two end the encounter: the Author's Note stops naming it, it is no longer a skill check target, and Back to Map opens the map. Not over yet keeps it going.
+- If an encounter interrupts a journey, **Continue journey** on the map picks it up again.
+
+### Encounter settings
+
+- **Suite cooldown / chance / chance growth**: encounters on the map. Chance 0 turns them off.
+- **Narrative cooldown / chance / chance growth**: encounters during story time.
+- **Cooldown spread**: how much the cooldown varies.
+- **Travelling**, **Awake in camp**, **Asleep**: how likely encounters are in each situation.
+- **End encounter**: ends the active encounter by hand, if the dialog did not come.
+- **Cheat: Trigger Encounter for next timed action**.
+
+## Dungeons
+
+Caves, crypts, barrows, vaults, temples, mines, strongholds, ruins, cemeteries, wrecks and towers can be explored.
+
+1. Stand on a tile with an explorable place. The map's Tile row shows **Enter**.
+2. The map switches to the **Local Map** of the place. Click a green-bordered neighbour to step there, as on the world map.
+3. **Go down** / **Go up** on stairs. **Leave** at the way out. Anywhere else, **Flee** runs you back out (you are never stuck; the place forgets your map and beaten foes return, but loot stays taken).
+4. The **View** switch shows the Global Map while you are inside, to look only.
+
+**What you see**: black is unseen, dim is seen before, full colour is in sight now. Blue is stairs, green the way out. Sight is always limited: light sources on the level, your own light (tick **Light** when you carry a torch or lantern), or darkvision for Deep Dwarfs, Drow and Night Goblins.
+
+**What you find**:
+- **Foes** (red) and a **boss** (crimson) on the last level. Some lie in ambush. Stepping onto one opens the scene in the story; afterwards choose **Defeated**, **Avoided** (or **Parted ways** for the rare friendly or neutral ones).
+- **Lootables** (gold): chests, sarcophagi, crates, altars and more. **Loot** asks the AI what is inside; **Take all** puts it in your Inventory, **Leave** leaves it there for later.
+- **Doors**: **Open door**, **Use key**, **Pick lock** (Thievery), **Force** (Athletics, loud). The boss carries the key to its treasure chest.
+- **Traps** and hidden doors: you may spot them as you pass (passive Perception), or use **Search**. **Disarm trap** with Thievery.
+- A place is **cleared** once its boss is beaten. Places restock after a while.
+
+Every step and action takes a little time, which passes on the clock when you leave.
+
+### Dungeon settings
+
+- **Step time**, **Sight range**, **Light radius**, **Darkvision range**, **Restock (days)**.
+- **World seed**: every story gets its own dungeon layouts. Change it for new ones.
+- **Cheat: Leave from anywhere**, **Cheat: Show the whole level**, **Cheat: Reset button**.
+
+## Promotion
+
+Turns someone or something from the story into a Lorebook sheet, so the AI remembers it.
+
+Select a name or passage, right-click and choose **Promote Character** or **Promote Location**. The AI drafts a sheet from the story using the matching template. A window shows the name, the keys and the sheet: correct anything, then **Create**. New sheets go into the categories **Promoted Characters** and **Promoted Locations**.
+
+**Settings > Promotion** lists the available promotions. You can add your own (any template in EFD Suite whose name ends in "Template", with a target category) or **Restore Defaults**.
+
+## Right-click menu
+
+Select text in the story and right-click:
+
+| Item | Does |
+| --- | --- |
+| **Fetch transaction** | Reads a trade, payment or gift from the selection: coins, rations and items. You review and correct everything before **Confirm**. |
+| **Fetch mending offer** | Select the passage with a craftsman. Tick the items you want mended; the AI says which they can fix, the price and how long it takes. **Accept** pays and moves time on. |
+| **Fetch Task** / **Fetch Stage** | Drafts a task, or the next stage of a task, from the selection. You review it before saving. |
+| **Review Relationships** | Reviews the selection for relationship changes, or creates a bond for a selected name. |
+| **Promote Character** / **Promote Location** | Creates a Lorebook sheet from the selection. |
+
+## What the AI reads
+
+The suite keeps the AI informed through the Author's Note and a few always-on Lorebook entries in **EFD Suite (do not edit)**:
+
+- **Author's Note**: date, time, weather, temperature, your location and the current scene.
+- **Protagonist**, **Attributes**, **Skills**: your character sheet.
+- **Inventory**: what you carry, wear and store.
+- **Tasks**: your tracked tasks.
+- **News**: recent hearsay.
+- **Relationships** and **Bond: ...** entries: your party, faction standing and bonds.
+
+These entries are rewritten by the scripts. **Edit them through the EFD dialogs, not in the Lorebook**: hand edits are replaced at the next change. The world sheets (nations, cities, characters and so on) are yours to read and edit.
+
+## Undo, retry and saving
+
+- Everything is saved with the story.
+- Undo and retry in the story take back story time, weather and the current scene.
+- **The map is not undoable**: travel, camping and foraging stay done. So do your inventory, journal, relationships and character changes.
+- Encounter rolls are fresh every time, so a retry can go differently.
+
+## Cheats
+
+Each module has its own cheat setting, off by default:
+
+- **Base: Movement Cheat**: every move takes one minute, night does not stop you, no rations are used, and **Teleport to...** moves you anywhere.
+- **Character, Relationships: Cheats**: edit values freely. Character cheats also stop practice marks.
+- **Inventory: Cheats**: add items by hand (Add Item sheet) and generate another starting kit.
+- **Journal: Cheat**: the Story content sheet.
+- **Encounter: Trigger Encounter for next timed action**.
+- **Dungeons**: leave from anywhere, see the whole level, reset a place.
+
+## Known limits
+
+- This is a beta. Some features are prototypes, and NovelAI behaves differently on different devices.
+- The map loads its data once per session; the first open takes a moment.
+- AI-backed actions use NovelAI's per-script AI allowance. If you click many in a row, you may have to wait for it to refill.
+- Skill checks need Text Adventure mode.
+- Events and quests start only from the Journal cheat sheet for now.

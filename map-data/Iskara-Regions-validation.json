@@ -1,0 +1,376 @@
+{
+  "surfaceRegions": 38,
+  "landCells": 12100,
+  "validLinks": 94,
+  "landLinks": 91,
+  "straitLinks": 3,
+  "originalSheetLinks": 57,
+  "newLandNeighbors": [
+    [
+      "Blackfir Basin",
+      "Blackreed Heath"
+    ],
+    [
+      "Lacquer Hills",
+      "Splitpine Valleys"
+    ],
+    [
+      "Hearthrange",
+      "Rime Verge"
+    ],
+    [
+      "Blackfir Basin",
+      "Sallow Moors"
+    ],
+    [
+      "Blackfir Basin",
+      "Venn Basin"
+    ],
+    [
+      "Alderbelt",
+      "Hearthrange"
+    ],
+    [
+      "Splitpine Valleys",
+      "Westgrass"
+    ],
+    [
+      "Alderbelt",
+      "Blackfir Basin"
+    ],
+    [
+      "Alderbelt",
+      "Rime Verge"
+    ],
+    [
+      "Alderbelt",
+      "Splitpine Valleys"
+    ],
+    [
+      "Sallow Moors",
+      "Venn Basin"
+    ],
+    [
+      "Alderbelt",
+      "Westgrass"
+    ],
+    [
+      "Crown Basin",
+      "Venn Basin"
+    ],
+    [
+      "Blackreed Heath",
+      "Crown Basin"
+    ],
+    [
+      "Crown Basin",
+      "Lantern Coast"
+    ],
+    [
+      "Ashbarrow Hills",
+      "Venn Basin"
+    ],
+    [
+      "Redgrass Steppe",
+      "Reed Coast"
+    ],
+    [
+      "Eastreach Prairie",
+      "Redstone Pass"
+    ],
+    [
+      "Redstone Pass",
+      "Westgrass"
+    ],
+    [
+      "Flint Heights",
+      "Reedbank Reach"
+    ],
+    [
+      "Reed Coast",
+      "Reedbank Reach"
+    ],
+    [
+      "Flint Heights",
+      "Reed Coast"
+    ],
+    [
+      "Dryward",
+      "Redstone Pass"
+    ],
+    [
+      "Dryward",
+      "Reed Coast"
+    ],
+    [
+      "Redstone Pass",
+      "Reedwash"
+    ],
+    [
+      "Dryward",
+      "Pearl Delta"
+    ],
+    [
+      "Reedwash",
+      "Serewater Vale"
+    ],
+    [
+      "Ashbarrow Hills",
+      "Cinder Hills"
+    ],
+    [
+      "Scar Rim",
+      "Serewater Vale"
+    ],
+    [
+      "Serewater Vale",
+      "Thorn Barrens"
+    ],
+    [
+      "Chain of Wells",
+      "Serewater Vale"
+    ],
+    [
+      "Crownward March",
+      "Serewater Vale"
+    ],
+    [
+      "Redwater Vale",
+      "Serewater Vale"
+    ],
+    [
+      "Pearl Delta",
+      "Thorn Barrens"
+    ],
+    [
+      "Cinder Hills",
+      "Confluence Reach"
+    ],
+    [
+      "Blackwater Basin",
+      "Chain of Wells"
+    ],
+    [
+      "Scar Rim",
+      "Siltmouth"
+    ],
+    [
+      "Embergrass",
+      "Redwater Vale"
+    ],
+    [
+      "Chain of Wells",
+      "Embergrass"
+    ],
+    [
+      "Confluence Reach",
+      "Redwater Vale"
+    ],
+    [
+      "Mossvault",
+      "Scar Rim"
+    ]
+  ],
+  "coastalFeatures": [
+    {
+      "name": "Rime Antler",
+      "mode": "add",
+      "process": "uplifted ridge promontory",
+      "changedCells": 31
+    },
+    {
+      "name": "Lantern Head",
+      "mode": "add",
+      "process": "fault-aligned cape",
+      "changedCells": 37
+    },
+    {
+      "name": "Haven Finger Delta",
+      "mode": "add",
+      "process": "delta lobe",
+      "changedCells": 53
+    },
+    {
+      "name": "Siltmouth Hook",
+      "mode": "add",
+      "process": "delta lobe",
+      "changedCells": 23
+    },
+    {
+      "name": "Pearl Horn",
+      "mode": "add",
+      "process": "ridge-supported peninsula",
+      "changedCells": 107
+    },
+    {
+      "name": "Rainward Cape",
+      "mode": "add",
+      "process": "ridge-supported cape",
+      "changedCells": 37
+    },
+    {
+      "name": "Rime Sound",
+      "mode": "cut",
+      "process": "glacial rift gulf",
+      "changedCells": 97
+    },
+    {
+      "name": "Hearth Fjord",
+      "mode": "cut",
+      "process": "glacial inlet",
+      "changedCells": 29
+    },
+    {
+      "name": "Hearth Fork",
+      "mode": "cut",
+      "process": "tributary fjord",
+      "changedCells": 8
+    },
+    {
+      "name": "Blackfir Sound",
+      "mode": "cut",
+      "process": "fault-guided fjord",
+      "changedCells": 20
+    },
+    {
+      "name": "Splitpine Fjord",
+      "mode": "cut",
+      "process": "glacial inlet",
+      "changedCells": 28
+    },
+    {
+      "name": "Eastern Rime Inlet",
+      "mode": "cut",
+      "process": "glacial inlet",
+      "changedCells": 28
+    },
+    {
+      "name": "Blackreed Bight",
+      "mode": "cut",
+      "process": "drowned valley",
+      "changedCells": 32
+    },
+    {
+      "name": "Lantern Hook Bay",
+      "mode": "cut",
+      "process": "drowned fault coast",
+      "changedCells": 36
+    },
+    {
+      "name": "Western Narrows",
+      "mode": "cut",
+      "process": "coastal embayment",
+      "changedCells": 36
+    },
+    {
+      "name": "Haven Estuary",
+      "mode": "cut",
+      "process": "river estuary",
+      "changedCells": 36
+    },
+    {
+      "name": "Western Haven Inlet",
+      "mode": "cut",
+      "process": "drowned valley",
+      "changedCells": 14
+    },
+    {
+      "name": "Blackwater Estuary",
+      "mode": "cut",
+      "process": "major river estuary",
+      "changedCells": 84
+    },
+    {
+      "name": "Blackwater West Branch",
+      "mode": "cut",
+      "process": "delta distributary",
+      "changedCells": 12
+    },
+    {
+      "name": "Siltmouth East Branch",
+      "mode": "cut",
+      "process": "delta distributary",
+      "changedCells": 42
+    },
+    {
+      "name": "Rainward Sound",
+      "mode": "cut",
+      "process": "oblique fault gulf",
+      "changedCells": 51
+    },
+    {
+      "name": "Pearl Gulf",
+      "mode": "cut",
+      "process": "shelf embayment",
+      "changedCells": 44
+    },
+    {
+      "name": "Reed Sea Inlet",
+      "mode": "cut",
+      "process": "drowned valley",
+      "changedCells": 28
+    },
+    {
+      "name": "Lacquer Bay",
+      "mode": "cut",
+      "process": "coastal embayment",
+      "changedCells": 61
+    },
+    {
+      "name": "Pearl Delta Mouth",
+      "mode": "cut",
+      "process": "river delta",
+      "changedCells": 19
+    },
+    {
+      "name": "Lantern Cape Strait",
+      "mode": "cut",
+      "process": "drowned coastal channel",
+      "changedCells": 24
+    }
+  ],
+  "ownershipChanges": [
+    {
+      "from": "Rime Verge",
+      "to": "Hearthrange",
+      "changedCells": 104
+    },
+    {
+      "from": "Reed Coast",
+      "to": "Lacquer Hills",
+      "changedCells": 99
+    },
+    {
+      "from": "Blackwater Basin",
+      "to": "Mossvault",
+      "changedCells": 122
+    },
+    {
+      "from": "Blackwater Basin",
+      "to": "Siltmouth",
+      "changedCells": 10
+    },
+    {
+      "from": "Lantern Coast",
+      "to": "Breakwater Isles",
+      "changedCells": 72
+    },
+    {
+      "from": "Lantern Coast",
+      "to": "Breakwater Isles",
+      "changedCells": 5
+    },
+    {
+      "from": "Lantern Coast",
+      "to": "Breakwater Isles",
+      "changedCells": 5
+    },
+    {
+      "from": "Lantern Coast",
+      "to": "Breakwater Isles",
+      "changedCells": 1
+    }
+  ],
+  "unrealizedLandLinks": [],
+  "closedTouchingBorders": []
+}

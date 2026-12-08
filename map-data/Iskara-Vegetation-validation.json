@@ -1,0 +1,273 @@
+{
+  "byLayer": {
+    "surface": {
+      "none": 2088,
+      "tundra": 530,
+      "grassland": 2175,
+      "woodland": 614,
+      "boreal-forest": 480,
+      "reeds": 1631,
+      "heath": 446,
+      "forest": 934,
+      "scrub": 1349,
+      "dry-woodland": 111,
+      "palms": 158,
+      "seasonal-forest": 313,
+      "rainforest": 1117,
+      "mangroves": 154
+    },
+    "underground": {
+      "none": 1493,
+      "fungi": 753
+    }
+  },
+  "byRegion": {
+    "rime-verge": {
+      "none": 151,
+      "tundra": 271,
+      "boreal-forest": 18
+    },
+    "splitpine-valleys": {
+      "grassland": 188,
+      "none": 256,
+      "woodland": 10,
+      "boreal-forest": 37,
+      "reeds": 19,
+      "tundra": 5,
+      "forest": 5
+    },
+    "hearthrange": {
+      "none": 194,
+      "tundra": 246,
+      "boreal-forest": 33
+    },
+    "blackfir-basin": {
+      "woodland": 37,
+      "boreal-forest": 341,
+      "none": 72
+    },
+    "blackreed-heath": {
+      "heath": 208,
+      "reeds": 50,
+      "boreal-forest": 24,
+      "woodland": 39,
+      "none": 3,
+      "forest": 13
+    },
+    "lacquer-hills": {
+      "none": 10,
+      "tundra": 8,
+      "woodland": 20,
+      "forest": 257
+    },
+    "sallow-moors": {
+      "heath": 118,
+      "boreal-forest": 19,
+      "reeds": 30,
+      "forest": 19,
+      "woodland": 14,
+      "none": 1
+    },
+    "redgrass-steppe": {
+      "grassland": 527,
+      "none": 39,
+      "woodland": 69,
+      "forest": 6,
+      "scrub": 26
+    },
+    "venn-basin": {
+      "grassland": 241,
+      "reeds": 35,
+      "boreal-forest": 8,
+      "forest": 37,
+      "woodland": 6,
+      "none": 29
+    },
+    "alderbelt": {
+      "forest": 223,
+      "none": 12,
+      "grassland": 5
+    },
+    "westgrass": {
+      "grassland": 191,
+      "woodland": 23,
+      "reeds": 12,
+      "forest": 8,
+      "none": 11,
+      "scrub": 1
+    },
+    "crown-basin": {
+      "forest": 254,
+      "grassland": 9,
+      "none": 18,
+      "reeds": 4
+    },
+    "breakwater-isles": {
+      "heath": 24,
+      "none": 82,
+      "woodland": 27,
+      "scrub": 50
+    },
+    "eastreach-prairie": {
+      "forest": 17,
+      "grassland": 180,
+      "woodland": 24,
+      "none": 23,
+      "reeds": 27
+    },
+    "reedbank-reach": {
+      "woodland": 138,
+      "grassland": 57,
+      "reeds": 6,
+      "none": 11
+    },
+    "lantern-coast": {
+      "heath": 96,
+      "woodland": 65,
+      "none": 146,
+      "scrub": 113
+    },
+    "reed-coast": {
+      "reeds": 312,
+      "none": 54,
+      "scrub": 7,
+      "woodland": 3
+    },
+    "ashbarrow-hills": {
+      "scrub": 136,
+      "none": 95,
+      "woodland": 56,
+      "forest": 19
+    },
+    "reedwash": {
+      "reeds": 270,
+      "none": 31
+    },
+    "redstone-pass": {
+      "scrub": 201,
+      "none": 96,
+      "dry-woodland": 31,
+      "palms": 6
+    },
+    "flint-heights": {
+      "dry-woodland": 8,
+      "scrub": 51,
+      "none": 107
+    },
+    "crownward-march": {
+      "none": 46,
+      "scrub": 113,
+      "seasonal-forest": 19,
+      "woodland": 19,
+      "forest": 7,
+      "dry-woodland": 2,
+      "palms": 2
+    },
+    "pearl-delta": {
+      "reeds": 543,
+      "woodland": 35,
+      "scrub": 3,
+      "none": 30
+    },
+    "dryward": {
+      "dry-woodland": 15,
+      "scrub": 117,
+      "none": 51,
+      "palms": 2
+    },
+    "serewater-vale": {
+      "grassland": 158,
+      "palms": 11,
+      "none": 12,
+      "reeds": 9,
+      "scrub": 8
+    },
+    "cinder-hills": {
+      "scrub": 80,
+      "forest": 69,
+      "woodland": 16,
+      "palms": 7,
+      "seasonal-forest": 6
+    },
+    "scar-rim": {
+      "scrub": 180,
+      "none": 95,
+      "palms": 37
+    },
+    "thorn-barrens": {
+      "none": 199,
+      "scrub": 140,
+      "palms": 21,
+      "dry-woodland": 15
+    },
+    "chain-of-wells": {
+      "none": 141,
+      "palms": 22,
+      "scrub": 108
+    },
+    "redwater-vale": {
+      "grassland": 201,
+      "palms": 15,
+      "none": 7,
+      "scrub": 15,
+      "reeds": 13,
+      "dry-woodland": 3,
+      "seasonal-forest": 13
+    },
+    "lower-redwater": {
+      "reeds": 47,
+      "none": 7,
+      "grassland": 73,
+      "dry-woodland": 7
+    },
+    "confluence-reach": {
+      "seasonal-forest": 266,
+      "none": 7,
+      "reeds": 6,
+      "dry-woodland": 2
+    },
+    "blackwater-basin": {
+      "none": 21,
+      "rainforest": 314
+    },
+    "siltmouth": {
+      "mangroves": 154,
+      "reeds": 18,
+      "none": 5
+    },
+    "embergrass": {
+      "none": 14,
+      "grassland": 345,
+      "dry-woodland": 28,
+      "palms": 35,
+      "woodland": 13,
+      "reeds": 48
+    },
+    "rainward-march": {
+      "rainforest": 459,
+      "none": 1
+    },
+    "mossvault": {
+      "rainforest": 344,
+      "none": 11
+    },
+    "drowned-verge": {
+      "reeds": 182,
+      "seasonal-forest": 9
+    },
+    "ventward": {
+      "none": 580
+    },
+    "gloamvault": {
+      "none": 503
+    },
+    "spore-warrens": {
+      "fungi": 714,
+      "none": 8
+    },
+    "drowned-ways": {
+      "none": 402,
+      "fungi": 39
+    }
+  }
+}

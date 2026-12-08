@@ -1,0 +1,11391 @@
+{
+  "schemaVersion": 3,
+  "layer": "surface",
+  "width": 180,
+  "height": 116,
+  "description": "Standalone climate zones with reviewed explicit footprints. Larger zones were locally divided using terrain-weighted catchments into roughly equal areas; unchanged zones retain their exact borders. No parent/sub-zone hierarchy.",
+  "scope": "Overworld climate zones.",
+  "zones": [
+    {
+      "id": "climate-001",
+      "name": "C001 — Redstone gorge",
+      "anchor": [
+        90,
+        58
+      ],
+      "climate": "Hot semi-arid / arid",
+      "color": "#bd7a4e",
+      "description": "Local hills climate around (90, 58). Provisional climate description.",
+      "spans": [
+        [
+          51,
+          88,
+          90
+        ],
+        [
+          52,
+          87,
+          91
+        ],
+        [
+          53,
+          86,
+          92
+        ],
+        [
+          54,
+          85,
+          93
+        ],
+        [
+          55,
+          83,
+          97
+        ],
+        [
+          56,
+          82,
+          97
+        ],
+        [
+          57,
+          81,
+          97
+        ],
+        [
+          58,
+          80,
+          98
+        ],
+        [
+          59,
+          81,
+          95
+        ],
+        [
+          60,
+          81,
+          94
+        ],
+        [
+          61,
+          89,
+          93
+        ],
+        [
+          62,
+          90,
+          92
+        ]
+      ],
+      "cellCount": 128,
+      "labelCell": [
+        90,
+        58
+      ]
+    },
+    {
+      "id": "climate-002",
+      "name": "C002 — Northern collision belt",
+      "anchor": [
+        13,
+        16
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#2cb6c8",
+      "description": "Local lowland climate around (13, 16). Provisional climate description.",
+      "spans": [
+        [
+          16,
+          12,
+          13
+        ],
+        [
+          17,
+          12,
+          12
+        ]
+      ],
+      "cellCount": 3,
+      "labelCell": [
+        13,
+        16
+      ]
+    },
+    {
+      "id": "climate-003",
+      "name": "C003 — Northern collision belt",
+      "anchor": [
+        16,
+        17
+      ],
+      "climate": "Cold continental / boreal",
+      "color": "#78a1ff",
+      "description": "Local lowland climate around (16, 17). Provisional climate description.",
+      "spans": [
+        [
+          16,
+          16,
+          16
+        ],
+        [
+          17,
+          15,
+          16
+        ],
+        [
+          18,
+          15,
+          15
+        ]
+      ],
+      "cellCount": 4,
+      "labelCell": [
+        16,
+        17
+      ]
+    },
+    {
+      "id": "climate-004",
+      "name": "C004 — Western eroded fold belt",
+      "anchor": [
+        11,
+        20
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#2392a0",
+      "description": "Local lowland climate around (11, 20). Provisional climate description.",
+      "spans": [
+        [
+          19,
+          11,
+          11
+        ],
+        [
+          20,
+          10,
+          11
+        ]
+      ],
+      "cellCount": 3,
+      "labelCell": [
+        11,
+        20
+      ]
+    },
+    {
+      "id": "climate-005",
+      "name": "C005 — Western eroded fold belt",
+      "anchor": [
+        13,
+        35
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#2cb6c8",
+      "description": "Local lowland climate around (13, 35). Provisional climate description.",
+      "spans": [
+        [
+          35,
+          12,
+          13
+        ]
+      ],
+      "cellCount": 2,
+      "labelCell": [
+        13,
+        35
+      ]
+    },
+    {
+      "id": "climate-006",
+      "name": "C006 — Western eroded fold belt",
+      "anchor": [
+        15,
+        49
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#35daf0",
+      "description": "Local lowland climate around (15, 49). Provisional climate description.",
+      "spans": [
+        [
+          36,
+          14,
+          17
+        ],
+        [
+          37,
+          14,
+          17
+        ],
+        [
+          38,
+          15,
+          17
+        ],
+        [
+          39,
+          15,
+          16
+        ],
+        [
+          40,
+          14,
+          15
+        ],
+        [
+          41,
+          14,
+          15
+        ],
+        [
+          42,
+          14,
+          15
+        ],
+        [
+          43,
+          12,
+          12
+        ],
+        [
+          43,
+          14,
+          15
+        ],
+        [
+          44,
+          11,
+          14
+        ],
+        [
+          45,
+          10,
+          13
+        ],
+        [
+          46,
+          11,
+          13
+        ],
+        [
+          46,
+          15,
+          15
+        ],
+        [
+          47,
+          13,
+          15
+        ],
+        [
+          48,
+          14,
+          15
+        ],
+        [
+          49,
+          14,
+          15
+        ]
+      ],
+      "cellCount": 41,
+      "labelCell": [
+        15,
+        49
+      ]
+    },
+    {
+      "id": "climate-007",
+      "name": "C007 — Western eroded fold belt",
+      "anchor": [
+        11,
+        49
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#2392a0",
+      "description": "Local lowland climate around (11, 49). Provisional climate description.",
+      "spans": [
+        [
+          49,
+          11,
+          11
+        ]
+      ],
+      "cellCount": 1,
+      "labelCell": [
+        11,
+        49
+      ]
+    },
+    {
+      "id": "climate-008",
+      "name": "C008 — Western eroded fold belt",
+      "anchor": [
+        11,
+        60
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#2cb6c8",
+      "description": "Local lowland climate around (11, 60). Provisional climate description.",
+      "spans": [
+        [
+          60,
+          10,
+          11
+        ],
+        [
+          61,
+          10,
+          11
+        ],
+        [
+          62,
+          10,
+          10
+        ]
+      ],
+      "cellCount": 5,
+      "labelCell": [
+        11,
+        60
+      ]
+    },
+    {
+      "id": "climate-009",
+      "name": "C009 — Cinder ravines",
+      "anchor": [
+        12,
+        65
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#35daf0",
+      "description": "Local lowland climate around (12, 65). Provisional climate description.",
+      "spans": [
+        [
+          65,
+          12,
+          12
+        ],
+        [
+          66,
+          12,
+          12
+        ],
+        [
+          67,
+          11,
+          12
+        ],
+        [
+          68,
+          12,
+          12
+        ]
+      ],
+      "cellCount": 5,
+      "labelCell": [
+        12,
+        65
+      ]
+    },
+    {
+      "id": "climate-010",
+      "name": "C010 — Western eroded fold belt",
+      "anchor": [
+        11,
+        72
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#2392a0",
+      "description": "Local lowland climate around (11, 72). Provisional climate description.",
+      "spans": [
+        [
+          72,
+          10,
+          11
+        ],
+        [
+          73,
+          10,
+          10
+        ],
+        [
+          74,
+          10,
+          10
+        ]
+      ],
+      "cellCount": 4,
+      "labelCell": [
+        11,
+        72
+      ]
+    },
+    {
+      "id": "climate-011",
+      "name": "C011 — Western eroded fold belt",
+      "anchor": [
+        10,
+        77
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#2cb6c8",
+      "description": "Local lowland climate around (10, 77). Provisional climate description.",
+      "spans": [
+        [
+          77,
+          9,
+          10
+        ]
+      ],
+      "cellCount": 2,
+      "labelCell": [
+        10,
+        77
+      ]
+    },
+    {
+      "id": "climate-012",
+      "name": "C012 — Western eroded fold belt",
+      "anchor": [
+        13,
+        77
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#35daf0",
+      "description": "Local lowland climate around (13, 77). Provisional climate description.",
+      "spans": [
+        [
+          77,
+          12,
+          13
+        ]
+      ],
+      "cellCount": 2,
+      "labelCell": [
+        13,
+        77
+      ]
+    },
+    {
+      "id": "climate-013",
+      "name": "C013 — Western eroded fold belt",
+      "anchor": [
+        11,
+        85
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#2392a0",
+      "description": "Local lowland climate around (11, 85). Provisional climate description.",
+      "spans": [
+        [
+          85,
+          11,
+          11
+        ],
+        [
+          86,
+          10,
+          12
+        ],
+        [
+          87,
+          9,
+          13
+        ],
+        [
+          88,
+          9,
+          13
+        ],
+        [
+          89,
+          9,
+          13
+        ],
+        [
+          90,
+          10,
+          13
+        ],
+        [
+          91,
+          12,
+          12
+        ]
+      ],
+      "cellCount": 24,
+      "labelCell": [
+        11,
+        85
+      ]
+    },
+    {
+      "id": "climate-014",
+      "name": "C014 — Redwater valley",
+      "anchor": [
+        15,
+        92
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#2cb6c8",
+      "description": "Local lowland climate around (15, 92). Provisional climate description.",
+      "spans": [
+        [
+          92,
+          15,
+          15
+        ],
+        [
+          93,
+          13,
+          16
+        ],
+        [
+          94,
+          13,
+          16
+        ],
+        [
+          95,
+          13,
+          16
+        ],
+        [
+          96,
+          13,
+          16
+        ],
+        [
+          97,
+          14,
+          15
+        ]
+      ],
+      "cellCount": 19,
+      "labelCell": [
+        15,
+        92
+      ]
+    },
+    {
+      "id": "climate-015",
+      "name": "C015 — Redwater valley",
+      "anchor": [
+        9,
+        95
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#35daf0",
+      "description": "Local lowland climate around (9, 95). Provisional climate description.",
+      "spans": [
+        [
+          95,
+          9,
+          9
+        ],
+        [
+          96,
+          7,
+          10
+        ],
+        [
+          97,
+          7,
+          10
+        ],
+        [
+          98,
+          8,
+          10
+        ],
+        [
+          99,
+          9,
+          9
+        ]
+      ],
+      "cellCount": 13,
+      "labelCell": [
+        9,
+        95
+      ]
+    },
+    {
+      "id": "climate-016",
+      "name": "C016 — Redwater valley",
+      "anchor": [
+        19,
+        101
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#2392a0",
+      "description": "Local lowland climate around (19, 101). Provisional climate description.",
+      "spans": [
+        [
+          101,
+          17,
+          19
+        ],
+        [
+          102,
+          16,
+          20
+        ],
+        [
+          103,
+          16,
+          18
+        ],
+        [
+          104,
+          16,
+          20
+        ],
+        [
+          105,
+          17,
+          19
+        ]
+      ],
+      "cellCount": 19,
+      "labelCell": [
+        19,
+        101
+      ]
+    },
+    {
+      "id": "climate-017",
+      "name": "C017 — Redwater valley",
+      "anchor": [
+        12,
+        103
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#2cb6c8",
+      "description": "Local lowland climate around (12, 103). Provisional climate description.",
+      "spans": [
+        [
+          103,
+          12,
+          12
+        ],
+        [
+          104,
+          10,
+          13
+        ],
+        [
+          105,
+          10,
+          13
+        ],
+        [
+          106,
+          10,
+          13
+        ],
+        [
+          107,
+          11,
+          12
+        ]
+      ],
+      "cellCount": 15,
+      "labelCell": [
+        12,
+        103
+      ]
+    },
+    {
+      "id": "climate-018",
+      "name": "C018 — Redwater valley",
+      "anchor": [
+        20,
+        111
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#35daf0",
+      "description": "Local lowland climate around (20, 111). Provisional climate description.",
+      "spans": [
+        [
+          111,
+          20,
+          20
+        ],
+        [
+          112,
+          20,
+          20
+        ]
+      ],
+      "cellCount": 2,
+      "labelCell": [
+        20,
+        111
+      ]
+    },
+    {
+      "id": "climate-019",
+      "name": "C019 — Eastern eroded uplands",
+      "anchor": [
+        172,
+        53
+      ],
+      "climate": "Humid subtropical / monsoonal",
+      "color": "#339684",
+      "description": "Local lowland climate around (172, 53). Provisional climate description.",
+      "spans": [
+        [
+          52,
+          171,
+          171
+        ],
+        [
+          53,
+          169,
+          172
+        ],
+        [
+          54,
+          167,
+          172
+        ],
+        [
+          55,
+          168,
+          172
+        ],
+        [
+          56,
+          168,
+          171
+        ]
+      ],
+      "cellCount": 20,
+      "labelCell": [
+        172,
+        53
+      ]
+    },
+    {
+      "id": "climate-020",
+      "name": "C020 — Southern basement ridges",
+      "anchor": [
+        137,
+        104
+      ],
+      "climate": "Tropical humid",
+      "color": "#4a9b6b",
+      "description": "Local lowland climate around (137, 104). Provisional climate description.",
+      "spans": [
+        [
+          98,
+          136,
+          136
+        ],
+        [
+          99,
+          135,
+          137
+        ],
+        [
+          100,
+          134,
+          137
+        ],
+        [
+          101,
+          135,
+          137
+        ],
+        [
+          102,
+          136,
+          138
+        ],
+        [
+          103,
+          137,
+          139
+        ],
+        [
+          104,
+          137,
+          140
+        ],
+        [
+          105,
+          139,
+          142
+        ],
+        [
+          106,
+          141,
+          141
+        ]
+      ],
+      "cellCount": 26,
+      "labelCell": [
+        137,
+        104
+      ]
+    },
+    {
+      "id": "climate-021",
+      "name": "C021 — Northern collision belt",
+      "anchor": [
+        129,
+        12
+      ],
+      "climate": "Alpine",
+      "color": "#dda9ff",
+      "description": "Local hills climate around (129, 12). Provisional climate description.",
+      "spans": [
+        [
+          12,
+          125,
+          126
+        ],
+        [
+          12,
+          129,
+          132
+        ],
+        [
+          13,
+          124,
+          133
+        ],
+        [
+          14,
+          127,
+          133
+        ],
+        [
+          15,
+          128,
+          130
+        ]
+      ],
+      "cellCount": 26,
+      "labelCell": [
+        129,
+        12
+      ]
+    },
+    {
+      "id": "climate-022",
+      "name": "C022 — Western glacial trough",
+      "anchor": [
+        68,
+        10
+      ],
+      "climate": "Alpine",
+      "color": "#9371b3",
+      "description": "Local hills climate around (68, 10). Provisional climate description.",
+      "spans": [
+        [
+          9,
+          72,
+          72
+        ],
+        [
+          10,
+          66,
+          69
+        ],
+        [
+          10,
+          71,
+          72
+        ],
+        [
+          11,
+          64,
+          72
+        ],
+        [
+          12,
+          64,
+          71
+        ],
+        [
+          13,
+          64,
+          71
+        ],
+        [
+          14,
+          64,
+          72
+        ],
+        [
+          15,
+          64,
+          72
+        ],
+        [
+          16,
+          65,
+          72
+        ],
+        [
+          17,
+          66,
+          72
+        ],
+        [
+          18,
+          67,
+          72
+        ],
+        [
+          19,
+          68,
+          71
+        ],
+        [
+          20,
+          70,
+          70
+        ]
+      ],
+      "cellCount": 76,
+      "labelCell": [
+        68,
+        10
+      ]
+    },
+    {
+      "id": "climate-023",
+      "name": "C023 — Blackwater low corridor",
+      "anchor": [
+        69,
+        103
+      ],
+      "climate": "Tropical humid",
+      "color": "#4a9b6b",
+      "description": "Local lowland climate around (69, 103). Provisional climate description.",
+      "spans": [
+        [
+          98,
+          63,
+          69
+        ],
+        [
+          99,
+          62,
+          69
+        ],
+        [
+          100,
+          62,
+          71
+        ],
+        [
+          101,
+          62,
+          73
+        ],
+        [
+          102,
+          62,
+          73
+        ],
+        [
+          103,
+          62,
+          73
+        ],
+        [
+          104,
+          62,
+          63
+        ],
+        [
+          104,
+          66,
+          69
+        ],
+        [
+          104,
+          72,
+          72
+        ]
+      ],
+      "cellCount": 68,
+      "labelCell": [
+        69,
+        103
+      ]
+    },
+    {
+      "id": "climate-024",
+      "name": "C024 — Swordmark fold belt",
+      "anchor": [
+        131,
+        63
+      ],
+      "climate": "Temperate highland",
+      "color": "#df91be",
+      "description": "Local highlands climate around (131, 63). Provisional climate description.",
+      "spans": [
+        [
+          57,
+          130,
+          135
+        ],
+        [
+          58,
+          129,
+          135
+        ],
+        [
+          59,
+          126,
+          126
+        ],
+        [
+          59,
+          128,
+          135
+        ],
+        [
+          60,
+          125,
+          136
+        ],
+        [
+          61,
+          124,
+          136
+        ],
+        [
+          62,
+          123,
+          137
+        ],
+        [
+          63,
+          123,
+          137
+        ],
+        [
+          64,
+          124,
+          136
+        ],
+        [
+          65,
+          124,
+          136
+        ],
+        [
+          66,
+          125,
+          135
+        ],
+        [
+          67,
+          126,
+          133
+        ],
+        [
+          68,
+          127,
+          131
+        ]
+      ],
+      "cellCount": 127,
+      "labelCell": [
+        131,
+        63
+      ]
+    },
+    {
+      "id": "climate-025",
+      "name": "C025 — Redwater valley",
+      "anchor": [
+        62,
+        64
+      ],
+      "climate": "Warm seasonal / savanna transition",
+      "color": "#7e913f",
+      "description": "Local hills climate around (51, 67). Provisional climate description.",
+      "spans": [
+        [
+          60,
+          48,
+          53
+        ],
+        [
+          61,
+          48,
+          53
+        ],
+        [
+          62,
+          48,
+          54
+        ],
+        [
+          63,
+          47,
+          56
+        ],
+        [
+          64,
+          47,
+          62
+        ],
+        [
+          65,
+          46,
+          61
+        ],
+        [
+          66,
+          46,
+          61
+        ],
+        [
+          67,
+          49,
+          61
+        ],
+        [
+          68,
+          55,
+          60
+        ],
+        [
+          69,
+          56,
+          59
+        ],
+        [
+          70,
+          57,
+          59
+        ],
+        [
+          71,
+          59,
+          59
+        ]
+      ],
+      "cellCount": 104,
+      "labelCell": [
+        62,
+        64
+      ]
+    },
+    {
+      "id": "climate-136",
+      "name": "C136 — Redwater valley",
+      "anchor": [
+        54,
+        76
+      ],
+      "climate": "Warm seasonal / savanna transition",
+      "color": "#99b04c",
+      "description": "Local hills climate around (51, 67). Provisional climate description.",
+      "spans": [
+        [
+          67,
+          45,
+          48
+        ],
+        [
+          68,
+          45,
+          54
+        ],
+        [
+          69,
+          44,
+          55
+        ],
+        [
+          70,
+          42,
+          56
+        ],
+        [
+          71,
+          45,
+          58
+        ],
+        [
+          72,
+          46,
+          59
+        ],
+        [
+          73,
+          47,
+          58
+        ],
+        [
+          74,
+          48,
+          57
+        ],
+        [
+          75,
+          51,
+          55
+        ],
+        [
+          76,
+          54,
+          54
+        ]
+      ],
+      "cellCount": 97,
+      "labelCell": [
+        54,
+        76
+      ]
+    },
+    {
+      "id": "climate-026",
+      "name": "C026 — Southern basement ridges",
+      "anchor": [
+        112,
+        87
+      ],
+      "climate": "Tropical humid",
+      "color": "#469366",
+      "description": "Local lowland climate around (103, 92). Provisional climate description.",
+      "spans": [
+        [
+          85,
+          101,
+          109
+        ],
+        [
+          86,
+          101,
+          111
+        ],
+        [
+          87,
+          101,
+          112
+        ],
+        [
+          88,
+          102,
+          112
+        ],
+        [
+          89,
+          103,
+          111
+        ],
+        [
+          90,
+          104,
+          111
+        ],
+        [
+          91,
+          105,
+          111
+        ],
+        [
+          92,
+          106,
+          111
+        ],
+        [
+          93,
+          106,
+          110
+        ],
+        [
+          94,
+          106,
+          106
+        ]
+      ],
+      "cellCount": 79,
+      "labelCell": [
+        112,
+        87
+      ]
+    },
+    {
+      "id": "climate-137",
+      "name": "C137 — Southern basement ridges",
+      "anchor": [
+        97,
+        91
+      ],
+      "climate": "Tropical humid",
+      "color": "#55b27b",
+      "description": "Local lowland climate around (103, 92). Provisional climate description.",
+      "spans": [
+        [
+          85,
+          100,
+          100
+        ],
+        [
+          86,
+          100,
+          100
+        ],
+        [
+          87,
+          100,
+          100
+        ],
+        [
+          88,
+          99,
+          101
+        ],
+        [
+          89,
+          99,
+          102
+        ],
+        [
+          90,
+          98,
+          103
+        ],
+        [
+          91,
+          97,
+          104
+        ],
+        [
+          92,
+          97,
+          105
+        ],
+        [
+          93,
+          98,
+          105
+        ],
+        [
+          94,
+          99,
+          105
+        ],
+        [
+          95,
+          100,
+          105
+        ],
+        [
+          96,
+          101,
+          104
+        ],
+        [
+          97,
+          102,
+          104
+        ],
+        [
+          98,
+          103,
+          104
+        ],
+        [
+          99,
+          103,
+          103
+        ]
+      ],
+      "cellCount": 64,
+      "labelCell": [
+        97,
+        91
+      ]
+    },
+    {
+      "id": "climate-027",
+      "name": "C027 — Splitpine glacial trough",
+      "anchor": [
+        98,
+        25
+      ],
+      "climate": "Continental steppe",
+      "color": "#ffe55c",
+      "description": "Local lowland climate around (98, 25). Provisional climate description.",
+      "spans": [
+        [
+          21,
+          94,
+          98
+        ],
+        [
+          22,
+          91,
+          100
+        ],
+        [
+          23,
+          91,
+          102
+        ],
+        [
+          24,
+          92,
+          104
+        ],
+        [
+          25,
+          92,
+          109
+        ],
+        [
+          26,
+          93,
+          107
+        ],
+        [
+          27,
+          93,
+          105
+        ],
+        [
+          28,
+          94,
+          104
+        ],
+        [
+          29,
+          96,
+          102
+        ],
+        [
+          30,
+          96,
+          102
+        ],
+        [
+          31,
+          96,
+          102
+        ]
+      ],
+      "cellCount": 118,
+      "labelCell": [
+        98,
+        25
+      ]
+    },
+    {
+      "id": "climate-028",
+      "name": "C028 — Veyr drainage corridor",
+      "anchor": [
+        46,
+        34
+      ],
+      "climate": "Temperate continental",
+      "color": "#52a06b",
+      "description": "Local lowland climate around (46, 34). Provisional climate description.",
+      "spans": [
+        [
+          29,
+          43,
+          49
+        ],
+        [
+          30,
+          43,
+          51
+        ],
+        [
+          31,
+          43,
+          51
+        ],
+        [
+          32,
+          43,
+          52
+        ],
+        [
+          33,
+          41,
+          52
+        ],
+        [
+          34,
+          41,
+          52
+        ],
+        [
+          35,
+          41,
+          51
+        ],
+        [
+          36,
+          41,
+          48
+        ],
+        [
+          37,
+          42,
+          46
+        ]
+      ],
+      "cellCount": 83,
+      "labelCell": [
+        46,
+        34
+      ]
+    },
+    {
+      "id": "climate-029",
+      "name": "C029 — Eastern eroded uplands",
+      "anchor": [
+        158,
+        25
+      ],
+      "climate": "Alpine",
+      "color": "#b88de0",
+      "description": "Local hills climate around (158, 25). Provisional climate description.",
+      "spans": [
+        [
+          21,
+          153,
+          153
+        ],
+        [
+          22,
+          153,
+          154
+        ],
+        [
+          23,
+          152,
+          154
+        ],
+        [
+          24,
+          152,
+          154
+        ],
+        [
+          25,
+          152,
+          158
+        ],
+        [
+          26,
+          153,
+          159
+        ],
+        [
+          27,
+          152,
+          156
+        ],
+        [
+          28,
+          152,
+          154
+        ],
+        [
+          29,
+          152,
+          152
+        ]
+      ],
+      "cellCount": 32,
+      "labelCell": [
+        158,
+        25
+      ]
+    },
+    {
+      "id": "climate-030",
+      "name": "C030 — Western glacial trough",
+      "anchor": [
+        73,
+        37
+      ],
+      "climate": "Temperate continental",
+      "color": "#7af0a1",
+      "description": "Local valley climate around (73, 37). Provisional climate description.",
+      "spans": [
+        [
+          26,
+          73,
+          73
+        ],
+        [
+          27,
+          72,
+          73
+        ],
+        [
+          28,
+          71,
+          73
+        ],
+        [
+          29,
+          70,
+          73
+        ],
+        [
+          30,
+          70,
+          73
+        ],
+        [
+          31,
+          69,
+          74
+        ],
+        [
+          32,
+          68,
+          75
+        ],
+        [
+          33,
+          67,
+          76
+        ],
+        [
+          34,
+          65,
+          76
+        ],
+        [
+          35,
+          65,
+          77
+        ],
+        [
+          36,
+          65,
+          78
+        ],
+        [
+          37,
+          65,
+          78
+        ],
+        [
+          38,
+          66,
+          79
+        ],
+        [
+          39,
+          66,
+          78
+        ],
+        [
+          40,
+          69,
+          77
+        ],
+        [
+          41,
+          71,
+          76
+        ]
+      ],
+      "cellCount": 133,
+      "labelCell": [
+        73,
+        37
+      ]
+    },
+    {
+      "id": "climate-031",
+      "name": "C031 — Splitpine glacial trough",
+      "anchor": [
+        122,
+        38
+      ],
+      "climate": "Continental steppe",
+      "color": "#af993e",
+      "description": "Local lowland climate around (122, 38). Provisional climate description.",
+      "spans": [
+        [
+          29,
+          122,
+          122
+        ],
+        [
+          30,
+          121,
+          123
+        ],
+        [
+          31,
+          119,
+          126
+        ],
+        [
+          32,
+          119,
+          126
+        ],
+        [
+          33,
+          118,
+          126
+        ],
+        [
+          34,
+          118,
+          126
+        ],
+        [
+          35,
+          118,
+          126
+        ],
+        [
+          36,
+          118,
+          126
+        ],
+        [
+          37,
+          118,
+          126
+        ],
+        [
+          38,
+          118,
+          127
+        ],
+        [
+          39,
+          117,
+          127
+        ],
+        [
+          40,
+          116,
+          127
+        ],
+        [
+          41,
+          116,
+          127
+        ],
+        [
+          42,
+          116,
+          127
+        ],
+        [
+          43,
+          124,
+          127
+        ]
+      ],
+      "cellCount": 126,
+      "labelCell": [
+        122,
+        38
+      ]
+    },
+    {
+      "id": "climate-032",
+      "name": "C032 — Redwater valley",
+      "anchor": [
+        45,
+        93
+      ],
+      "climate": "Warm seasonal / savanna transition",
+      "color": "#a6bf52",
+      "description": "Local lowland climate around (45, 93). Provisional climate description.",
+      "spans": [
+        [
+          87,
+          43,
+          50
+        ],
+        [
+          88,
+          42,
+          51
+        ],
+        [
+          89,
+          41,
+          51
+        ],
+        [
+          90,
+          41,
+          51
+        ],
+        [
+          91,
+          41,
+          52
+        ],
+        [
+          92,
+          39,
+          51
+        ],
+        [
+          93,
+          39,
+          43
+        ],
+        [
+          93,
+          45,
+          51
+        ],
+        [
+          94,
+          39,
+          42
+        ],
+        [
+          94,
+          45,
+          51
+        ],
+        [
+          95,
+          38,
+          40
+        ],
+        [
+          95,
+          45,
+          51
+        ],
+        [
+          96,
+          38,
+          40
+        ],
+        [
+          96,
+          44,
+          50
+        ],
+        [
+          97,
+          39,
+          39
+        ],
+        [
+          97,
+          43,
+          45
+        ],
+        [
+          97,
+          48,
+          50
+        ]
+      ],
+      "cellCount": 115,
+      "labelCell": [
+        45,
+        93
+      ]
+    },
+    {
+      "id": "climate-033",
+      "name": "C033 — Blackwater low corridor",
+      "anchor": [
+        64,
+        77
+      ],
+      "climate": "Hot semi-arid / arid",
+      "color": "#f2af6e",
+      "description": "Local lowland climate around (74, 78). Provisional climate description.",
+      "spans": [
+        [
+          70,
+          73,
+          73
+        ],
+        [
+          71,
+          71,
+          73
+        ],
+        [
+          72,
+          70,
+          73
+        ],
+        [
+          73,
+          69,
+          73
+        ],
+        [
+          74,
+          68,
+          73
+        ],
+        [
+          75,
+          67,
+          73
+        ],
+        [
+          76,
+          66,
+          73
+        ],
+        [
+          77,
+          64,
+          73
+        ],
+        [
+          78,
+          64,
+          73
+        ],
+        [
+          79,
+          65,
+          73
+        ],
+        [
+          80,
+          67,
+          72
+        ],
+        [
+          81,
+          68,
+          72
+        ],
+        [
+          82,
+          69,
+          72
+        ],
+        [
+          83,
+          71,
+          72
+        ],
+        [
+          84,
+          72,
+          72
+        ]
+      ],
+      "cellCount": 81,
+      "labelCell": [
+        64,
+        77
+      ]
+    },
+    {
+      "id": "climate-138",
+      "name": "C138 — Blackwater low corridor",
+      "anchor": [
+        81,
+        80
+      ],
+      "climate": "Hot semi-arid / arid",
+      "color": "#ffd485",
+      "description": "Local lowland climate around (74, 78). Provisional climate description.",
+      "spans": [
+        [
+          70,
+          74,
+          75
+        ],
+        [
+          71,
+          74,
+          76
+        ],
+        [
+          72,
+          74,
+          77
+        ],
+        [
+          73,
+          74,
+          78
+        ],
+        [
+          74,
+          74,
+          81
+        ],
+        [
+          75,
+          74,
+          83
+        ],
+        [
+          76,
+          74,
+          83
+        ],
+        [
+          77,
+          74,
+          83
+        ],
+        [
+          78,
+          74,
+          82
+        ],
+        [
+          79,
+          74,
+          81
+        ],
+        [
+          80,
+          73,
+          81
+        ],
+        [
+          81,
+          73,
+          79
+        ],
+        [
+          82,
+          73,
+          77
+        ],
+        [
+          83,
+          73,
+          75
+        ],
+        [
+          84,
+          73,
+          73
+        ]
+      ],
+      "cellCount": 94,
+      "labelCell": [
+        81,
+        80
+      ]
+    },
+    {
+      "id": "climate-034",
+      "name": "C034 — Northern collision belt",
+      "anchor": [
+        40,
+        10
+      ],
+      "climate": "Alpine",
+      "color": "#506bb8",
+      "description": "Local highlands climate around (40, 10). Provisional climate description.",
+      "spans": [
+        [
+          10,
+          40,
+          44
+        ],
+        [
+          11,
+          39,
+          44
+        ],
+        [
+          12,
+          39,
+          45
+        ],
+        [
+          13,
+          39,
+          45
+        ],
+        [
+          14,
+          40,
+          46
+        ],
+        [
+          15,
+          41,
+          46
+        ],
+        [
+          16,
+          41,
+          46
+        ],
+        [
+          17,
+          41,
+          46
+        ],
+        [
+          18,
+          42,
+          45
+        ]
+      ],
+      "cellCount": 54,
+      "labelCell": [
+        40,
+        10
+      ]
+    },
+    {
+      "id": "climate-035",
+      "name": "C035 — Southern basement ridges",
+      "anchor": [
+        149,
+        79
+      ],
+      "climate": "Humid subtropical / monsoonal",
+      "color": "#40bba5",
+      "description": "Local lowland climate around (149, 79). Provisional climate description.",
+      "spans": [
+        [
+          75,
+          145,
+          146
+        ],
+        [
+          76,
+          144,
+          147
+        ],
+        [
+          77,
+          143,
+          149
+        ],
+        [
+          78,
+          141,
+          149
+        ],
+        [
+          79,
+          141,
+          149
+        ],
+        [
+          80,
+          140,
+          147
+        ],
+        [
+          81,
+          141,
+          146
+        ],
+        [
+          82,
+          142,
+          146
+        ],
+        [
+          83,
+          143,
+          146
+        ],
+        [
+          84,
+          144,
+          144
+        ]
+      ],
+      "cellCount": 55,
+      "labelCell": [
+        149,
+        79
+      ]
+    },
+    {
+      "id": "climate-036",
+      "name": "C036 — Eastern eroded uplands",
+      "anchor": [
+        149,
+        48
+      ],
+      "climate": "Humid subtropical / monsoonal",
+      "color": "#4de0c6",
+      "description": "Local lowland climate around (149, 48). Provisional climate description.",
+      "spans": [
+        [
+          44,
+          145,
+          147
+        ],
+        [
+          45,
+          144,
+          148
+        ],
+        [
+          45,
+          155,
+          155
+        ],
+        [
+          46,
+          143,
+          148
+        ],
+        [
+          46,
+          152,
+          157
+        ],
+        [
+          47,
+          141,
+          147
+        ],
+        [
+          47,
+          151,
+          158
+        ],
+        [
+          48,
+          140,
+          159
+        ],
+        [
+          49,
+          139,
+          158
+        ],
+        [
+          50,
+          139,
+          155
+        ],
+        [
+          51,
+          145,
+          153
+        ],
+        [
+          52,
+          146,
+          152
+        ],
+        [
+          53,
+          147,
+          152
+        ],
+        [
+          54,
+          148,
+          152
+        ],
+        [
+          55,
+          149,
+          152
+        ]
+      ],
+      "cellCount": 124,
+      "labelCell": [
+        149,
+        48
+      ]
+    },
+    {
+      "id": "climate-037",
+      "name": "C037 — Splitpine glacial trough",
+      "anchor": [
+        100,
+        2
+      ],
+      "climate": "Subpolar / tundra",
+      "color": "#92b7bf",
+      "description": "Local lowland climate around (100, 2). Provisional climate description.",
+      "spans": [
+        [
+          2,
+          98,
+          100
+        ],
+        [
+          3,
+          98,
+          101
+        ],
+        [
+          4,
+          98,
+          102
+        ],
+        [
+          5,
+          98,
+          102
+        ],
+        [
+          6,
+          98,
+          102
+        ],
+        [
+          7,
+          97,
+          101
+        ],
+        [
+          8,
+          97,
+          101
+        ],
+        [
+          9,
+          98,
+          101
+        ],
+        [
+          10,
+          99,
+          101
+        ],
+        [
+          11,
+          100,
+          101
+        ]
+      ],
+      "cellCount": 41,
+      "labelCell": [
+        100,
+        2
+      ]
+    },
+    {
+      "id": "climate-038",
+      "name": "C038 — Desert gullies",
+      "anchor": [
+        109,
+        70
+      ],
+      "climate": "Hot semi-arid / arid",
+      "color": "#ec9961",
+      "description": "Local lowland climate around (109, 70). Provisional climate description.",
+      "spans": [
+        [
+          61,
+          109,
+          110
+        ],
+        [
+          62,
+          107,
+          110
+        ],
+        [
+          63,
+          107,
+          110
+        ],
+        [
+          64,
+          107,
+          110
+        ],
+        [
+          65,
+          107,
+          110
+        ],
+        [
+          66,
+          107,
+          111
+        ],
+        [
+          67,
+          105,
+          113
+        ],
+        [
+          68,
+          104,
+          115
+        ],
+        [
+          69,
+          104,
+          116
+        ],
+        [
+          70,
+          102,
+          116
+        ],
+        [
+          71,
+          102,
+          116
+        ],
+        [
+          72,
+          102,
+          115
+        ],
+        [
+          73,
+          104,
+          114
+        ],
+        [
+          74,
+          105,
+          114
+        ],
+        [
+          75,
+          107,
+          112
+        ],
+        [
+          76,
+          109,
+          111
+        ],
+        [
+          77,
+          110,
+          110
+        ]
+      ],
+      "cellCount": 132,
+      "labelCell": [
+        109,
+        70
+      ]
+    },
+    {
+      "id": "climate-039",
+      "name": "C039 — Southern basement ridges",
+      "anchor": [
+        126,
+        92
+      ],
+      "climate": "Tropical humid",
+      "color": "#55b17a",
+      "description": "Local lowland climate around (126, 85). Provisional climate description.",
+      "spans": [
+        [
+          78,
+          123,
+          125
+        ],
+        [
+          79,
+          123,
+          125
+        ],
+        [
+          80,
+          120,
+          125
+        ],
+        [
+          81,
+          120,
+          125
+        ],
+        [
+          82,
+          120,
+          125
+        ],
+        [
+          83,
+          119,
+          125
+        ],
+        [
+          84,
+          118,
+          125
+        ],
+        [
+          85,
+          116,
+          125
+        ],
+        [
+          86,
+          119,
+          125
+        ],
+        [
+          87,
+          120,
+          125
+        ],
+        [
+          88,
+          121,
+          125
+        ],
+        [
+          89,
+          122,
+          125
+        ],
+        [
+          90,
+          123,
+          125
+        ],
+        [
+          91,
+          124,
+          126
+        ],
+        [
+          92,
+          126,
+          126
+        ]
+      ],
+      "cellCount": 78,
+      "labelCell": [
+        126,
+        92
+      ]
+    },
+    {
+      "id": "climate-139",
+      "name": "C139 — Southern basement ridges",
+      "anchor": [
+        128,
+        90
+      ],
+      "climate": "Tropical humid",
+      "color": "#66d693",
+      "description": "Local lowland climate around (126, 85). Provisional climate description.",
+      "spans": [
+        [
+          74,
+          125,
+          126
+        ],
+        [
+          75,
+          125,
+          126
+        ],
+        [
+          76,
+          124,
+          126
+        ],
+        [
+          77,
+          124,
+          127
+        ],
+        [
+          78,
+          126,
+          128
+        ],
+        [
+          79,
+          126,
+          129
+        ],
+        [
+          80,
+          126,
+          130
+        ],
+        [
+          81,
+          126,
+          131
+        ],
+        [
+          82,
+          126,
+          132
+        ],
+        [
+          83,
+          126,
+          133
+        ],
+        [
+          84,
+          126,
+          132
+        ],
+        [
+          85,
+          126,
+          131
+        ],
+        [
+          86,
+          126,
+          130
+        ],
+        [
+          87,
+          126,
+          129
+        ],
+        [
+          88,
+          126,
+          128
+        ],
+        [
+          89,
+          126,
+          128
+        ],
+        [
+          90,
+          126,
+          128
+        ],
+        [
+          91,
+          127,
+          127
+        ]
+      ],
+      "cellCount": 76,
+      "labelCell": [
+        128,
+        90
+      ]
+    },
+    {
+      "id": "climate-040",
+      "name": "C040 — Veyr drainage corridor",
+      "anchor": [
+        35,
+        54
+      ],
+      "climate": "Temperate continental",
+      "color": "#52a06b",
+      "description": "Local hills climate around (35, 54). Provisional climate description.",
+      "spans": [
+        [
+          49,
+          34,
+          34
+        ],
+        [
+          50,
+          34,
+          39
+        ],
+        [
+          51,
+          33,
+          40
+        ],
+        [
+          52,
+          32,
+          41
+        ],
+        [
+          53,
+          32,
+          40
+        ],
+        [
+          54,
+          31,
+          40
+        ],
+        [
+          55,
+          30,
+          40
+        ],
+        [
+          56,
+          31,
+          39
+        ],
+        [
+          57,
+          31,
+          40
+        ],
+        [
+          58,
+          32,
+          40
+        ],
+        [
+          59,
+          34,
+          40
+        ],
+        [
+          60,
+          35,
+          40
+        ],
+        [
+          61,
+          35,
+          38
+        ],
+        [
+          62,
+          36,
+          37
+        ]
+      ],
+      "cellCount": 102,
+      "labelCell": [
+        35,
+        54
+      ]
+    },
+    {
+      "id": "climate-041",
+      "name": "C041 — Venn drainage corridor",
+      "anchor": [
+        81,
+        56
+      ],
+      "climate": "Temperate continental",
+      "color": "#61be7f",
+      "description": "Local lowland climate around (69, 57). Provisional climate description.",
+      "spans": [
+        [
+          52,
+          73,
+          73
+        ],
+        [
+          53,
+          73,
+          75
+        ],
+        [
+          54,
+          73,
+          77
+        ],
+        [
+          55,
+          72,
+          79
+        ],
+        [
+          56,
+          71,
+          81
+        ],
+        [
+          57,
+          71,
+          80
+        ],
+        [
+          58,
+          71,
+          79
+        ],
+        [
+          59,
+          71,
+          77
+        ],
+        [
+          60,
+          71,
+          76
+        ],
+        [
+          61,
+          71,
+          75
+        ],
+        [
+          62,
+          71,
+          74
+        ],
+        [
+          63,
+          71,
+          73
+        ]
+      ],
+      "cellCount": 72,
+      "labelCell": [
+        81,
+        56
+      ]
+    },
+    {
+      "id": "climate-140",
+      "name": "C140 — Venn drainage corridor",
+      "anchor": [
+        62,
+        51
+      ],
+      "climate": "Temperate continental",
+      "color": "#75e69a",
+      "description": "Local lowland climate around (69, 57). Provisional climate description.",
+      "spans": [
+        [
+          51,
+          62,
+          64
+        ],
+        [
+          51,
+          68,
+          72
+        ],
+        [
+          52,
+          62,
+          72
+        ],
+        [
+          53,
+          62,
+          72
+        ],
+        [
+          54,
+          62,
+          72
+        ],
+        [
+          55,
+          62,
+          71
+        ],
+        [
+          56,
+          63,
+          70
+        ],
+        [
+          57,
+          64,
+          70
+        ],
+        [
+          58,
+          64,
+          70
+        ],
+        [
+          59,
+          65,
+          70
+        ],
+        [
+          60,
+          65,
+          70
+        ],
+        [
+          61,
+          65,
+          70
+        ],
+        [
+          62,
+          68,
+          70
+        ],
+        [
+          63,
+          69,
+          70
+        ],
+        [
+          64,
+          70,
+          70
+        ]
+      ],
+      "cellCount": 97,
+      "labelCell": [
+        62,
+        51
+      ]
+    },
+    {
+      "id": "climate-042",
+      "name": "C042 — Cinder ravines",
+      "anchor": [
+        33,
+        76
+      ],
+      "climate": "Warm seasonal / savanna transition",
+      "color": "#c7e562",
+      "description": "Local hills climate around (33, 76). Provisional climate description.",
+      "spans": [
+        [
+          70,
+          32,
+          33
+        ],
+        [
+          71,
+          32,
+          33
+        ],
+        [
+          72,
+          30,
+          40
+        ],
+        [
+          73,
+          29,
+          40
+        ],
+        [
+          74,
+          29,
+          40
+        ],
+        [
+          75,
+          29,
+          40
+        ],
+        [
+          76,
+          28,
+          40
+        ],
+        [
+          77,
+          27,
+          40
+        ],
+        [
+          78,
+          28,
+          36
+        ],
+        [
+          79,
+          30,
+          34
+        ],
+        [
+          80,
+          31,
+          33
+        ]
+      ],
+      "cellCount": 95,
+      "labelCell": [
+        33,
+        76
+      ]
+    },
+    {
+      "id": "climate-043",
+      "name": "C043 — Northern collision belt",
+      "anchor": [
+        139,
+        29
+      ],
+      "climate": "Alpine",
+      "color": "#9371b3",
+      "description": "Local hills climate around (139, 29). Provisional climate description.",
+      "spans": [
+        [
+          27,
+          136,
+          144
+        ],
+        [
+          28,
+          134,
+          144
+        ],
+        [
+          29,
+          134,
+          145
+        ],
+        [
+          30,
+          137,
+          144
+        ],
+        [
+          31,
+          138,
+          143
+        ],
+        [
+          32,
+          139,
+          141
+        ]
+      ],
+      "cellCount": 49,
+      "labelCell": [
+        139,
+        29
+      ]
+    },
+    {
+      "id": "climate-044",
+      "name": "C044 — Redstone gorge",
+      "anchor": [
+        103,
+        44
+      ],
+      "climate": "Continental steppe",
+      "color": "#dbbf4d",
+      "description": "Local lowland climate around (103, 44). Provisional climate description.",
+      "spans": [
+        [
+          32,
+          103,
+          103
+        ],
+        [
+          33,
+          103,
+          104
+        ],
+        [
+          34,
+          103,
+          104
+        ],
+        [
+          35,
+          103,
+          105
+        ],
+        [
+          36,
+          103,
+          106
+        ],
+        [
+          37,
+          102,
+          106
+        ],
+        [
+          38,
+          102,
+          105
+        ],
+        [
+          39,
+          101,
+          105
+        ],
+        [
+          40,
+          101,
+          106
+        ],
+        [
+          41,
+          100,
+          107
+        ],
+        [
+          42,
+          98,
+          108
+        ],
+        [
+          43,
+          98,
+          108
+        ],
+        [
+          44,
+          96,
+          109
+        ],
+        [
+          45,
+          97,
+          109
+        ],
+        [
+          46,
+          98,
+          108
+        ],
+        [
+          47,
+          100,
+          107
+        ],
+        [
+          48,
+          102,
+          106
+        ],
+        [
+          49,
+          102,
+          104
+        ],
+        [
+          50,
+          102,
+          104
+        ]
+      ],
+      "cellCount": 119,
+      "labelCell": [
+        103,
+        44
+      ]
+    },
+    {
+      "id": "climate-045",
+      "name": "C045 — Southern basement ridges",
+      "anchor": [
+        117,
+        105
+      ],
+      "climate": "Tropical humid",
+      "color": "#59ba80",
+      "description": "Local lowland climate around (117, 105). Provisional climate description.",
+      "spans": [
+        [
+          97,
+          121,
+          122
+        ],
+        [
+          98,
+          120,
+          122
+        ],
+        [
+          99,
+          115,
+          122
+        ],
+        [
+          100,
+          114,
+          123
+        ],
+        [
+          101,
+          112,
+          123
+        ],
+        [
+          102,
+          111,
+          123
+        ],
+        [
+          103,
+          111,
+          124
+        ],
+        [
+          104,
+          110,
+          120
+        ],
+        [
+          105,
+          110,
+          119
+        ],
+        [
+          106,
+          112,
+          115
+        ]
+      ],
+      "cellCount": 87,
+      "labelCell": [
+        117,
+        105
+      ]
+    },
+    {
+      "id": "climate-046",
+      "name": "C046 — Redwater valley",
+      "anchor": [
+        39,
+        111
+      ],
+      "climate": "Warm seasonal / savanna transition",
+      "color": "#859942",
+      "description": "Local lowland climate around (39, 111). Provisional climate description.",
+      "spans": [
+        [
+          107,
+          35,
+          36
+        ],
+        [
+          108,
+          35,
+          37
+        ],
+        [
+          109,
+          34,
+          38
+        ],
+        [
+          110,
+          35,
+          38
+        ],
+        [
+          111,
+          36,
+          39
+        ],
+        [
+          112,
+          37,
+          37
+        ]
+      ],
+      "cellCount": 19,
+      "labelCell": [
+        39,
+        111
+      ]
+    },
+    {
+      "id": "climate-047",
+      "name": "C047 — Blackwater low corridor",
+      "anchor": [
+        85,
+        94
+      ],
+      "climate": "Tropical humid",
+      "color": "#4a9b6b",
+      "description": "Local valley climate around (85, 94). Provisional climate description.",
+      "spans": [
+        [
+          88,
+          85,
+          86
+        ],
+        [
+          89,
+          78,
+          86
+        ],
+        [
+          90,
+          78,
+          87
+        ],
+        [
+          91,
+          79,
+          81
+        ],
+        [
+          91,
+          83,
+          87
+        ],
+        [
+          92,
+          80,
+          81
+        ],
+        [
+          92,
+          83,
+          87
+        ],
+        [
+          93,
+          81,
+          81
+        ],
+        [
+          93,
+          83,
+          87
+        ],
+        [
+          94,
+          84,
+          87
+        ],
+        [
+          95,
+          85,
+          86
+        ]
+      ],
+      "cellCount": 48,
+      "labelCell": [
+        85,
+        94
+      ]
+    },
+    {
+      "id": "climate-048",
+      "name": "C048 — Scar upland terraces",
+      "anchor": [
+        92,
+        76
+      ],
+      "climate": "Hot semi-arid / arid",
+      "color": "#ffb874",
+      "description": "Local canyon climate around (92, 76). Provisional climate description.",
+      "spans": [
+        [
+          71,
+          91,
+          93
+        ],
+        [
+          72,
+          86,
+          96
+        ],
+        [
+          73,
+          85,
+          97
+        ],
+        [
+          74,
+          84,
+          98
+        ],
+        [
+          75,
+          84,
+          98
+        ],
+        [
+          76,
+          84,
+          98
+        ],
+        [
+          77,
+          85,
+          97
+        ],
+        [
+          78,
+          86,
+          97
+        ],
+        [
+          79,
+          87,
+          96
+        ],
+        [
+          80,
+          89,
+          93
+        ],
+        [
+          81,
+          90,
+          92
+        ]
+      ],
+      "cellCount": 115,
+      "labelCell": [
+        92,
+        76
+      ]
+    },
+    {
+      "id": "climate-049",
+      "name": "C049 — Northern collision belt",
+      "anchor": [
+        112,
+        15
+      ],
+      "climate": "Alpine",
+      "color": "#9371b3",
+      "description": "Local mountains climate around (112, 15). Provisional climate description.",
+      "spans": [
+        [
+          11,
+          112,
+          113
+        ],
+        [
+          12,
+          104,
+          114
+        ],
+        [
+          13,
+          104,
+          115
+        ],
+        [
+          14,
+          105,
+          116
+        ],
+        [
+          15,
+          105,
+          116
+        ],
+        [
+          16,
+          106,
+          116
+        ],
+        [
+          17,
+          108,
+          116
+        ],
+        [
+          18,
+          110,
+          116
+        ],
+        [
+          19,
+          111,
+          116
+        ],
+        [
+          20,
+          111,
+          115
+        ],
+        [
+          21,
+          111,
+          114
+        ],
+        [
+          22,
+          111,
+          113
+        ]
+      ],
+      "cellCount": 94,
+      "labelCell": [
+        112,
+        15
+      ]
+    },
+    {
+      "id": "climate-050",
+      "name": "C050 — Veyr drainage corridor",
+      "anchor": [
+        21,
+        19
+      ],
+      "climate": "Cold continental / boreal",
+      "color": "#5f7fdb",
+      "description": "Local lowland climate around (30, 27). Provisional climate description.",
+      "spans": [
+        [
+          18,
+          23,
+          25
+        ],
+        [
+          19,
+          21,
+          26
+        ],
+        [
+          19,
+          28,
+          30
+        ],
+        [
+          20,
+          22,
+          26
+        ],
+        [
+          20,
+          28,
+          31
+        ],
+        [
+          21,
+          22,
+          36
+        ],
+        [
+          22,
+          23,
+          36
+        ],
+        [
+          23,
+          23,
+          37
+        ],
+        [
+          24,
+          24,
+          38
+        ],
+        [
+          25,
+          25,
+          39
+        ],
+        [
+          26,
+          25,
+          40
+        ]
+      ],
+      "cellCount": 111,
+      "labelCell": [
+        21,
+        19
+      ]
+    },
+    {
+      "id": "climate-141",
+      "name": "C141 — Veyr drainage corridor",
+      "anchor": [
+        21,
+        34
+      ],
+      "climate": "Cold continental / boreal",
+      "color": "#739aff",
+      "description": "Local lowland climate around (30, 27). Provisional climate description.",
+      "spans": [
+        [
+          27,
+          26,
+          41
+        ],
+        [
+          28,
+          26,
+          42
+        ],
+        [
+          29,
+          25,
+          35
+        ],
+        [
+          30,
+          24,
+          34
+        ],
+        [
+          31,
+          23,
+          33
+        ],
+        [
+          32,
+          21,
+          32
+        ],
+        [
+          33,
+          21,
+          31
+        ],
+        [
+          34,
+          21,
+          29
+        ],
+        [
+          35,
+          28,
+          29
+        ],
+        [
+          36,
+          29,
+          29
+        ]
+      ],
+      "cellCount": 101,
+      "labelCell": [
+        21,
+        34
+      ]
+    },
+    {
+      "id": "climate-051",
+      "name": "C051 — Veyr drainage corridor",
+      "anchor": [
+        48,
+        59
+      ],
+      "climate": "Temperate continental",
+      "color": "#74e499",
+      "description": "Local hills climate around (53, 50). Provisional climate description.",
+      "spans": [
+        [
+          49,
+          43,
+          50
+        ],
+        [
+          50,
+          42,
+          51
+        ],
+        [
+          51,
+          41,
+          52
+        ],
+        [
+          52,
+          46,
+          53
+        ],
+        [
+          53,
+          47,
+          53
+        ],
+        [
+          54,
+          48,
+          54
+        ],
+        [
+          55,
+          48,
+          54
+        ],
+        [
+          56,
+          48,
+          54
+        ],
+        [
+          57,
+          48,
+          53
+        ],
+        [
+          58,
+          48,
+          53
+        ],
+        [
+          59,
+          48,
+          52
+        ]
+      ],
+      "cellCount": 83,
+      "labelCell": [
+        48,
+        59
+      ]
+    },
+    {
+      "id": "climate-142",
+      "name": "C142 — Veyr drainage corridor",
+      "anchor": [
+        61,
+        48
+      ],
+      "climate": "Temperate continental",
+      "color": "#8cffb9",
+      "description": "Local hills climate around (53, 50). Provisional climate description.",
+      "spans": [
+        [
+          44,
+          53,
+          55
+        ],
+        [
+          45,
+          52,
+          57
+        ],
+        [
+          46,
+          51,
+          58
+        ],
+        [
+          47,
+          51,
+          59
+        ],
+        [
+          48,
+          50,
+          61
+        ],
+        [
+          49,
+          51,
+          62
+        ],
+        [
+          50,
+          52,
+          63
+        ],
+        [
+          51,
+          53,
+          57
+        ],
+        [
+          52,
+          54,
+          56
+        ],
+        [
+          53,
+          54,
+          55
+        ],
+        [
+          54,
+          55,
+          55
+        ]
+      ],
+      "cellCount": 73,
+      "labelCell": [
+        61,
+        48
+      ]
+    },
+    {
+      "id": "climate-052",
+      "name": "C052 — Northern collision belt",
+      "anchor": [
+        81,
+        21
+      ],
+      "climate": "Alpine",
+      "color": "#9371b3",
+      "description": "Local highlands climate around (81, 21). Provisional climate description.",
+      "spans": [
+        [
+          16,
+          79,
+          81
+        ],
+        [
+          17,
+          78,
+          82
+        ],
+        [
+          18,
+          73,
+          83
+        ],
+        [
+          19,
+          72,
+          85
+        ],
+        [
+          20,
+          71,
+          86
+        ],
+        [
+          21,
+          71,
+          86
+        ],
+        [
+          22,
+          72,
+          86
+        ],
+        [
+          23,
+          74,
+          84
+        ],
+        [
+          24,
+          81,
+          81
+        ]
+      ],
+      "cellCount": 92,
+      "labelCell": [
+        81,
+        21
+      ]
+    },
+    {
+      "id": "climate-053",
+      "name": "C053 — Blackfir glacial basin",
+      "anchor": [
+        54,
+        19
+      ],
+      "climate": "Cold continental / boreal",
+      "color": "#6486e6",
+      "description": "Local lowland climate around (54, 19). Provisional climate description.",
+      "spans": [
+        [
+          13,
+          54,
+          54
+        ],
+        [
+          14,
+          53,
+          54
+        ],
+        [
+          15,
+          52,
+          56
+        ],
+        [
+          16,
+          51,
+          57
+        ],
+        [
+          17,
+          51,
+          58
+        ],
+        [
+          18,
+          52,
+          59
+        ],
+        [
+          19,
+          52,
+          62
+        ],
+        [
+          20,
+          52,
+          62
+        ],
+        [
+          21,
+          51,
+          61
+        ],
+        [
+          22,
+          51,
+          57
+        ],
+        [
+          23,
+          50,
+          56
+        ],
+        [
+          24,
+          50,
+          55
+        ],
+        [
+          25,
+          51,
+          54
+        ],
+        [
+          26,
+          52,
+          54
+        ]
+      ],
+      "cellCount": 91,
+      "labelCell": [
+        54,
+        19
+      ]
+    },
+    {
+      "id": "climate-054",
+      "name": "C054 — Swordmark fold belt",
+      "anchor": [
+        125,
+        58
+      ],
+      "climate": "Temperate highland",
+      "color": "#d48ab5",
+      "description": "Local mountains climate around (117, 54). Provisional climate description.",
+      "spans": [
+        [
+          51,
+          119,
+          121
+        ],
+        [
+          52,
+          119,
+          123
+        ],
+        [
+          53,
+          119,
+          123
+        ],
+        [
+          54,
+          118,
+          123
+        ],
+        [
+          55,
+          117,
+          124
+        ],
+        [
+          56,
+          117,
+          124
+        ],
+        [
+          57,
+          117,
+          124
+        ],
+        [
+          58,
+          116,
+          125
+        ],
+        [
+          59,
+          116,
+          117
+        ],
+        [
+          59,
+          119,
+          125
+        ],
+        [
+          60,
+          121,
+          124
+        ],
+        [
+          61,
+          122,
+          123
+        ]
+      ],
+      "cellCount": 68,
+      "labelCell": [
+        125,
+        58
+      ]
+    },
+    {
+      "id": "climate-143",
+      "name": "C143 — Swordmark fold belt",
+      "anchor": [
+        107,
+        53
+      ],
+      "climate": "Temperate highland",
+      "color": "#ffa7da",
+      "description": "Local mountains climate around (117, 54). Provisional climate description.",
+      "spans": [
+        [
+          50,
+          117,
+          118
+        ],
+        [
+          51,
+          114,
+          118
+        ],
+        [
+          52,
+          111,
+          118
+        ],
+        [
+          53,
+          107,
+          118
+        ],
+        [
+          54,
+          107,
+          117
+        ],
+        [
+          55,
+          108,
+          116
+        ],
+        [
+          56,
+          110,
+          116
+        ],
+        [
+          57,
+          111,
+          116
+        ],
+        [
+          58,
+          111,
+          115
+        ],
+        [
+          59,
+          111,
+          115
+        ],
+        [
+          60,
+          111,
+          115
+        ]
+      ],
+      "cellCount": 75,
+      "labelCell": [
+        107,
+        53
+      ]
+    },
+    {
+      "id": "climate-055",
+      "name": "C055 — Eastern eroded uplands",
+      "anchor": [
+        156,
+        63
+      ],
+      "climate": "Humid subtropical / monsoonal",
+      "color": "#339684",
+      "description": "Local lowland climate around (156, 63). Provisional climate description.",
+      "spans": [
+        [
+          56,
+          155,
+          156
+        ],
+        [
+          57,
+          153,
+          156
+        ],
+        [
+          58,
+          152,
+          156
+        ],
+        [
+          59,
+          151,
+          157
+        ],
+        [
+          60,
+          150,
+          156
+        ],
+        [
+          61,
+          150,
+          156
+        ],
+        [
+          62,
+          149,
+          157
+        ],
+        [
+          63,
+          149,
+          156
+        ],
+        [
+          64,
+          149,
+          154
+        ],
+        [
+          65,
+          150,
+          153
+        ],
+        [
+          66,
+          151,
+          152
+        ]
+      ],
+      "cellCount": 61,
+      "labelCell": [
+        156,
+        63
+      ]
+    },
+    {
+      "id": "climate-056",
+      "name": "C056 — Redwater valley",
+      "anchor": [
+        68,
+        82
+      ],
+      "climate": "Warm seasonal / savanna transition",
+      "color": "#9eb54e",
+      "description": "Local lowland climate around (58, 82). Provisional climate description.",
+      "spans": [
+        [
+          73,
+          59,
+          59
+        ],
+        [
+          74,
+          58,
+          60
+        ],
+        [
+          75,
+          56,
+          61
+        ],
+        [
+          76,
+          55,
+          62
+        ],
+        [
+          77,
+          55,
+          63
+        ],
+        [
+          78,
+          55,
+          63
+        ],
+        [
+          79,
+          55,
+          64
+        ],
+        [
+          80,
+          54,
+          66
+        ],
+        [
+          81,
+          52,
+          67
+        ],
+        [
+          82,
+          50,
+          68
+        ],
+        [
+          83,
+          66,
+          67
+        ]
+      ],
+      "cellCount": 96,
+      "labelCell": [
+        68,
+        82
+      ]
+    },
+    {
+      "id": "climate-144",
+      "name": "C144 — Redwater valley",
+      "anchor": [
+        66,
+        85
+      ],
+      "climate": "Warm seasonal / savanna transition",
+      "color": "#bfdc5e",
+      "description": "Local lowland climate around (58, 82). Provisional climate description.",
+      "spans": [
+        [
+          83,
+          50,
+          65
+        ],
+        [
+          84,
+          51,
+          66
+        ],
+        [
+          85,
+          51,
+          66
+        ],
+        [
+          86,
+          51,
+          65
+        ],
+        [
+          87,
+          51,
+          64
+        ],
+        [
+          88,
+          52,
+          63
+        ],
+        [
+          89,
+          55,
+          55
+        ]
+      ],
+      "cellCount": 90,
+      "labelCell": [
+        66,
+        85
+      ]
+    },
+    {
+      "id": "climate-057",
+      "name": "C057 — Western glacial trough",
+      "anchor": [
+        82,
+        35
+      ],
+      "climate": "Temperate continental",
+      "color": "#74e499",
+      "description": "Local lowland climate around (88, 40). Provisional climate description.",
+      "spans": [
+        [
+          35,
+          82,
+          87
+        ],
+        [
+          36,
+          81,
+          87
+        ],
+        [
+          37,
+          80,
+          87
+        ],
+        [
+          38,
+          80,
+          87
+        ],
+        [
+          39,
+          79,
+          87
+        ],
+        [
+          40,
+          78,
+          87
+        ],
+        [
+          41,
+          77,
+          87
+        ],
+        [
+          42,
+          80,
+          87
+        ],
+        [
+          43,
+          81,
+          87
+        ],
+        [
+          44,
+          83,
+          87
+        ],
+        [
+          45,
+          84,
+          87
+        ],
+        [
+          46,
+          84,
+          87
+        ],
+        [
+          47,
+          85,
+          87
+        ]
+      ],
+      "cellCount": 90,
+      "labelCell": [
+        82,
+        35
+      ]
+    },
+    {
+      "id": "climate-145",
+      "name": "C145 — Western glacial trough",
+      "anchor": [
+        91,
+        35
+      ],
+      "climate": "Temperate continental",
+      "color": "#8cffb9",
+      "description": "Local lowland climate around (88, 40). Provisional climate description.",
+      "spans": [
+        [
+          35,
+          88,
+          91
+        ],
+        [
+          36,
+          88,
+          92
+        ],
+        [
+          37,
+          88,
+          93
+        ],
+        [
+          38,
+          88,
+          94
+        ],
+        [
+          39,
+          88,
+          95
+        ],
+        [
+          40,
+          88,
+          96
+        ],
+        [
+          41,
+          88,
+          96
+        ],
+        [
+          42,
+          88,
+          96
+        ],
+        [
+          43,
+          88,
+          96
+        ],
+        [
+          44,
+          88,
+          93
+        ],
+        [
+          45,
+          88,
+          93
+        ],
+        [
+          46,
+          88,
+          92
+        ],
+        [
+          47,
+          88,
+          90
+        ]
+      ],
+      "cellCount": 86,
+      "labelCell": [
+        91,
+        35
+      ]
+    },
+    {
+      "id": "climate-058",
+      "name": "C058 — Eastern eroded uplands",
+      "anchor": [
+        134,
+        47
+      ],
+      "climate": "Continental steppe",
+      "color": "#af993e",
+      "description": "Local hills climate around (134, 47). Provisional climate description.",
+      "spans": [
+        [
+          43,
+          133,
+          136
+        ],
+        [
+          44,
+          130,
+          137
+        ],
+        [
+          45,
+          129,
+          138
+        ],
+        [
+          46,
+          129,
+          140
+        ],
+        [
+          47,
+          129,
+          140
+        ],
+        [
+          48,
+          130,
+          139
+        ],
+        [
+          49,
+          130,
+          138
+        ],
+        [
+          50,
+          130,
+          138
+        ],
+        [
+          51,
+          131,
+          137
+        ],
+        [
+          52,
+          132,
+          135
+        ],
+        [
+          53,
+          133,
+          134
+        ]
+      ],
+      "cellCount": 87,
+      "labelCell": [
+        134,
+        47
+      ]
+    },
+    {
+      "id": "climate-059",
+      "name": "C059 — Redwater valley",
+      "anchor": [
+        39,
+        91
+      ],
+      "climate": "Warm seasonal / savanna transition",
+      "color": "#9eb54e",
+      "description": "Local lowland climate around (30, 91). Provisional climate description.",
+      "spans": [
+        [
+          85,
+          28,
+          29
+        ],
+        [
+          86,
+          27,
+          30
+        ],
+        [
+          87,
+          26,
+          31
+        ],
+        [
+          88,
+          25,
+          32
+        ],
+        [
+          89,
+          24,
+          33
+        ],
+        [
+          90,
+          24,
+          35
+        ],
+        [
+          91,
+          23,
+          39
+        ],
+        [
+          92,
+          24,
+          36
+        ],
+        [
+          92,
+          38,
+          38
+        ]
+      ],
+      "cellCount": 73,
+      "labelCell": [
+        39,
+        91
+      ]
+    },
+    {
+      "id": "climate-146",
+      "name": "C146 — Redwater valley",
+      "anchor": [
+        37,
+        96
+      ],
+      "climate": "Warm seasonal / savanna transition",
+      "color": "#bfdc5e",
+      "description": "Local lowland climate around (30, 91). Provisional climate description.",
+      "spans": [
+        [
+          91,
+          20,
+          22
+        ],
+        [
+          92,
+          21,
+          23
+        ],
+        [
+          92,
+          37,
+          37
+        ],
+        [
+          93,
+          22,
+          38
+        ],
+        [
+          94,
+          22,
+          38
+        ],
+        [
+          95,
+          24,
+          37
+        ],
+        [
+          96,
+          25,
+          28
+        ],
+        [
+          96,
+          30,
+          37
+        ],
+        [
+          97,
+          25,
+          26
+        ],
+        [
+          97,
+          30,
+          31
+        ],
+        [
+          98,
+          30,
+          30
+        ]
+      ],
+      "cellCount": 72,
+      "labelCell": [
+        37,
+        96
+      ]
+    },
+    {
+      "id": "climate-060",
+      "name": "C060 — Northern collision belt",
+      "anchor": [
+        87,
+        8
+      ],
+      "climate": "Subpolar / tundra",
+      "color": "#dcffff",
+      "description": "Local hills climate around (87, 8). Provisional climate description.",
+      "spans": [
+        [
+          8,
+          87,
+          89
+        ],
+        [
+          9,
+          87,
+          91
+        ],
+        [
+          10,
+          87,
+          90
+        ],
+        [
+          11,
+          87,
+          89
+        ],
+        [
+          12,
+          87,
+          87
+        ]
+      ],
+      "cellCount": 16,
+      "labelCell": [
+        87,
+        8
+      ]
+    },
+    {
+      "id": "climate-061",
+      "name": "C061 — Western eroded fold belt",
+      "anchor": [
+        35,
+        41
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#218b98",
+      "description": "Local lowland climate around (27, 41). Provisional climate description.",
+      "spans": [
+        [
+          38,
+          30,
+          30
+        ],
+        [
+          39,
+          29,
+          32
+        ],
+        [
+          40,
+          27,
+          34
+        ],
+        [
+          41,
+          25,
+          35
+        ],
+        [
+          42,
+          25,
+          35
+        ],
+        [
+          43,
+          25,
+          34
+        ],
+        [
+          44,
+          25,
+          34
+        ],
+        [
+          45,
+          27,
+          34
+        ],
+        [
+          46,
+          30,
+          34
+        ],
+        [
+          47,
+          31,
+          34
+        ],
+        [
+          48,
+          32,
+          34
+        ]
+      ],
+      "cellCount": 75,
+      "labelCell": [
+        35,
+        41
+      ]
+    },
+    {
+      "id": "climate-147",
+      "name": "C147 — Western eroded fold belt",
+      "anchor": [
+        21,
+        35
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#28a8b8",
+      "description": "Local lowland climate around (27, 41). Provisional climate description.",
+      "spans": [
+        [
+          35,
+          21,
+          27
+        ],
+        [
+          36,
+          21,
+          28
+        ],
+        [
+          37,
+          20,
+          29
+        ],
+        [
+          38,
+          20,
+          29
+        ],
+        [
+          39,
+          19,
+          28
+        ],
+        [
+          40,
+          18,
+          26
+        ],
+        [
+          41,
+          18,
+          24
+        ],
+        [
+          42,
+          18,
+          24
+        ],
+        [
+          43,
+          21,
+          24
+        ],
+        [
+          44,
+          23,
+          24
+        ]
+      ],
+      "cellCount": 74,
+      "labelCell": [
+        21,
+        35
+      ]
+    },
+    {
+      "id": "climate-062",
+      "name": "C062 — Blackwater low corridor",
+      "anchor": [
+        55,
+        103
+      ],
+      "climate": "Warm seasonal / savanna transition",
+      "color": "#a6bf52",
+      "description": "Local lowland climate around (55, 103). Provisional climate description.",
+      "spans": [
+        [
+          96,
+          51,
+          54
+        ],
+        [
+          97,
+          51,
+          56
+        ],
+        [
+          98,
+          50,
+          57
+        ],
+        [
+          99,
+          50,
+          58
+        ],
+        [
+          100,
+          50,
+          61
+        ],
+        [
+          101,
+          50,
+          61
+        ],
+        [
+          102,
+          50,
+          61
+        ],
+        [
+          103,
+          50,
+          61
+        ],
+        [
+          104,
+          53,
+          53
+        ],
+        [
+          104,
+          56,
+          58
+        ],
+        [
+          104,
+          61,
+          61
+        ]
+      ],
+      "cellCount": 80,
+      "labelCell": [
+        55,
+        103
+      ]
+    },
+    {
+      "id": "climate-063",
+      "name": "C063 — Western glacial trough",
+      "anchor": [
+        67,
+        24
+      ],
+      "climate": "Cold continental / boreal",
+      "color": "#78a1ff",
+      "description": "Local lowland climate around (67, 24). Provisional climate description.",
+      "spans": [
+        [
+          17,
+          64,
+          65
+        ],
+        [
+          18,
+          63,
+          66
+        ],
+        [
+          19,
+          63,
+          67
+        ],
+        [
+          20,
+          63,
+          69
+        ],
+        [
+          21,
+          62,
+          70
+        ],
+        [
+          22,
+          61,
+          71
+        ],
+        [
+          23,
+          61,
+          73
+        ],
+        [
+          24,
+          61,
+          75
+        ],
+        [
+          25,
+          61,
+          74
+        ],
+        [
+          26,
+          62,
+          72
+        ],
+        [
+          27,
+          63,
+          71
+        ],
+        [
+          28,
+          64,
+          70
+        ],
+        [
+          29,
+          64,
+          69
+        ],
+        [
+          30,
+          64,
+          69
+        ],
+        [
+          31,
+          64,
+          68
+        ],
+        [
+          32,
+          64,
+          67
+        ],
+        [
+          33,
+          64,
+          66
+        ]
+      ],
+      "cellCount": 131,
+      "labelCell": [
+        67,
+        24
+      ]
+    },
+    {
+      "id": "climate-064",
+      "name": "C064 — Southern basement ridges",
+      "anchor": [
+        139,
+        90
+      ],
+      "climate": "Tropical humid",
+      "color": "#3b7c56",
+      "description": "Local lowland climate around (139, 90). Provisional climate description.",
+      "spans": [
+        [
+          81,
+          139,
+          140
+        ],
+        [
+          82,
+          138,
+          141
+        ],
+        [
+          83,
+          134,
+          142
+        ],
+        [
+          84,
+          133,
+          143
+        ],
+        [
+          85,
+          132,
+          143
+        ],
+        [
+          86,
+          131,
+          143
+        ],
+        [
+          87,
+          131,
+          141
+        ],
+        [
+          88,
+          131,
+          141
+        ],
+        [
+          89,
+          131,
+          140
+        ],
+        [
+          90,
+          131,
+          139
+        ],
+        [
+          91,
+          133,
+          139
+        ],
+        [
+          92,
+          134,
+          138
+        ],
+        [
+          93,
+          135,
+          137
+        ],
+        [
+          94,
+          136,
+          136
+        ],
+        [
+          95,
+          136,
+          136
+        ]
+      ],
+      "cellCount": 109,
+      "labelCell": [
+        139,
+        90
+      ]
+    },
+    {
+      "id": "climate-065",
+      "name": "C065 — Splitpine glacial trough",
+      "anchor": [
+        103,
+        29
+      ],
+      "climate": "Continental steppe",
+      "color": "#d0b549",
+      "description": "Local lowland climate around (111, 29). Provisional climate description.",
+      "spans": [
+        [
+          26,
+          108,
+          110
+        ],
+        [
+          27,
+          106,
+          110
+        ],
+        [
+          28,
+          105,
+          111
+        ],
+        [
+          29,
+          103,
+          111
+        ],
+        [
+          30,
+          103,
+          111
+        ],
+        [
+          31,
+          103,
+          111
+        ],
+        [
+          32,
+          104,
+          111
+        ],
+        [
+          33,
+          105,
+          111
+        ],
+        [
+          34,
+          105,
+          111
+        ],
+        [
+          35,
+          106,
+          111
+        ]
+      ],
+      "cellCount": 70,
+      "labelCell": [
+        103,
+        29
+      ]
+    },
+    {
+      "id": "climate-148",
+      "name": "C148 — Splitpine glacial trough",
+      "anchor": [
+        119,
+        27
+      ],
+      "climate": "Continental steppe",
+      "color": "#fcdc59",
+      "description": "Local lowland climate around (111, 29). Provisional climate description.",
+      "spans": [
+        [
+          23,
+          111,
+          112
+        ],
+        [
+          24,
+          110,
+          113
+        ],
+        [
+          25,
+          110,
+          113
+        ],
+        [
+          26,
+          111,
+          117
+        ],
+        [
+          27,
+          111,
+          119
+        ],
+        [
+          28,
+          112,
+          120
+        ],
+        [
+          29,
+          112,
+          121
+        ],
+        [
+          30,
+          112,
+          120
+        ],
+        [
+          31,
+          112,
+          118
+        ],
+        [
+          32,
+          112,
+          118
+        ],
+        [
+          33,
+          112,
+          113
+        ],
+        [
+          33,
+          117,
+          117
+        ],
+        [
+          34,
+          112,
+          112
+        ]
+      ],
+      "cellCount": 72,
+      "labelCell": [
+        119,
+        27
+      ]
+    },
+    {
+      "id": "climate-066",
+      "name": "C066 — Cinder ravines",
+      "anchor": [
+        34,
+        67
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#32cfe4",
+      "description": "Local lowland climate around (26, 64). Provisional climate description.",
+      "spans": [
+        [
+          55,
+          29,
+          29
+        ],
+        [
+          56,
+          28,
+          30
+        ],
+        [
+          57,
+          28,
+          30
+        ],
+        [
+          58,
+          28,
+          31
+        ],
+        [
+          59,
+          28,
+          33
+        ],
+        [
+          60,
+          28,
+          34
+        ],
+        [
+          61,
+          28,
+          34
+        ],
+        [
+          62,
+          28,
+          35
+        ],
+        [
+          63,
+          28,
+          36
+        ],
+        [
+          64,
+          28,
+          35
+        ],
+        [
+          65,
+          27,
+          34
+        ],
+        [
+          66,
+          26,
+          34
+        ],
+        [
+          67,
+          25,
+          34
+        ],
+        [
+          68,
+          25,
+          33
+        ],
+        [
+          69,
+          26,
+          32
+        ]
+      ],
+      "cellCount": 99,
+      "labelCell": [
+        34,
+        67
+      ]
+    },
+    {
+      "id": "climate-149",
+      "name": "C149 — Cinder ravines",
+      "anchor": [
+        17,
+        64
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#3dfbff",
+      "description": "Local lowland climate around (26, 64). Provisional climate description.",
+      "spans": [
+        [
+          56,
+          26,
+          27
+        ],
+        [
+          57,
+          16,
+          17
+        ],
+        [
+          57,
+          23,
+          27
+        ],
+        [
+          58,
+          16,
+          19
+        ],
+        [
+          58,
+          23,
+          27
+        ],
+        [
+          59,
+          16,
+          27
+        ],
+        [
+          60,
+          15,
+          27
+        ],
+        [
+          61,
+          15,
+          27
+        ],
+        [
+          62,
+          16,
+          27
+        ],
+        [
+          63,
+          17,
+          27
+        ],
+        [
+          64,
+          17,
+          27
+        ],
+        [
+          65,
+          22,
+          26
+        ],
+        [
+          66,
+          23,
+          25
+        ],
+        [
+          67,
+          24,
+          24
+        ]
+      ],
+      "cellCount": 99,
+      "labelCell": [
+        17,
+        64
+      ]
+    },
+    {
+      "id": "climate-067",
+      "name": "C067 — Venn sedimentary basin",
+      "anchor": [
+        60,
+        47
+      ],
+      "climate": "Temperate continental",
+      "color": "#4e9866",
+      "description": "Local basin climate around (59, 38). Provisional climate description.",
+      "spans": [
+        [
+          37,
+          51,
+          58
+        ],
+        [
+          38,
+          51,
+          60
+        ],
+        [
+          39,
+          52,
+          60
+        ],
+        [
+          40,
+          53,
+          61
+        ],
+        [
+          41,
+          54,
+          62
+        ],
+        [
+          42,
+          55,
+          63
+        ],
+        [
+          43,
+          56,
+          62
+        ],
+        [
+          44,
+          56,
+          62
+        ],
+        [
+          45,
+          58,
+          61
+        ],
+        [
+          46,
+          59,
+          60
+        ],
+        [
+          47,
+          60,
+          60
+        ]
+      ],
+      "cellCount": 75,
+      "labelCell": [
+        60,
+        47
+      ]
+    },
+    {
+      "id": "climate-150",
+      "name": "C150 — Venn sedimentary basin",
+      "anchor": [
+        63,
+        33
+      ],
+      "climate": "Temperate continental",
+      "color": "#5eb87b",
+      "description": "Local basin climate around (59, 38). Provisional climate description.",
+      "spans": [
+        [
+          32,
+          59,
+          61
+        ],
+        [
+          33,
+          53,
+          63
+        ],
+        [
+          34,
+          53,
+          64
+        ],
+        [
+          35,
+          52,
+          64
+        ],
+        [
+          36,
+          51,
+          64
+        ],
+        [
+          37,
+          59,
+          64
+        ],
+        [
+          38,
+          61,
+          65
+        ],
+        [
+          39,
+          61,
+          65
+        ],
+        [
+          40,
+          62,
+          65
+        ],
+        [
+          41,
+          63,
+          64
+        ]
+      ],
+      "cellCount": 75,
+      "labelCell": [
+        63,
+        33
+      ]
+    },
+    {
+      "id": "climate-068",
+      "name": "C068 — Northern collision belt",
+      "anchor": [
+        125,
+        25
+      ],
+      "climate": "Alpine",
+      "color": "#b88de0",
+      "description": "Local hills climate around (125, 25). Provisional climate description.",
+      "spans": [
+        [
+          22,
+          114,
+          116
+        ],
+        [
+          23,
+          113,
+          118
+        ],
+        [
+          23,
+          122,
+          126
+        ],
+        [
+          24,
+          114,
+          128
+        ],
+        [
+          25,
+          114,
+          131
+        ],
+        [
+          26,
+          118,
+          131
+        ],
+        [
+          27,
+          120,
+          131
+        ],
+        [
+          28,
+          121,
+          130
+        ],
+        [
+          29,
+          123,
+          129
+        ],
+        [
+          30,
+          124,
+          127
+        ]
+      ],
+      "cellCount": 94,
+      "labelCell": [
+        125,
+        25
+      ]
+    },
+    {
+      "id": "climate-069",
+      "name": "C069 — Swordmark fold belt",
+      "anchor": [
+        125,
+        73
+      ],
+      "climate": "Humid subtropical / monsoonal",
+      "color": "#49d5bc",
+      "description": "Local lowland climate around (136, 76). Provisional climate description.",
+      "spans": [
+        [
+          64,
+          137,
+          138
+        ],
+        [
+          65,
+          137,
+          139
+        ],
+        [
+          66,
+          136,
+          139
+        ],
+        [
+          67,
+          134,
+          139
+        ],
+        [
+          68,
+          132,
+          139
+        ],
+        [
+          69,
+          127,
+          139
+        ],
+        [
+          70,
+          126,
+          140
+        ],
+        [
+          71,
+          126,
+          141
+        ],
+        [
+          72,
+          126,
+          142
+        ],
+        [
+          73,
+          125,
+          144
+        ]
+      ],
+      "cellCount": 104,
+      "labelCell": [
+        125,
+        73
+      ]
+    },
+    {
+      "id": "climate-151",
+      "name": "C151 — Swordmark fold belt",
+      "anchor": [
+        127,
+        76
+      ],
+      "climate": "Humid subtropical / monsoonal",
+      "color": "#59ffe4",
+      "description": "Local lowland climate around (136, 76). Provisional climate description.",
+      "spans": [
+        [
+          74,
+          127,
+          145
+        ],
+        [
+          75,
+          127,
+          144
+        ],
+        [
+          76,
+          127,
+          143
+        ],
+        [
+          77,
+          128,
+          142
+        ],
+        [
+          78,
+          129,
+          140
+        ],
+        [
+          79,
+          130,
+          140
+        ],
+        [
+          80,
+          131,
+          139
+        ],
+        [
+          81,
+          132,
+          138
+        ],
+        [
+          82,
+          133,
+          137
+        ]
+      ],
+      "cellCount": 113,
+      "labelCell": [
+        127,
+        76
+      ]
+    },
+    {
+      "id": "climate-070",
+      "name": "C070 — Blackwater low corridor",
+      "anchor": [
+        100,
+        105
+      ],
+      "climate": "Tropical humid",
+      "color": "#3b7c56",
+      "description": "Local hills climate around (100, 105). Provisional climate description.",
+      "spans": [
+        [
+          98,
+          100,
+          102
+        ],
+        [
+          99,
+          99,
+          102
+        ],
+        [
+          100,
+          99,
+          103
+        ],
+        [
+          101,
+          98,
+          103
+        ],
+        [
+          102,
+          99,
+          104
+        ],
+        [
+          103,
+          100,
+          105
+        ],
+        [
+          104,
+          100,
+          105
+        ],
+        [
+          105,
+          100,
+          102
+        ]
+      ],
+      "cellCount": 39,
+      "labelCell": [
+        100,
+        105
+      ]
+    },
+    {
+      "id": "climate-071",
+      "name": "C071 — Swordmark fold belt",
+      "anchor": [
+        113,
+        83
+      ],
+      "climate": "Temperate highland",
+      "color": "#ec9961",
+      "description": "Local highlands climate around (113, 83). Provisional climate description.",
+      "spans": [
+        [
+          75,
+          113,
+          115
+        ],
+        [
+          76,
+          112,
+          116
+        ],
+        [
+          77,
+          111,
+          118
+        ],
+        [
+          78,
+          111,
+          119
+        ],
+        [
+          79,
+          110,
+          120
+        ],
+        [
+          80,
+          109,
+          119
+        ],
+        [
+          81,
+          109,
+          119
+        ],
+        [
+          82,
+          108,
+          119
+        ],
+        [
+          83,
+          108,
+          118
+        ],
+        [
+          84,
+          109,
+          117
+        ],
+        [
+          85,
+          110,
+          115
+        ],
+        [
+          86,
+          112,
+          114
+        ]
+      ],
+      "cellCount": 99,
+      "labelCell": [
+        113,
+        83
+      ]
+    },
+    {
+      "id": "climate-072",
+      "name": "C072 — Redstone gorge",
+      "anchor": [
+        104,
+        57
+      ],
+      "climate": "Temperate highland",
+      "color": "#df91be",
+      "description": "Local hills climate around (104, 57). Provisional climate description.",
+      "spans": [
+        [
+          51,
+          102,
+          104
+        ],
+        [
+          52,
+          100,
+          106
+        ],
+        [
+          53,
+          99,
+          106
+        ],
+        [
+          54,
+          99,
+          106
+        ],
+        [
+          55,
+          98,
+          107
+        ],
+        [
+          56,
+          98,
+          109
+        ],
+        [
+          57,
+          98,
+          110
+        ],
+        [
+          58,
+          99,
+          110
+        ],
+        [
+          59,
+          103,
+          110
+        ],
+        [
+          60,
+          103,
+          110
+        ],
+        [
+          61,
+          104,
+          108
+        ]
+      ],
+      "cellCount": 94,
+      "labelCell": [
+        104,
+        57
+      ]
+    },
+    {
+      "id": "climate-073",
+      "name": "C073 — Redstone gorge",
+      "anchor": [
+        79,
+        66
+      ],
+      "climate": "Hot semi-arid / arid",
+      "color": "#bd7a4e",
+      "description": "Local valley climate around (79, 66). Provisional climate description.",
+      "spans": [
+        [
+          59,
+          78,
+          80
+        ],
+        [
+          60,
+          77,
+          80
+        ],
+        [
+          61,
+          76,
+          80
+        ],
+        [
+          62,
+          75,
+          82
+        ],
+        [
+          63,
+          74,
+          83
+        ],
+        [
+          64,
+          71,
+          83
+        ],
+        [
+          65,
+          71,
+          83
+        ],
+        [
+          66,
+          71,
+          83
+        ],
+        [
+          67,
+          72,
+          82
+        ],
+        [
+          68,
+          73,
+          81
+        ],
+        [
+          69,
+          74,
+          81
+        ],
+        [
+          70,
+          76,
+          81
+        ],
+        [
+          71,
+          77,
+          81
+        ],
+        [
+          72,
+          78,
+          81
+        ],
+        [
+          73,
+          79,
+          81
+        ]
+      ],
+      "cellCount": 115,
+      "labelCell": [
+        79,
+        66
+      ]
+    },
+    {
+      "id": "climate-074",
+      "name": "C074 — Venn drainage corridor",
+      "anchor": [
+        64,
+        69
+      ],
+      "climate": "Hot semi-arid / arid",
+      "color": "#ec9961",
+      "description": "Local lowland climate around (64, 69). Provisional climate description.",
+      "spans": [
+        [
+          62,
+          63,
+          67
+        ],
+        [
+          63,
+          63,
+          68
+        ],
+        [
+          64,
+          63,
+          69
+        ],
+        [
+          65,
+          62,
+          70
+        ],
+        [
+          66,
+          62,
+          70
+        ],
+        [
+          67,
+          62,
+          71
+        ],
+        [
+          68,
+          61,
+          72
+        ],
+        [
+          69,
+          60,
+          73
+        ],
+        [
+          70,
+          60,
+          72
+        ],
+        [
+          71,
+          60,
+          70
+        ],
+        [
+          72,
+          60,
+          69
+        ],
+        [
+          73,
+          60,
+          68
+        ],
+        [
+          74,
+          61,
+          67
+        ],
+        [
+          75,
+          62,
+          66
+        ],
+        [
+          76,
+          63,
+          65
+        ]
+      ],
+      "cellCount": 130,
+      "labelCell": [
+        64,
+        69
+      ]
+    },
+    {
+      "id": "climate-075",
+      "name": "C075 — Blackwater low corridor",
+      "anchor": [
+        69,
+        90
+      ],
+      "climate": "Tropical humid",
+      "color": "#59ba80",
+      "description": "Local lowland climate around (69, 90). Provisional climate description.",
+      "spans": [
+        [
+          83,
+          68,
+          70
+        ],
+        [
+          84,
+          67,
+          71
+        ],
+        [
+          85,
+          67,
+          71
+        ],
+        [
+          86,
+          66,
+          72
+        ],
+        [
+          87,
+          65,
+          73
+        ],
+        [
+          88,
+          64,
+          74
+        ],
+        [
+          89,
+          63,
+          75
+        ],
+        [
+          90,
+          63,
+          75
+        ],
+        [
+          91,
+          64,
+          74
+        ],
+        [
+          92,
+          65,
+          73
+        ],
+        [
+          93,
+          66,
+          71
+        ],
+        [
+          94,
+          66,
+          70
+        ],
+        [
+          95,
+          66,
+          69
+        ]
+      ],
+      "cellCount": 101,
+      "labelCell": [
+        69,
+        90
+      ]
+    },
+    {
+      "id": "climate-076",
+      "name": "C076 — Swordmark fold belt",
+      "anchor": [
+        80,
+        50
+      ],
+      "climate": "Temperate continental",
+      "color": "#52a06b",
+      "description": "Local hills climate around (80, 50). Provisional climate description.",
+      "spans": [
+        [
+          42,
+          77,
+          79
+        ],
+        [
+          43,
+          77,
+          80
+        ],
+        [
+          44,
+          77,
+          82
+        ],
+        [
+          45,
+          77,
+          83
+        ],
+        [
+          46,
+          77,
+          83
+        ],
+        [
+          47,
+          76,
+          84
+        ],
+        [
+          48,
+          75,
+          85
+        ],
+        [
+          49,
+          74,
+          86
+        ],
+        [
+          50,
+          73,
+          88
+        ],
+        [
+          51,
+          73,
+          87
+        ],
+        [
+          52,
+          74,
+          86
+        ],
+        [
+          53,
+          76,
+          85
+        ],
+        [
+          54,
+          78,
+          84
+        ],
+        [
+          55,
+          80,
+          82
+        ]
+      ],
+      "cellCount": 124,
+      "labelCell": [
+        80,
+        50
+      ]
+    },
+    {
+      "id": "climate-077",
+      "name": "C077 — Swordmark fold belt",
+      "anchor": [
+        122,
+        72
+      ],
+      "climate": "Temperate highland",
+      "color": "#ba799e",
+      "description": "Local mountains climate around (122, 72). Provisional climate description.",
+      "spans": [
+        [
+          65,
+          123,
+          123
+        ],
+        [
+          66,
+          122,
+          124
+        ],
+        [
+          67,
+          122,
+          125
+        ],
+        [
+          68,
+          121,
+          126
+        ],
+        [
+          69,
+          119,
+          126
+        ],
+        [
+          70,
+          118,
+          125
+        ],
+        [
+          71,
+          117,
+          125
+        ],
+        [
+          72,
+          116,
+          125
+        ],
+        [
+          73,
+          115,
+          124
+        ],
+        [
+          74,
+          115,
+          124
+        ],
+        [
+          75,
+          116,
+          124
+        ],
+        [
+          76,
+          117,
+          123
+        ],
+        [
+          77,
+          119,
+          123
+        ],
+        [
+          78,
+          120,
+          122
+        ],
+        [
+          79,
+          121,
+          122
+        ]
+      ],
+      "cellCount": 95,
+      "labelCell": [
+        122,
+        72
+      ]
+    },
+    {
+      "id": "climate-078",
+      "name": "C078 — Redwater valley",
+      "anchor": [
+        44,
+        86
+      ],
+      "climate": "Warm seasonal / savanna transition",
+      "color": "#bdda5d",
+      "description": "Local lowland climate around (45, 80). Provisional climate description.",
+      "spans": [
+        [
+          78,
+          52,
+          54
+        ],
+        [
+          79,
+          44,
+          54
+        ],
+        [
+          80,
+          43,
+          53
+        ],
+        [
+          81,
+          41,
+          51
+        ],
+        [
+          82,
+          41,
+          49
+        ],
+        [
+          83,
+          41,
+          49
+        ],
+        [
+          84,
+          41,
+          50
+        ],
+        [
+          85,
+          42,
+          50
+        ],
+        [
+          86,
+          44,
+          50
+        ]
+      ],
+      "cellCount": 80,
+      "labelCell": [
+        44,
+        86
+      ]
+    },
+    {
+      "id": "climate-152",
+      "name": "C152 — Redwater valley",
+      "anchor": [
+        41,
+        71
+      ],
+      "climate": "Warm seasonal / savanna transition",
+      "color": "#e5ff71",
+      "description": "Local lowland climate around (45, 80). Provisional climate description.",
+      "spans": [
+        [
+          71,
+          41,
+          44
+        ],
+        [
+          72,
+          41,
+          45
+        ],
+        [
+          73,
+          41,
+          46
+        ],
+        [
+          74,
+          41,
+          47
+        ],
+        [
+          75,
+          41,
+          50
+        ],
+        [
+          76,
+          41,
+          53
+        ],
+        [
+          77,
+          41,
+          54
+        ],
+        [
+          78,
+          40,
+          51
+        ],
+        [
+          79,
+          40,
+          43
+        ],
+        [
+          80,
+          40,
+          42
+        ],
+        [
+          81,
+          40,
+          40
+        ]
+      ],
+      "cellCount": 79,
+      "labelCell": [
+        41,
+        71
+      ]
+    },
+    {
+      "id": "climate-079",
+      "name": "C079 — Eastern eroded uplands",
+      "anchor": [
+        150,
+        35
+      ],
+      "climate": "Humid subtropical / monsoonal",
+      "color": "#339684",
+      "description": "Local hills climate around (150, 35). Provisional climate description.",
+      "spans": [
+        [
+          30,
+          145,
+          148
+        ],
+        [
+          31,
+          144,
+          148
+        ],
+        [
+          32,
+          144,
+          149
+        ],
+        [
+          32,
+          156,
+          159
+        ],
+        [
+          33,
+          144,
+          148
+        ],
+        [
+          33,
+          152,
+          158
+        ],
+        [
+          34,
+          144,
+          148
+        ],
+        [
+          34,
+          151,
+          157
+        ],
+        [
+          35,
+          144,
+          157
+        ],
+        [
+          36,
+          144,
+          156
+        ],
+        [
+          37,
+          145,
+          155
+        ],
+        [
+          38,
+          146,
+          155
+        ],
+        [
+          39,
+          146,
+          155
+        ],
+        [
+          40,
+          146,
+          154
+        ],
+        [
+          41,
+          146,
+          152
+        ],
+        [
+          42,
+          146,
+          151
+        ],
+        [
+          43,
+          145,
+          150
+        ],
+        [
+          44,
+          148,
+          149
+        ]
+      ],
+      "cellCount": 131,
+      "labelCell": [
+        150,
+        35
+      ]
+    },
+    {
+      "id": "climate-080",
+      "name": "C080 — Eastern eroded uplands",
+      "anchor": [
+        153,
+        56
+      ],
+      "climate": "Humid subtropical / monsoonal",
+      "color": "#3db29d",
+      "description": "Local lowland climate around (143, 59). Provisional climate description.",
+      "spans": [
+        [
+          51,
+          138,
+          144
+        ],
+        [
+          52,
+          136,
+          145
+        ],
+        [
+          53,
+          135,
+          146
+        ],
+        [
+          54,
+          135,
+          147
+        ],
+        [
+          55,
+          136,
+          148
+        ],
+        [
+          56,
+          135,
+          153
+        ],
+        [
+          57,
+          140,
+          152
+        ],
+        [
+          58,
+          149,
+          151
+        ]
+      ],
+      "cellCount": 90,
+      "labelCell": [
+        153,
+        56
+      ]
+    },
+    {
+      "id": "climate-153",
+      "name": "C153 — Eastern eroded uplands",
+      "anchor": [
+        148,
+        63
+      ],
+      "climate": "Humid subtropical / monsoonal",
+      "color": "#4ad7be",
+      "description": "Local lowland climate around (143, 59). Provisional climate description.",
+      "spans": [
+        [
+          57,
+          136,
+          139
+        ],
+        [
+          58,
+          136,
+          148
+        ],
+        [
+          59,
+          136,
+          150
+        ],
+        [
+          60,
+          137,
+          149
+        ],
+        [
+          61,
+          137,
+          149
+        ],
+        [
+          62,
+          138,
+          148
+        ],
+        [
+          63,
+          138,
+          148
+        ],
+        [
+          64,
+          139,
+          144
+        ],
+        [
+          65,
+          140,
+          140
+        ],
+        [
+          65,
+          142,
+          143
+        ]
+      ],
+      "cellCount": 89,
+      "labelCell": [
+        148,
+        63
+      ]
+    },
+    {
+      "id": "climate-081",
+      "name": "C081 — Northern collision belt",
+      "anchor": [
+        42,
+        22
+      ],
+      "climate": "Cold continental / boreal",
+      "color": "#78a1ff",
+      "description": "Local hills climate around (42, 22). Provisional climate description.",
+      "spans": [
+        [
+          18,
+          38,
+          39
+        ],
+        [
+          18,
+          48,
+          49
+        ],
+        [
+          19,
+          37,
+          40
+        ],
+        [
+          19,
+          42,
+          45
+        ],
+        [
+          19,
+          47,
+          50
+        ],
+        [
+          20,
+          36,
+          50
+        ],
+        [
+          21,
+          37,
+          50
+        ],
+        [
+          22,
+          37,
+          50
+        ],
+        [
+          23,
+          38,
+          49
+        ],
+        [
+          24,
+          39,
+          49
+        ],
+        [
+          25,
+          40,
+          49
+        ],
+        [
+          26,
+          41,
+          49
+        ],
+        [
+          27,
+          42,
+          48
+        ],
+        [
+          28,
+          43,
+          47
+        ]
+      ],
+      "cellCount": 113,
+      "labelCell": [
+        42,
+        22
+      ]
+    },
+    {
+      "id": "climate-082",
+      "name": "C082 — Northern collision belt",
+      "anchor": [
+        144,
+        18
+      ],
+      "climate": "Alpine",
+      "color": "#9371b3",
+      "description": "Local highlands climate around (144, 18). Provisional climate description.",
+      "spans": [
+        [
+          15,
+          139,
+          139
+        ],
+        [
+          16,
+          139,
+          140
+        ],
+        [
+          17,
+          139,
+          140
+        ],
+        [
+          18,
+          139,
+          144
+        ],
+        [
+          19,
+          138,
+          145
+        ],
+        [
+          20,
+          137,
+          151
+        ],
+        [
+          21,
+          138,
+          152
+        ],
+        [
+          22,
+          139,
+          148
+        ],
+        [
+          23,
+          139,
+          147
+        ],
+        [
+          24,
+          139,
+          145
+        ],
+        [
+          25,
+          139,
+          143
+        ],
+        [
+          26,
+          139,
+          143
+        ]
+      ],
+      "cellCount": 85,
+      "labelCell": [
+        144,
+        18
+      ]
+    },
+    {
+      "id": "climate-083",
+      "name": "C083 — Eastern eroded uplands",
+      "anchor": [
+        160,
+        52
+      ],
+      "climate": "Humid subtropical / monsoonal",
+      "color": "#40bba5",
+      "description": "Local lowland climate around (160, 52). Provisional climate description.",
+      "spans": [
+        [
+          50,
+          156,
+          157
+        ],
+        [
+          51,
+          154,
+          160
+        ],
+        [
+          52,
+          153,
+          162
+        ],
+        [
+          53,
+          153,
+          165
+        ],
+        [
+          54,
+          153,
+          165
+        ],
+        [
+          55,
+          153,
+          164
+        ],
+        [
+          56,
+          154,
+          154
+        ],
+        [
+          56,
+          157,
+          163
+        ],
+        [
+          57,
+          159,
+          160
+        ]
+      ],
+      "cellCount": 67,
+      "labelCell": [
+        160,
+        52
+      ]
+    },
+    {
+      "id": "climate-084",
+      "name": "C084 — Western eroded fold belt",
+      "anchor": [
+        39,
+        65
+      ],
+      "climate": "Temperate highland",
+      "color": "#35daf0",
+      "description": "Local highlands climate around (39, 65). Provisional climate description.",
+      "spans": [
+        [
+          61,
+          39,
+          41
+        ],
+        [
+          62,
+          38,
+          41
+        ],
+        [
+          63,
+          37,
+          42
+        ],
+        [
+          64,
+          36,
+          44
+        ],
+        [
+          65,
+          35,
+          45
+        ],
+        [
+          66,
+          35,
+          45
+        ],
+        [
+          67,
+          35,
+          44
+        ],
+        [
+          68,
+          34,
+          44
+        ],
+        [
+          69,
+          33,
+          43
+        ],
+        [
+          70,
+          34,
+          41
+        ],
+        [
+          71,
+          34,
+          40
+        ]
+      ],
+      "cellCount": 91,
+      "labelCell": [
+        39,
+        65
+      ]
+    },
+    {
+      "id": "climate-085",
+      "name": "C085 — Veyr low basin",
+      "anchor": [
+        39,
+        43
+      ],
+      "climate": "Temperate continental",
+      "color": "#52a06b",
+      "description": "Local basin climate around (39, 43). Provisional climate description.",
+      "spans": [
+        [
+          37,
+          39,
+          41
+        ],
+        [
+          38,
+          38,
+          41
+        ],
+        [
+          39,
+          38,
+          42
+        ],
+        [
+          40,
+          37,
+          43
+        ],
+        [
+          41,
+          36,
+          43
+        ],
+        [
+          42,
+          36,
+          43
+        ],
+        [
+          43,
+          35,
+          43
+        ],
+        [
+          44,
+          35,
+          43
+        ],
+        [
+          45,
+          35,
+          43
+        ],
+        [
+          46,
+          35,
+          42
+        ],
+        [
+          47,
+          35,
+          42
+        ],
+        [
+          48,
+          35,
+          42
+        ],
+        [
+          49,
+          35,
+          42
+        ],
+        [
+          50,
+          40,
+          41
+        ]
+      ],
+      "cellCount": 96,
+      "labelCell": [
+        39,
+        43
+      ]
+    },
+    {
+      "id": "climate-086",
+      "name": "C086 — Southern basement ridges",
+      "anchor": [
+        129,
+        96
+      ],
+      "climate": "Tropical humid",
+      "color": "#4a9b6b",
+      "description": "Local hills climate around (129, 96). Provisional climate description.",
+      "spans": [
+        [
+          87,
+          130,
+          130
+        ],
+        [
+          88,
+          129,
+          130
+        ],
+        [
+          89,
+          129,
+          130
+        ],
+        [
+          90,
+          129,
+          130
+        ],
+        [
+          91,
+          128,
+          132
+        ],
+        [
+          92,
+          127,
+          133
+        ],
+        [
+          93,
+          125,
+          134
+        ],
+        [
+          94,
+          125,
+          135
+        ],
+        [
+          95,
+          127,
+          135
+        ],
+        [
+          96,
+          128,
+          135
+        ],
+        [
+          97,
+          129,
+          135
+        ],
+        [
+          98,
+          129,
+          135
+        ],
+        [
+          99,
+          130,
+          134
+        ],
+        [
+          100,
+          133,
+          133
+        ]
+      ],
+      "cellCount": 77,
+      "labelCell": [
+        129,
+        96
+      ]
+    },
+    {
+      "id": "climate-087",
+      "name": "C087 — Redwater valley",
+      "anchor": [
+        31,
+        103
+      ],
+      "climate": "Warm seasonal / savanna transition",
+      "color": "#c7e562",
+      "description": "Local lowland climate around (31, 103). Provisional climate description.",
+      "spans": [
+        [
+          97,
+          32,
+          38
+        ],
+        [
+          98,
+          31,
+          38
+        ],
+        [
+          99,
+          29,
+          38
+        ],
+        [
+          100,
+          32,
+          38
+        ],
+        [
+          101,
+          30,
+          34
+        ],
+        [
+          101,
+          37,
+          39
+        ],
+        [
+          102,
+          30,
+          34
+        ],
+        [
+          102,
+          38,
+          39
+        ],
+        [
+          103,
+          31,
+          35
+        ],
+        [
+          104,
+          31,
+          36
+        ],
+        [
+          105,
+          32,
+          36
+        ],
+        [
+          106,
+          32,
+          36
+        ],
+        [
+          107,
+          33,
+          34
+        ],
+        [
+          108,
+          33,
+          34
+        ]
+      ],
+      "cellCount": 72,
+      "labelCell": [
+        31,
+        103
+      ]
+    },
+    {
+      "id": "climate-088",
+      "name": "C088 — Splitpine glacial trough",
+      "anchor": [
+        97,
+        13
+      ],
+      "climate": "Alpine",
+      "color": "#92b7bf",
+      "description": "Local mountains climate around (97, 13). Provisional climate description.",
+      "spans": [
+        [
+          9,
+          92,
+          92
+        ],
+        [
+          9,
+          95,
+          97
+        ],
+        [
+          10,
+          91,
+          98
+        ],
+        [
+          11,
+          90,
+          99
+        ],
+        [
+          12,
+          88,
+          101
+        ],
+        [
+          13,
+          88,
+          101
+        ],
+        [
+          14,
+          88,
+          100
+        ],
+        [
+          15,
+          91,
+          100
+        ],
+        [
+          16,
+          92,
+          100
+        ],
+        [
+          17,
+          93,
+          100
+        ],
+        [
+          18,
+          95,
+          100
+        ]
+      ],
+      "cellCount": 96,
+      "labelCell": [
+        97,
+        13
+      ]
+    },
+    {
+      "id": "climate-089",
+      "name": "C089 — Western eroded fold belt",
+      "anchor": [
+        23,
+        82
+      ],
+      "climate": "Warm seasonal / savanna transition",
+      "color": "#a6bf52",
+      "description": "Local lowland climate around (23, 82). Provisional climate description.",
+      "spans": [
+        [
+          78,
+          23,
+          27
+        ],
+        [
+          79,
+          22,
+          29
+        ],
+        [
+          80,
+          20,
+          30
+        ],
+        [
+          81,
+          20,
+          31
+        ],
+        [
+          82,
+          22,
+          31
+        ],
+        [
+          83,
+          23,
+          30
+        ],
+        [
+          84,
+          19,
+          20
+        ],
+        [
+          84,
+          23,
+          28
+        ],
+        [
+          85,
+          20,
+          27
+        ],
+        [
+          86,
+          19,
+          26
+        ],
+        [
+          87,
+          19,
+          25
+        ],
+        [
+          88,
+          19,
+          24
+        ],
+        [
+          89,
+          20,
+          23
+        ],
+        [
+          90,
+          20,
+          23
+        ]
+      ],
+      "cellCount": 99,
+      "labelCell": [
+        23,
+        82
+      ]
+    },
+    {
+      "id": "climate-090",
+      "name": "C090 — Southern basement ridges",
+      "anchor": [
+        118,
+        93
+      ],
+      "climate": "Tropical humid",
+      "color": "#59ba80",
+      "description": "Local lowland climate around (118, 93). Provisional climate description.",
+      "spans": [
+        [
+          86,
+          115,
+          118
+        ],
+        [
+          87,
+          113,
+          119
+        ],
+        [
+          88,
+          113,
+          120
+        ],
+        [
+          89,
+          112,
+          121
+        ],
+        [
+          90,
+          112,
+          122
+        ],
+        [
+          91,
+          112,
+          123
+        ],
+        [
+          92,
+          112,
+          125
+        ],
+        [
+          93,
+          111,
+          120
+        ],
+        [
+          93,
+          124,
+          124
+        ],
+        [
+          94,
+          111,
+          121
+        ],
+        [
+          95,
+          112,
+          121
+        ],
+        [
+          96,
+          113,
+          121
+        ],
+        [
+          97,
+          114,
+          120
+        ],
+        [
+          98,
+          115,
+          119
+        ]
+      ],
+      "cellCount": 119,
+      "labelCell": [
+        118,
+        93
+      ]
+    },
+    {
+      "id": "climate-091",
+      "name": "C091 — Desert gullies",
+      "anchor": [
+        102,
+        81
+      ],
+      "climate": "Hot semi-arid / arid",
+      "color": "#bd7a4e",
+      "description": "Local lowland climate around (102, 81). Provisional climate description.",
+      "spans": [
+        [
+          73,
+          101,
+          103
+        ],
+        [
+          74,
+          99,
+          104
+        ],
+        [
+          75,
+          99,
+          106
+        ],
+        [
+          76,
+          99,
+          108
+        ],
+        [
+          77,
+          98,
+          109
+        ],
+        [
+          78,
+          98,
+          110
+        ],
+        [
+          79,
+          97,
+          109
+        ],
+        [
+          80,
+          94,
+          108
+        ],
+        [
+          81,
+          93,
+          108
+        ],
+        [
+          82,
+          92,
+          107
+        ],
+        [
+          83,
+          96,
+          107
+        ],
+        [
+          84,
+          98,
+          108
+        ],
+        [
+          85,
+          99,
+          99
+        ]
+      ],
+      "cellCount": 136,
+      "labelCell": [
+        102,
+        81
+      ]
+    },
+    {
+      "id": "climate-092",
+      "name": "C092 — Blackwater low corridor",
+      "anchor": [
+        80,
+        104
+      ],
+      "climate": "Tropical humid",
+      "color": "#4a9b6b",
+      "description": "Local lowland climate around (80, 104). Provisional climate description.",
+      "spans": [
+        [
+          99,
+          82,
+          84
+        ],
+        [
+          100,
+          78,
+          84
+        ],
+        [
+          101,
+          74,
+          85
+        ],
+        [
+          102,
+          74,
+          85
+        ],
+        [
+          103,
+          74,
+          86
+        ],
+        [
+          104,
+          73,
+          86
+        ],
+        [
+          105,
+          78,
+          79
+        ],
+        [
+          105,
+          85,
+          86
+        ]
+      ],
+      "cellCount": 65,
+      "labelCell": [
+        80,
+        104
+      ]
+    },
+    {
+      "id": "climate-093",
+      "name": "C093 — Venn drainage corridor",
+      "anchor": [
+        67,
+        46
+      ],
+      "climate": "Temperate continental",
+      "color": "#7af0a1",
+      "description": "Local basin climate around (67, 46). Provisional climate description.",
+      "spans": [
+        [
+          40,
+          66,
+          68
+        ],
+        [
+          41,
+          65,
+          70
+        ],
+        [
+          42,
+          64,
+          76
+        ],
+        [
+          43,
+          63,
+          76
+        ],
+        [
+          44,
+          63,
+          76
+        ],
+        [
+          45,
+          62,
+          76
+        ],
+        [
+          46,
+          61,
+          76
+        ],
+        [
+          47,
+          61,
+          75
+        ],
+        [
+          48,
+          62,
+          74
+        ],
+        [
+          49,
+          63,
+          73
+        ],
+        [
+          50,
+          64,
+          72
+        ],
+        [
+          51,
+          65,
+          67
+        ]
+      ],
+      "cellCount": 132,
+      "labelCell": [
+        67,
+        46
+      ]
+    },
+    {
+      "id": "climate-094",
+      "name": "C094 — Serewater valley",
+      "anchor": [
+        106,
+        62
+      ],
+      "climate": "Hot semi-arid / arid",
+      "color": "#b4744a",
+      "description": "Local lowland climate around (98, 66). Provisional climate description.",
+      "spans": [
+        [
+          59,
+          100,
+          102
+        ],
+        [
+          60,
+          100,
+          102
+        ],
+        [
+          61,
+          100,
+          103
+        ],
+        [
+          62,
+          100,
+          106
+        ],
+        [
+          63,
+          100,
+          106
+        ],
+        [
+          64,
+          100,
+          106
+        ],
+        [
+          65,
+          100,
+          106
+        ],
+        [
+          66,
+          100,
+          106
+        ],
+        [
+          67,
+          99,
+          104
+        ],
+        [
+          68,
+          99,
+          103
+        ],
+        [
+          69,
+          99,
+          103
+        ],
+        [
+          70,
+          99,
+          101
+        ],
+        [
+          71,
+          99,
+          101
+        ],
+        [
+          72,
+          99,
+          101
+        ],
+        [
+          73,
+          99,
+          100
+        ]
+      ],
+      "cellCount": 72,
+      "labelCell": [
+        106,
+        62
+      ]
+    },
+    {
+      "id": "climate-154",
+      "name": "C154 — Serewater valley",
+      "anchor": [
+        93,
+        62
+      ],
+      "climate": "Hot semi-arid / arid",
+      "color": "#d98c5a",
+      "description": "Local lowland climate around (98, 66). Provisional climate description.",
+      "spans": [
+        [
+          59,
+          96,
+          99
+        ],
+        [
+          60,
+          95,
+          99
+        ],
+        [
+          61,
+          94,
+          99
+        ],
+        [
+          62,
+          93,
+          99
+        ],
+        [
+          63,
+          93,
+          99
+        ],
+        [
+          64,
+          93,
+          99
+        ],
+        [
+          65,
+          93,
+          99
+        ],
+        [
+          66,
+          93,
+          99
+        ],
+        [
+          67,
+          94,
+          98
+        ],
+        [
+          68,
+          94,
+          98
+        ],
+        [
+          69,
+          94,
+          98
+        ],
+        [
+          70,
+          94,
+          98
+        ],
+        [
+          71,
+          94,
+          98
+        ],
+        [
+          72,
+          97,
+          98
+        ],
+        [
+          73,
+          98,
+          98
+        ]
+      ],
+      "cellCount": 78,
+      "labelCell": [
+        93,
+        62
+      ]
+    },
+    {
+      "id": "climate-095",
+      "name": "C095 — Venn drainage corridor",
+      "anchor": [
+        88,
+        29
+      ],
+      "climate": "Temperate continental",
+      "color": "#66c886",
+      "description": "Local lowland climate around (88, 29). Provisional climate description.",
+      "spans": [
+        [
+          22,
+          87,
+          87
+        ],
+        [
+          22,
+          89,
+          90
+        ],
+        [
+          23,
+          85,
+          90
+        ],
+        [
+          24,
+          82,
+          91
+        ],
+        [
+          25,
+          82,
+          91
+        ],
+        [
+          26,
+          82,
+          92
+        ],
+        [
+          27,
+          82,
+          92
+        ],
+        [
+          28,
+          83,
+          93
+        ],
+        [
+          29,
+          83,
+          95
+        ],
+        [
+          30,
+          84,
+          95
+        ],
+        [
+          31,
+          84,
+          95
+        ],
+        [
+          32,
+          84,
+          94
+        ],
+        [
+          33,
+          83,
+          93
+        ],
+        [
+          34,
+          83,
+          92
+        ]
+      ],
+      "cellCount": 131,
+      "labelCell": [
+        88,
+        29
+      ]
+    },
+    {
+      "id": "climate-096",
+      "name": "C096 — Western eroded fold belt",
+      "anchor": [
+        4,
+        41
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#35daf0",
+      "description": "Local lowland climate around (4, 41). Provisional climate description.",
+      "spans": [
+        [
+          39,
+          4,
+          5
+        ],
+        [
+          39,
+          10,
+          10
+        ],
+        [
+          40,
+          4,
+          6
+        ],
+        [
+          40,
+          10,
+          10
+        ],
+        [
+          41,
+          4,
+          7
+        ],
+        [
+          41,
+          10,
+          10
+        ],
+        [
+          42,
+          5,
+          10
+        ],
+        [
+          43,
+          5,
+          11
+        ],
+        [
+          44,
+          7,
+          10
+        ],
+        [
+          45,
+          8,
+          9
+        ]
+      ],
+      "cellCount": 31,
+      "labelCell": [
+        4,
+        41
+      ]
+    },
+    {
+      "id": "climate-097",
+      "name": "C097 — Blackwater low corridor",
+      "anchor": [
+        84,
+        83
+      ],
+      "climate": "Hot semi-arid / arid",
+      "color": "#bd7a4e",
+      "description": "Local lowland climate around (84, 83). Provisional climate description.",
+      "spans": [
+        [
+          77,
+          84,
+          84
+        ],
+        [
+          78,
+          83,
+          85
+        ],
+        [
+          79,
+          82,
+          86
+        ],
+        [
+          80,
+          82,
+          88
+        ],
+        [
+          81,
+          80,
+          89
+        ],
+        [
+          82,
+          78,
+          91
+        ],
+        [
+          83,
+          76,
+          91
+        ],
+        [
+          84,
+          74,
+          90
+        ],
+        [
+          85,
+          72,
+          89
+        ],
+        [
+          86,
+          73,
+          88
+        ],
+        [
+          87,
+          74,
+          86
+        ],
+        [
+          88,
+          75,
+          84
+        ],
+        [
+          89,
+          77,
+          77
+        ]
+      ],
+      "cellCount": 131,
+      "labelCell": [
+        84,
+        83
+      ]
+    },
+    {
+      "id": "climate-098",
+      "name": "C098 — Swordmark fold belt",
+      "anchor": [
+        146,
+        69
+      ],
+      "climate": "Humid subtropical / monsoonal",
+      "color": "#40bba5",
+      "description": "Local lowland climate around (146, 69). Provisional climate description.",
+      "spans": [
+        [
+          64,
+          145,
+          148
+        ],
+        [
+          65,
+          141,
+          141
+        ],
+        [
+          65,
+          144,
+          149
+        ],
+        [
+          66,
+          140,
+          150
+        ],
+        [
+          67,
+          140,
+          150
+        ],
+        [
+          68,
+          140,
+          149
+        ],
+        [
+          69,
+          140,
+          147
+        ],
+        [
+          70,
+          141,
+          146
+        ],
+        [
+          71,
+          142,
+          143
+        ],
+        [
+          71,
+          145,
+          145
+        ],
+        [
+          72,
+          143,
+          143
+        ]
+      ],
+      "cellCount": 61,
+      "labelCell": [
+        146,
+        69
+      ]
+    },
+    {
+      "id": "climate-099",
+      "name": "C099 — Blackwater low corridor",
+      "anchor": [
+        58,
+        93
+      ],
+      "climate": "Warm seasonal / savanna transition",
+      "color": "#c7e562",
+      "description": "Local lowland climate around (58, 93). Provisional climate description.",
+      "spans": [
+        [
+          89,
+          52,
+          54
+        ],
+        [
+          89,
+          56,
+          62
+        ],
+        [
+          90,
+          52,
+          62
+        ],
+        [
+          91,
+          53,
+          63
+        ],
+        [
+          92,
+          52,
+          64
+        ],
+        [
+          93,
+          52,
+          65
+        ],
+        [
+          94,
+          52,
+          65
+        ],
+        [
+          95,
+          52,
+          65
+        ],
+        [
+          96,
+          55,
+          65
+        ],
+        [
+          97,
+          57,
+          64
+        ],
+        [
+          98,
+          58,
+          62
+        ],
+        [
+          99,
+          59,
+          61
+        ]
+      ],
+      "cellCount": 114,
+      "labelCell": [
+        58,
+        93
+      ]
+    },
+    {
+      "id": "climate-100",
+      "name": "C100 — Venn drainage corridor",
+      "anchor": [
+        58,
+        59
+      ],
+      "climate": "Temperate continental",
+      "color": "#52a06b",
+      "description": "Local lowland climate around (58, 59). Provisional climate description.",
+      "spans": [
+        [
+          51,
+          58,
+          61
+        ],
+        [
+          52,
+          57,
+          61
+        ],
+        [
+          53,
+          56,
+          61
+        ],
+        [
+          54,
+          56,
+          61
+        ],
+        [
+          55,
+          55,
+          61
+        ],
+        [
+          56,
+          55,
+          62
+        ],
+        [
+          57,
+          54,
+          63
+        ],
+        [
+          58,
+          54,
+          63
+        ],
+        [
+          59,
+          53,
+          64
+        ],
+        [
+          60,
+          54,
+          64
+        ],
+        [
+          61,
+          54,
+          64
+        ],
+        [
+          62,
+          55,
+          62
+        ],
+        [
+          63,
+          57,
+          62
+        ]
+      ],
+      "cellCount": 104,
+      "labelCell": [
+        58,
+        59
+      ]
+    },
+    {
+      "id": "climate-101",
+      "name": "C101 — Northern collision belt",
+      "anchor": [
+        32,
+        17
+      ],
+      "climate": "Cold continental / boreal",
+      "color": "#6486e6",
+      "description": "Local hills climate around (32, 17). Provisional climate description.",
+      "spans": [
+        [
+          15,
+          34,
+          36
+        ],
+        [
+          16,
+          32,
+          37
+        ],
+        [
+          17,
+          31,
+          38
+        ],
+        [
+          18,
+          30,
+          37
+        ],
+        [
+          19,
+          31,
+          36
+        ],
+        [
+          20,
+          32,
+          35
+        ]
+      ],
+      "cellCount": 35,
+      "labelCell": [
+        32,
+        17
+      ]
+    },
+    {
+      "id": "climate-102",
+      "name": "C102 — Western eroded fold belt",
+      "anchor": [
+        17,
+        43
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#32cfe4",
+      "description": "Local lowland climate around (25, 51). Provisional climate description.",
+      "spans": [
+        [
+          43,
+          17,
+          20
+        ],
+        [
+          44,
+          17,
+          22
+        ],
+        [
+          45,
+          17,
+          26
+        ],
+        [
+          46,
+          17,
+          26
+        ],
+        [
+          47,
+          17,
+          26
+        ],
+        [
+          48,
+          17,
+          25
+        ],
+        [
+          49,
+          17,
+          25
+        ],
+        [
+          50,
+          17,
+          24
+        ],
+        [
+          51,
+          17,
+          23
+        ],
+        [
+          52,
+          18,
+          22
+        ],
+        [
+          53,
+          19,
+          21
+        ],
+        [
+          54,
+          20,
+          21
+        ],
+        [
+          55,
+          21,
+          21
+        ],
+        [
+          56,
+          21,
+          21
+        ]
+      ],
+      "cellCount": 85,
+      "labelCell": [
+        17,
+        43
+      ]
+    },
+    {
+      "id": "climate-155",
+      "name": "C155 — Western eroded fold belt",
+      "anchor": [
+        31,
+        53
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#3dfbff",
+      "description": "Local lowland climate around (25, 51). Provisional climate description.",
+      "spans": [
+        [
+          46,
+          27,
+          29
+        ],
+        [
+          47,
+          27,
+          30
+        ],
+        [
+          48,
+          26,
+          31
+        ],
+        [
+          49,
+          26,
+          33
+        ],
+        [
+          50,
+          25,
+          33
+        ],
+        [
+          51,
+          24,
+          32
+        ],
+        [
+          52,
+          23,
+          31
+        ],
+        [
+          53,
+          22,
+          31
+        ],
+        [
+          54,
+          22,
+          30
+        ],
+        [
+          55,
+          22,
+          28
+        ],
+        [
+          56,
+          22,
+          25
+        ],
+        [
+          57,
+          22,
+          22
+        ],
+        [
+          58,
+          22,
+          22
+        ]
+      ],
+      "cellCount": 80,
+      "labelCell": [
+        31,
+        53
+      ]
+    },
+    {
+      "id": "climate-103",
+      "name": "C103 — Redstone gorge",
+      "anchor": [
+        97,
+        35
+      ],
+      "climate": "Continental steppe",
+      "color": "#af993e",
+      "description": "Local lowland climate around (97, 35). Provisional climate description.",
+      "spans": [
+        [
+          32,
+          95,
+          102
+        ],
+        [
+          33,
+          94,
+          102
+        ],
+        [
+          34,
+          93,
+          102
+        ],
+        [
+          35,
+          92,
+          102
+        ],
+        [
+          36,
+          93,
+          102
+        ],
+        [
+          37,
+          94,
+          101
+        ],
+        [
+          38,
+          95,
+          101
+        ],
+        [
+          39,
+          96,
+          100
+        ],
+        [
+          40,
+          97,
+          100
+        ],
+        [
+          41,
+          97,
+          99
+        ],
+        [
+          42,
+          97,
+          97
+        ],
+        [
+          43,
+          97,
+          97
+        ]
+      ],
+      "cellCount": 77,
+      "labelCell": [
+        97,
+        35
+      ]
+    },
+    {
+      "id": "climate-104",
+      "name": "C104 — Eastern eroded uplands",
+      "anchor": [
+        141,
+        33
+      ],
+      "climate": "Continental steppe",
+      "color": "#d0b549",
+      "description": "Local lowland climate around (132, 37). Provisional climate description.",
+      "spans": [
+        [
+          30,
+          135,
+          136
+        ],
+        [
+          31,
+          135,
+          137
+        ],
+        [
+          32,
+          134,
+          138
+        ],
+        [
+          33,
+          133,
+          141
+        ],
+        [
+          34,
+          133,
+          141
+        ],
+        [
+          35,
+          133,
+          141
+        ],
+        [
+          36,
+          133,
+          140
+        ],
+        [
+          37,
+          133,
+          140
+        ],
+        [
+          38,
+          133,
+          140
+        ],
+        [
+          39,
+          133,
+          139
+        ],
+        [
+          40,
+          133,
+          138
+        ],
+        [
+          41,
+          133,
+          137
+        ],
+        [
+          42,
+          133,
+          136
+        ]
+      ],
+      "cellCount": 83,
+      "labelCell": [
+        141,
+        33
+      ]
+    },
+    {
+      "id": "climate-156",
+      "name": "C156 — Eastern eroded uplands",
+      "anchor": [
+        127,
+        31
+      ],
+      "climate": "Continental steppe",
+      "color": "#fcdc59",
+      "description": "Local lowland climate around (132, 37). Provisional climate description.",
+      "spans": [
+        [
+          28,
+          131,
+          133
+        ],
+        [
+          29,
+          130,
+          133
+        ],
+        [
+          30,
+          128,
+          134
+        ],
+        [
+          31,
+          127,
+          134
+        ],
+        [
+          32,
+          127,
+          133
+        ],
+        [
+          33,
+          127,
+          132
+        ],
+        [
+          34,
+          127,
+          132
+        ],
+        [
+          35,
+          127,
+          132
+        ],
+        [
+          36,
+          127,
+          132
+        ],
+        [
+          37,
+          127,
+          132
+        ],
+        [
+          38,
+          128,
+          132
+        ],
+        [
+          39,
+          128,
+          132
+        ],
+        [
+          40,
+          128,
+          132
+        ],
+        [
+          41,
+          128,
+          132
+        ],
+        [
+          42,
+          128,
+          132
+        ],
+        [
+          43,
+          128,
+          132
+        ],
+        [
+          44,
+          128,
+          129
+        ]
+      ],
+      "cellCount": 91,
+      "labelCell": [
+        127,
+        31
+      ]
+    },
+    {
+      "id": "climate-105",
+      "name": "C105 — Reedbank valley",
+      "anchor": [
+        112,
+        39
+      ],
+      "climate": "Continental steppe",
+      "color": "#ffe55c",
+      "description": "Local lowland climate around (112, 39). Provisional climate description.",
+      "spans": [
+        [
+          33,
+          114,
+          116
+        ],
+        [
+          34,
+          113,
+          117
+        ],
+        [
+          35,
+          112,
+          117
+        ],
+        [
+          36,
+          107,
+          117
+        ],
+        [
+          37,
+          107,
+          117
+        ],
+        [
+          38,
+          106,
+          117
+        ],
+        [
+          39,
+          106,
+          116
+        ],
+        [
+          40,
+          107,
+          115
+        ],
+        [
+          41,
+          108,
+          115
+        ],
+        [
+          42,
+          109,
+          115
+        ],
+        [
+          43,
+          109,
+          115
+        ],
+        [
+          44,
+          110,
+          114
+        ],
+        [
+          45,
+          110,
+          114
+        ],
+        [
+          46,
+          112,
+          114
+        ]
+      ],
+      "cellCount": 103,
+      "labelCell": [
+        112,
+        39
+      ]
+    },
+    {
+      "id": "climate-106",
+      "name": "C106 — Western eroded fold belt",
+      "anchor": [
+        19,
+        27
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#2392a0",
+      "description": "Local lowland climate around (19, 27). Provisional climate description.",
+      "spans": [
+        [
+          19,
+          19,
+          20
+        ],
+        [
+          20,
+          18,
+          21
+        ],
+        [
+          21,
+          16,
+          21
+        ],
+        [
+          22,
+          16,
+          22
+        ],
+        [
+          23,
+          14,
+          14
+        ],
+        [
+          23,
+          16,
+          22
+        ],
+        [
+          24,
+          13,
+          14
+        ],
+        [
+          24,
+          16,
+          23
+        ],
+        [
+          25,
+          13,
+          24
+        ],
+        [
+          26,
+          14,
+          24
+        ],
+        [
+          27,
+          16,
+          25
+        ],
+        [
+          28,
+          15,
+          25
+        ],
+        [
+          29,
+          14,
+          24
+        ],
+        [
+          30,
+          15,
+          23
+        ],
+        [
+          31,
+          16,
+          22
+        ],
+        [
+          32,
+          18,
+          20
+        ],
+        [
+          33,
+          19,
+          20
+        ],
+        [
+          34,
+          20,
+          20
+        ]
+      ],
+      "cellCount": 114,
+      "labelCell": [
+        19,
+        27
+      ]
+    },
+    {
+      "id": "climate-107",
+      "name": "C107 — Western eroded fold belt",
+      "anchor": [
+        45,
+        56
+      ],
+      "climate": "Temperate highland",
+      "color": "#66c886",
+      "description": "Local highlands climate around (45, 56). Provisional climate description.",
+      "spans": [
+        [
+          52,
+          42,
+          45
+        ],
+        [
+          53,
+          41,
+          46
+        ],
+        [
+          54,
+          41,
+          47
+        ],
+        [
+          55,
+          41,
+          47
+        ],
+        [
+          56,
+          40,
+          47
+        ],
+        [
+          57,
+          41,
+          47
+        ],
+        [
+          58,
+          41,
+          47
+        ],
+        [
+          59,
+          41,
+          47
+        ],
+        [
+          60,
+          41,
+          47
+        ],
+        [
+          61,
+          42,
+          47
+        ],
+        [
+          62,
+          42,
+          47
+        ],
+        [
+          63,
+          43,
+          46
+        ],
+        [
+          64,
+          45,
+          46
+        ]
+      ],
+      "cellCount": 78,
+      "labelCell": [
+        45,
+        56
+      ]
+    },
+    {
+      "id": "climate-108",
+      "name": "C108 — Scar rupture (ritual origin)",
+      "anchor": [
+        94,
+        87
+      ],
+      "climate": "Tropical humid",
+      "color": "#59ba80",
+      "description": "Local lowland climate around (94, 87). Provisional climate description.",
+      "spans": [
+        [
+          83,
+          92,
+          95
+        ],
+        [
+          84,
+          91,
+          97
+        ],
+        [
+          85,
+          90,
+          98
+        ],
+        [
+          86,
+          89,
+          99
+        ],
+        [
+          87,
+          87,
+          99
+        ],
+        [
+          88,
+          88,
+          98
+        ],
+        [
+          89,
+          89,
+          98
+        ],
+        [
+          90,
+          90,
+          97
+        ],
+        [
+          91,
+          90,
+          96
+        ],
+        [
+          92,
+          91,
+          94
+        ]
+      ],
+      "cellCount": 84,
+      "labelCell": [
+        94,
+        87
+      ]
+    },
+    {
+      "id": "climate-109",
+      "name": "C109 — Eastern eroded uplands",
+      "anchor": [
+        142,
+        41
+      ],
+      "climate": "Temperate highland",
+      "color": "#339684",
+      "description": "Local highlands climate around (142, 41). Provisional climate description.",
+      "spans": [
+        [
+          32,
+          142,
+          143
+        ],
+        [
+          33,
+          142,
+          143
+        ],
+        [
+          34,
+          142,
+          143
+        ],
+        [
+          35,
+          142,
+          143
+        ],
+        [
+          36,
+          141,
+          143
+        ],
+        [
+          37,
+          141,
+          144
+        ],
+        [
+          38,
+          141,
+          145
+        ],
+        [
+          39,
+          140,
+          145
+        ],
+        [
+          40,
+          139,
+          145
+        ],
+        [
+          41,
+          138,
+          145
+        ],
+        [
+          42,
+          137,
+          145
+        ],
+        [
+          43,
+          137,
+          144
+        ],
+        [
+          44,
+          138,
+          144
+        ],
+        [
+          45,
+          139,
+          143
+        ],
+        [
+          46,
+          141,
+          142
+        ]
+      ],
+      "cellCount": 72,
+      "labelCell": [
+        142,
+        41
+      ]
+    },
+    {
+      "id": "climate-110",
+      "name": "C110 — Northern collision belt",
+      "anchor": [
+        50,
+        10
+      ],
+      "climate": "Cold continental / boreal",
+      "color": "#6486e6",
+      "description": "Local lowland climate around (50, 10). Provisional climate description.",
+      "spans": [
+        [
+          10,
+          49,
+          50
+        ],
+        [
+          11,
+          49,
+          53
+        ],
+        [
+          12,
+          49,
+          53
+        ],
+        [
+          13,
+          49,
+          53
+        ],
+        [
+          14,
+          50,
+          52
+        ],
+        [
+          15,
+          50,
+          51
+        ]
+      ],
+      "cellCount": 22,
+      "labelCell": [
+        50,
+        10
+      ]
+    },
+    {
+      "id": "climate-111",
+      "name": "C111 — Blackfir glacial basin",
+      "anchor": [
+        58,
+        28
+      ],
+      "climate": "Cold continental / boreal",
+      "color": "#78a1ff",
+      "description": "Local basin climate around (58, 28). Provisional climate description.",
+      "spans": [
+        [
+          22,
+          58,
+          60
+        ],
+        [
+          23,
+          57,
+          60
+        ],
+        [
+          24,
+          56,
+          60
+        ],
+        [
+          25,
+          50,
+          50
+        ],
+        [
+          25,
+          55,
+          60
+        ],
+        [
+          26,
+          50,
+          51
+        ],
+        [
+          26,
+          55,
+          61
+        ],
+        [
+          27,
+          49,
+          62
+        ],
+        [
+          28,
+          48,
+          63
+        ],
+        [
+          29,
+          50,
+          63
+        ],
+        [
+          30,
+          52,
+          63
+        ],
+        [
+          31,
+          52,
+          63
+        ],
+        [
+          32,
+          53,
+          58
+        ],
+        [
+          32,
+          62,
+          63
+        ]
+      ],
+      "cellCount": 104,
+      "labelCell": [
+        58,
+        28
+      ]
+    },
+    {
+      "id": "climate-112",
+      "name": "C112 — Redstone gorge",
+      "anchor": [
+        94,
+        48
+      ],
+      "climate": "Continental steppe",
+      "color": "#af993e",
+      "description": "Local hills climate around (94, 48). Provisional climate description.",
+      "spans": [
+        [
+          44,
+          94,
+          95
+        ],
+        [
+          45,
+          94,
+          96
+        ],
+        [
+          46,
+          93,
+          97
+        ],
+        [
+          47,
+          91,
+          99
+        ],
+        [
+          48,
+          86,
+          101
+        ],
+        [
+          49,
+          87,
+          101
+        ],
+        [
+          50,
+          89,
+          101
+        ],
+        [
+          51,
+          91,
+          101
+        ],
+        [
+          52,
+          92,
+          99
+        ],
+        [
+          53,
+          93,
+          98
+        ],
+        [
+          54,
+          94,
+          98
+        ]
+      ],
+      "cellCount": 93,
+      "labelCell": [
+        94,
+        48
+      ]
+    },
+    {
+      "id": "climate-113",
+      "name": "C113 — Swordmark fold belt",
+      "anchor": [
+        127,
+        54
+      ],
+      "climate": "Temperate highland",
+      "color": "#ba799e",
+      "description": "Local hills climate around (127, 54). Provisional climate description.",
+      "spans": [
+        [
+          50,
+          127,
+          127
+        ],
+        [
+          51,
+          124,
+          130
+        ],
+        [
+          52,
+          124,
+          131
+        ],
+        [
+          53,
+          124,
+          132
+        ],
+        [
+          54,
+          124,
+          134
+        ],
+        [
+          55,
+          125,
+          135
+        ],
+        [
+          56,
+          125,
+          134
+        ],
+        [
+          57,
+          125,
+          129
+        ],
+        [
+          58,
+          126,
+          128
+        ],
+        [
+          59,
+          127,
+          127
+        ]
+      ],
+      "cellCount": 66,
+      "labelCell": [
+        127,
+        54
+      ]
+    },
+    {
+      "id": "climate-114",
+      "name": "C114 — Blackwater low corridor",
+      "anchor": [
+        94,
+        97
+      ],
+      "climate": "Tropical humid",
+      "color": "#59ba80",
+      "description": "Local hills climate around (94, 97). Provisional climate description.",
+      "spans": [
+        [
+          92,
+          95,
+          96
+        ],
+        [
+          93,
+          91,
+          97
+        ],
+        [
+          94,
+          91,
+          98
+        ],
+        [
+          95,
+          91,
+          99
+        ],
+        [
+          96,
+          90,
+          100
+        ],
+        [
+          97,
+          90,
+          101
+        ],
+        [
+          98,
+          90,
+          99
+        ],
+        [
+          99,
+          92,
+          93
+        ],
+        [
+          99,
+          95,
+          98
+        ],
+        [
+          100,
+          93,
+          93
+        ],
+        [
+          100,
+          97,
+          98
+        ]
+      ],
+      "cellCount": 68,
+      "labelCell": [
+        94,
+        97
+      ]
+    },
+    {
+      "id": "climate-115",
+      "name": "C115 — Desert gullies",
+      "anchor": [
+        117,
+        64
+      ],
+      "climate": "Temperate highland",
+      "color": "#95617e",
+      "description": "Local lowland climate around (117, 64). Provisional climate description.",
+      "spans": [
+        [
+          59,
+          118,
+          118
+        ],
+        [
+          60,
+          116,
+          120
+        ],
+        [
+          61,
+          111,
+          121
+        ],
+        [
+          62,
+          111,
+          122
+        ],
+        [
+          63,
+          111,
+          122
+        ],
+        [
+          64,
+          111,
+          123
+        ],
+        [
+          65,
+          111,
+          122
+        ],
+        [
+          66,
+          112,
+          121
+        ],
+        [
+          67,
+          114,
+          121
+        ],
+        [
+          68,
+          116,
+          120
+        ],
+        [
+          69,
+          117,
+          118
+        ],
+        [
+          70,
+          117,
+          117
+        ]
+      ],
+      "cellCount": 92,
+      "labelCell": [
+        117,
+        64
+      ]
+    },
+    {
+      "id": "climate-116",
+      "name": "C116 — Western eroded fold belt",
+      "anchor": [
+        17,
+        79
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#2aadbe",
+      "description": "Local lowland climate around (21, 72). Provisional climate description.",
+      "spans": [
+        [
+          72,
+          16,
+          17
+        ],
+        [
+          73,
+          15,
+          28
+        ],
+        [
+          74,
+          15,
+          28
+        ],
+        [
+          75,
+          15,
+          28
+        ],
+        [
+          76,
+          16,
+          27
+        ],
+        [
+          77,
+          17,
+          26
+        ],
+        [
+          78,
+          16,
+          22
+        ],
+        [
+          79,
+          17,
+          18
+        ],
+        [
+          79,
+          20,
+          21
+        ]
+      ],
+      "cellCount": 77,
+      "labelCell": [
+        17,
+        79
+      ]
+    },
+    {
+      "id": "climate-157",
+      "name": "C157 — Western eroded fold belt",
+      "anchor": [
+        17,
+        65
+      ],
+      "climate": "Cool temperate maritime",
+      "color": "#33d1e6",
+      "description": "Local lowland climate around (21, 72). Provisional climate description.",
+      "spans": [
+        [
+          65,
+          17,
+          21
+        ],
+        [
+          66,
+          16,
+          22
+        ],
+        [
+          67,
+          16,
+          23
+        ],
+        [
+          68,
+          16,
+          24
+        ],
+        [
+          69,
+          16,
+          25
+        ],
+        [
+          70,
+          16,
+          31
+        ],
+        [
+          71,
+          16,
+          31
+        ],
+        [
+          72,
+          18,
+          29
+        ]
+      ],
+      "cellCount": 83,
+      "labelCell": [
+        17,
+        65
+      ]
+    },
+    {
+      "id": "climate-117",
+      "name": "C117 — Southern basement ridges",
+      "anchor": [
+        108,
+        100
+      ],
+      "climate": "Tropical humid",
+      "color": "#59ba80",
+      "description": "Local lowland climate around (108, 100). Provisional climate description.",
+      "spans": [
+        [
+          94,
+          107,
+          110
+        ],
+        [
+          95,
+          106,
+          111
+        ],
+        [
+          96,
+          105,
+          112
+        ],
+        [
+          97,
+          105,
+          113
+        ],
+        [
+          98,
+          105,
+          114
+        ],
+        [
+          99,
+          104,
+          114
+        ],
+        [
+          100,
+          104,
+          113
+        ],
+        [
+          101,
+          104,
+          111
+        ],
+        [
+          102,
+          105,
+          110
+        ],
+        [
+          103,
+          106,
+          110
+        ],
+        [
+          104,
+          109,
+          109
+        ]
+      ],
+      "cellCount": 78,
+      "labelCell": [
+        108,
+        100
+      ]
+    },
+    {
+      "id": "climate-118",
+      "name": "C118 — Northern collision belt",
+      "anchor": [
+        77,
+        12
+      ],
+      "climate": "Alpine",
+      "color": "#9371b3",
+      "description": "Local highlands climate around (77, 12). Provisional climate description.",
+      "spans": [
+        [
+          9,
+          73,
+          73
+        ],
+        [
+          10,
+          73,
+          76
+        ],
+        [
+          11,
+          73,
+          77
+        ],
+        [
+          12,
+          72,
+          77
+        ],
+        [
+          13,
+          72,
+          78
+        ],
+        [
+          14,
+          73,
+          78
+        ],
+        [
+          15,
+          73,
+          79
+        ],
+        [
+          16,
+          73,
+          78
+        ],
+        [
+          17,
+          73,
+          77
+        ]
+      ],
+      "cellCount": 47,
+      "labelCell": [
+        77,
+        12
+      ]
+    },
+    {
+      "id": "climate-119",
+      "name": "C119 — Northern collision belt",
+      "anchor": [
+        90,
+        19
+      ],
+      "climate": "Alpine",
+      "color": "#b88de0",
+      "description": "Local highlands climate around (90, 19). Provisional climate description.",
+      "spans": [
+        [
+          15,
+          89,
+          90
+        ],
+        [
+          16,
+          89,
+          91
+        ],
+        [
+          17,
+          90,
+          92
+        ],
+        [
+          18,
+          90,
+          94
+        ],
+        [
+          19,
+          90,
+          100
+        ],
+        [
+          20,
+          90,
+          97
+        ],
+        [
+          21,
+          90,
+          93
+        ]
+      ],
+      "cellCount": 36,
+      "labelCell": [
+        90,
+        19
+      ]
+    },
+    {
+      "id": "climate-120",
+      "name": "C120 — Veyr drainage corridor",
+      "anchor": [
+        36,
+        34
+      ],
+      "climate": "Temperate continental",
+      "color": "#7af0a1",
+      "description": "Local lowland climate around (36, 34). Provisional climate description.",
+      "spans": [
+        [
+          29,
+          36,
+          42
+        ],
+        [
+          30,
+          35,
+          42
+        ],
+        [
+          31,
+          34,
+          42
+        ],
+        [
+          32,
+          33,
+          42
+        ],
+        [
+          33,
+          32,
+          40
+        ],
+        [
+          34,
+          30,
+          40
+        ],
+        [
+          35,
+          30,
+          40
+        ],
+        [
+          36,
+          30,
+          40
+        ],
+        [
+          37,
+          30,
+          38
+        ],
+        [
+          38,
+          31,
+          37
+        ],
+        [
+          39,
+          33,
+          37
+        ],
+        [
+          40,
+          35,
+          36
+        ]
+      ],
+      "cellCount": 99,
+      "labelCell": [
+        36,
+        34
+      ]
+    },
+    {
+      "id": "climate-121",
+      "name": "C121 — Redwater valley",
+      "anchor": [
+        37,
+        85
+      ],
+      "climate": "Warm seasonal / savanna transition",
+      "color": "#859942",
+      "description": "Local lowland climate around (37, 85). Provisional climate description.",
+      "spans": [
+        [
+          78,
+          37,
+          39
+        ],
+        [
+          79,
+          35,
+          39
+        ],
+        [
+          80,
+          34,
+          39
+        ],
+        [
+          81,
+          32,
+          39
+        ],
+        [
+          82,
+          32,
+          40
+        ],
+        [
+          83,
+          31,
+          40
+        ],
+        [
+          84,
+          29,
+          40
+        ],
+        [
+          85,
+          30,
+          41
+        ],
+        [
+          86,
+          31,
+          43
+        ],
+        [
+          87,
+          32,
+          42
+        ],
+        [
+          88,
+          33,
+          41
+        ],
+        [
+          89,
+          34,
+          40
+        ],
+        [
+          90,
+          36,
+          40
+        ],
+        [
+          91,
+          40,
+          40
+        ]
+      ],
+      "cellCount": 111,
+      "labelCell": [
+        37,
+        85
+      ]
+    },
+    {
+      "id": "climate-122",
+      "name": "C122 — Northern collision belt",
+      "anchor": [
+        59,
+        11
+      ],
+      "climate": "Alpine",
+      "color": "#6486e6",
+      "description": "Local mountains climate around (59, 11). Provisional climate description.",
+      "spans": [
+        [
+          10,
+          56,
+          57
+        ],
+        [
+          10,
+          60,
+          63
+        ],
+        [
+          11,
+          54,
+          63
+        ],
+        [
+          12,
+          54,
+          63
+        ],
+        [
+          13,
+          55,
+          63
+        ],
+        [
+          14,
+          55,
+          63
+        ],
+        [
+          15,
+          57,
+          63
+        ],
+        [
+          16,
+          58,
+          64
+        ],
+        [
+          17,
+          59,
+          63
+        ],
+        [
+          18,
+          60,
+          62
+        ]
+      ],
+      "cellCount": 66,
+      "labelCell": [
+        59,
+        11
+      ]
+    },
+    {
+      "id": "climate-123",
+      "name": "C123 — Eastern eroded uplands",
+      "anchor": [
+        149,
+        26
+      ],
+      "climate": "Alpine",
+      "color": "#dda9ff",
+      "description": "Local mountains climate around (149, 26). Provisional climate description.",
+      "spans": [
+        [
+          22,
+          149,
+          152
+        ],
+        [
+          23,
+          148,
+          151
+        ],
+        [
+          24,
+          146,
+          151
+        ],
+        [
+          25,
+          144,
+          151
+        ],
+        [
+          26,
+          144,
+          152
+        ],
+        [
+          27,
+          145,
+          151
+        ],
+        [
+          28,
+          145,
+          151
+        ],
+        [
+          29,
+          146,
+          151
+        ],
+        [
+          30,
+          149,
+          150
+        ],
+        [
+          31,
+          149,
+          150
+        ]
+      ],
+      "cellCount": 55,
+      "labelCell": [
+        149,
+        26
+      ]
+    },
+    {
+      "id": "climate-124",
+      "name": "C124 — Venn drainage corridor",
+      "anchor": [
+        79,
+        30
+      ],
+      "climate": "Temperate continental",
+      "color": "#52a06b",
+      "description": "Local lowland climate around (79, 30). Provisional climate description.",
+      "spans": [
+        [
+          24,
+          76,
+          80
+        ],
+        [
+          25,
+          75,
+          81
+        ],
+        [
+          26,
+          74,
+          81
+        ],
+        [
+          27,
+          74,
+          81
+        ],
+        [
+          28,
+          74,
+          82
+        ],
+        [
+          29,
+          74,
+          82
+        ],
+        [
+          30,
+          74,
+          83
+        ],
+        [
+          31,
+          75,
+          83
+        ],
+        [
+          32,
+          76,
+          83
+        ],
+        [
+          33,
+          77,
+          82
+        ],
+        [
+          34,
+          77,
+          82
+        ],
+        [
+          35,
+          78,
+          81
+        ],
+        [
+          36,
+          79,
+          80
+        ],
+        [
+          37,
+          79,
+          79
+        ]
+      ],
+      "cellCount": 92,
+      "labelCell": [
+        79,
+        30
+      ]
+    },
+    {
+      "id": "climate-125",
+      "name": "C125 — Scar rupture (ritual origin)",
+      "anchor": [
+        88,
+        67
+      ],
+      "climate": "Hot semi-arid / arid",
+      "color": "#ec9961",
+      "description": "Local valley climate around (88, 67). Provisional climate description.",
+      "spans": [
+        [
+          61,
+          81,
+          88
+        ],
+        [
+          62,
+          83,
+          89
+        ],
+        [
+          63,
+          84,
+          92
+        ],
+        [
+          64,
+          84,
+          92
+        ],
+        [
+          65,
+          84,
+          92
+        ],
+        [
+          66,
+          84,
+          92
+        ],
+        [
+          67,
+          83,
+          93
+        ],
+        [
+          68,
+          82,
+          93
+        ],
+        [
+          69,
+          82,
+          93
+        ],
+        [
+          70,
+          82,
+          93
+        ],
+        [
+          71,
+          82,
+          90
+        ],
+        [
+          72,
+          82,
+          85
+        ],
+        [
+          73,
+          82,
+          84
+        ],
+        [
+          74,
+          82,
+          83
+        ]
+      ],
+      "cellCount": 116,
+      "labelCell": [
+        88,
+        67
+      ]
+    },
+    {
+      "id": "climate-126",
+      "name": "C126 — Redwater valley",
+      "anchor": [
+        46,
+        102
+      ],
+      "climate": "Warm seasonal / savanna transition",
+      "color": "#c7e562",
+      "description": "Local lowland climate around (46, 102). Provisional climate description.",
+      "spans": [
+        [
+          97,
+          46,
+          47
+        ],
+        [
+          98,
+          43,
+          49
+        ],
+        [
+          99,
+          43,
+          49
+        ],
+        [
+          100,
+          44,
+          49
+        ],
+        [
+          101,
+          45,
+          49
+        ],
+        [
+          102,
+          46,
+          49
+        ],
+        [
+          103,
+          48,
+          49
+        ]
+      ],
+      "cellCount": 33,
+      "labelCell": [
+        46,
+        102
+      ]
+    },
+    {
+      "id": "climate-127",
+      "name": "C127 — Splitpine glacial trough",
+      "anchor": [
+        108,
+        7
+      ],
+      "climate": "Subpolar / tundra",
+      "color": "#92b7bf",
+      "description": "Local lowland climate around (108, 7). Provisional climate description.",
+      "spans": [
+        [
+          5,
+          103,
+          103
+        ],
+        [
+          6,
+          103,
+          103
+        ],
+        [
+          7,
+          102,
+          109
+        ],
+        [
+          8,
+          102,
+          112
+        ],
+        [
+          9,
+          102,
+          112
+        ],
+        [
+          10,
+          102,
+          112
+        ],
+        [
+          11,
+          103,
+          111
+        ]
+      ],
+      "cellCount": 52,
+      "labelCell": [
+        108,
+        7
+      ]
+    },
+    {
+      "id": "climate-128",
+      "name": "C128 — Northern collision belt",
+      "anchor": [
+        121,
+        16
+      ],
+      "climate": "Alpine",
+      "color": "#b88de0",
+      "description": "Local mountains climate around (121, 16). Provisional climate description.",
+      "spans": [
+        [
+          11,
+          119,
+          119
+        ],
+        [
+          12,
+          119,
+          121
+        ],
+        [
+          13,
+          119,
+          123
+        ],
+        [
+          14,
+          120,
+          126
+        ],
+        [
+          15,
+          119,
+          127
+        ],
+        [
+          16,
+          119,
+          128
+        ],
+        [
+          17,
+          119,
+          127
+        ],
+        [
+          18,
+          118,
+          126
+        ],
+        [
+          19,
+          117,
+          125
+        ],
+        [
+          20,
+          116,
+          124
+        ],
+        [
+          21,
+          115,
+          124
+        ],
+        [
+          22,
+          117,
+          124
+        ],
+        [
+          23,
+          119,
+          121
+        ]
+      ],
+      "cellCount": 92,
+      "labelCell": [
+        121,
+        16
+      ]
+    },
+    {
+      "id": "climate-129",
+      "name": "C129 — Northern collision belt",
+      "anchor": [
+        133,
+        20
+      ],
+      "climate": "Alpine",
+      "color": "#dda9ff",
+      "description": "Local mountains climate around (133, 20). Provisional climate description.",
+      "spans": [
+        [
+          15,
+          131,
+          134
+        ],
+        [
+          16,
+          129,
+          134
+        ],
+        [
+          17,
+          128,
+          135
+        ],
+        [
+          18,
+          127,
+          135
+        ],
+        [
+          19,
+          126,
+          134
+        ],
+        [
+          20,
+          125,
+          133
+        ],
+        [
+          21,
+          125,
+          132
+        ],
+        [
+          21,
+          135,
+          137
+        ],
+        [
+          22,
+          125,
+          138
+        ],
+        [
+          23,
+          127,
+          138
+        ],
+        [
+          24,
+          129,
+          138
+        ],
+        [
+          25,
+          132,
+          138
+        ],
+        [
+          26,
+          132,
+          138
+        ],
+        [
+          27,
+          132,
+          135
+        ]
+      ],
+      "cellCount": 110,
+      "labelCell": [
+        133,
+        20
+      ]
+    },
+    {
+      "id": "climate-130",
+      "name": "C130 — Blackwater low corridor",
+      "anchor": [
+        76,
+        96
+      ],
+      "climate": "Tropical humid",
+      "color": "#3b7c56",
+      "description": "Local lowland climate around (76, 96). Provisional climate description.",
+      "spans": [
+        [
+          89,
+          76,
+          76
+        ],
+        [
+          90,
+          76,
+          77
+        ],
+        [
+          91,
+          75,
+          78
+        ],
+        [
+          92,
+          74,
+          79
+        ],
+        [
+          93,
+          72,
+          80
+        ],
+        [
+          94,
+          71,
+          81
+        ],
+        [
+          95,
+          70,
+          82
+        ],
+        [
+          96,
+          66,
+          82
+        ],
+        [
+          97,
+          65,
+          83
+        ],
+        [
+          98,
+          70,
+          84
+        ],
+        [
+          99,
+          70,
+          81
+        ],
+        [
+          100,
+          72,
+          77
+        ]
+      ],
+      "cellCount": 115,
+      "labelCell": [
+        76,
+        96
+      ]
+    },
+    {
+      "id": "climate-131",
+      "name": "C131 — Northern collision belt",
+      "anchor": [
+        105,
+        20
+      ],
+      "climate": "Subpolar / tundra",
+      "color": "#b7e5ef",
+      "description": "Local valley climate around (105, 20). Provisional climate description.",
+      "spans": [
+        [
+          11,
+          102,
+          102
+        ],
+        [
+          12,
+          102,
+          103
+        ],
+        [
+          13,
+          102,
+          103
+        ],
+        [
+          14,
+          101,
+          104
+        ],
+        [
+          15,
+          101,
+          104
+        ],
+        [
+          16,
+          101,
+          105
+        ],
+        [
+          17,
+          101,
+          107
+        ],
+        [
+          18,
+          101,
+          109
+        ],
+        [
+          19,
+          101,
+          110
+        ],
+        [
+          20,
+          98,
+          110
+        ],
+        [
+          21,
+          99,
+          110
+        ],
+        [
+          22,
+          101,
+          110
+        ],
+        [
+          23,
+          103,
+          110
+        ],
+        [
+          24,
+          105,
+          109
+        ]
+      ],
+      "cellCount": 92,
+      "labelCell": [
+        105,
+        20
+      ]
+    },
+    {
+      "id": "climate-132",
+      "name": "C132 — Veyr drainage corridor",
+      "anchor": [
+        48,
+        43
+      ],
+      "climate": "Temperate continental",
+      "color": "#7af0a1",
+      "description": "Local basin climate around (48, 43). Provisional climate description.",
+      "spans": [
+        [
+          36,
+          49,
+          50
+        ],
+        [
+          37,
+          47,
+          50
+        ],
+        [
+          38,
+          42,
+          50
+        ],
+        [
+          39,
+          43,
+          51
+        ],
+        [
+          40,
+          44,
+          52
+        ],
+        [
+          41,
+          44,
+          53
+        ],
+        [
+          42,
+          44,
+          54
+        ],
+        [
+          43,
+          44,
+          55
+        ],
+        [
+          44,
+          44,
+          52
+        ],
+        [
+          45,
+          44,
+          51
+        ],
+        [
+          46,
+          43,
+          50
+        ],
+        [
+          47,
+          43,
+          50
+        ],
+        [
+          48,
+          43,
+          49
+        ]
+      ],
+      "cellCount": 106,
+      "labelCell": [
+        48,
+        43
+      ]
+    },
+    {
+      "id": "climate-133",
+      "name": "C133 — Swordmark fold belt",
+      "anchor": [
+        122,
+        47
+      ],
+      "climate": "Continental steppe",
+      "color": "#af993e",
+      "description": "Local lowland climate around (122, 47). Provisional climate description.",
+      "spans": [
+        [
+          43,
+          116,
+          123
+        ],
+        [
+          44,
+          115,
+          127
+        ],
+        [
+          45,
+          115,
+          128
+        ],
+        [
+          46,
+          115,
+          128
+        ],
+        [
+          47,
+          115,
+          128
+        ],
+        [
+          48,
+          117,
+          129
+        ],
+        [
+          49,
+          120,
+          129
+        ],
+        [
+          50,
+          120,
+          126
+        ],
+        [
+          50,
+          128,
+          129
+        ],
+        [
+          51,
+          122,
+          123
+        ]
+      ],
+      "cellCount": 97,
+      "labelCell": [
+        122,
+        47
+      ]
+    },
+    {
+      "id": "climate-134",
+      "name": "C134 — Reedbank valley",
+      "anchor": [
+        110,
+        49
+      ],
+      "climate": "Temperate highland",
+      "color": "#ba799e",
+      "description": "Local valley climate around (110, 49). Provisional climate description.",
+      "spans": [
+        [
+          46,
+          109,
+          111
+        ],
+        [
+          47,
+          108,
+          114
+        ],
+        [
+          48,
+          107,
+          116
+        ],
+        [
+          49,
+          105,
+          119
+        ],
+        [
+          50,
+          105,
+          116
+        ],
+        [
+          50,
+          119,
+          119
+        ],
+        [
+          51,
+          105,
+          113
+        ],
+        [
+          52,
+          107,
+          110
+        ]
+      ],
+      "cellCount": 61,
+      "labelCell": [
+        110,
+        49
+      ]
+    },
+    {
+      "id": "climate-135",
+      "name": "C135 — Eastern eroded uplands",
+      "anchor": [
+        165,
+        59
+      ],
+      "climate": "Humid subtropical / monsoonal",
+      "color": "#4de0c6",
+      "description": "Local lowland climate around (165, 59). Provisional climate description.",
+      "spans": [
+        [
+          54,
+          166,
+          166
+        ],
+        [
+          55,
+          165,
+          167
+        ],
+        [
+          56,
+          164,
+          167
+        ],
+        [
+          57,
+          157,
+          158
+        ],
+        [
+          57,
+          161,
+          167
+        ],
+        [
+          58,
+          157,
+          167
+        ],
+        [
+          59,
+          158,
+          165
+        ],
+        [
+          60,
+          159,
+          164
+        ],
+        [
+          61,
+          159,
+          162
+        ]
+      ],
+      "cellCount": 46,
+      "labelCell": [
+        165,
+        59
+      ]
+    }
+  ],
+  "validation": {
+    "assignedCells": 12100,
+    "unassignedCells": 0,
+    "maxZoneCells": 136
+  }
+}

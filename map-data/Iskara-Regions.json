@@ -1,0 +1,9571 @@
+{
+  "schemaVersion": 1,
+  "name": "Iskara â€” surface regions",
+  "width": 180,
+  "height": 116,
+  "coordinateSystem": "one-based, east-positive / south-positive",
+  "sourceImage": "Iskara - Regions-Draft.png",
+  "geometryStatus": "redesigned coasts and organic regional partitions; adjacency follows shared land borders",
+  "notes": [
+    "National layout remains based on Iskara - Regions-Draft.png; coastline landforms are intentional redesigns.",
+    "Shared four-way land boundaries create reciprocal valid region neighbors, including pairs absent from the original sheets.",
+    "Elder Holds regional divisions use warped ridge/valley-shaped boundaries rather than rectangular quarters.",
+    "Coastal features follow broad glacial, fault-aligned, estuarine and delta motifs; this is a fictional geographic design, not a plate reconstruction.",
+    "Deep Accord is excluded.",
+    "Whole islands receive a single regional owner. Breakwater Isles covers the southern archipelago and links to Havenreach.",
+    "Coastal ownership and authored river/ridge dividers supersede proximity partitions.",
+    "Rime Sound west-bank ownership is Hearthrange; the Reed inlet north bank is Lacquer Hills.",
+    "Detached Blackwater parcels are reassigned to Siltmouth and Mossvault; Lantern Coast offshore islands belong to Breakwater Isles."
+  ],
+  "borderGuides": [
+    {
+      "nation": "Longroad Confederacy",
+      "name": "Venn tributary course",
+      "axis": "y-to-x",
+      "points": [
+        [
+          300,
+          1065
+        ],
+        [
+          350,
+          1090
+        ],
+        [
+          390,
+          1070
+        ],
+        [
+          430,
+          1110
+        ],
+        [
+          470,
+          1090
+        ],
+        [
+          510,
+          1115
+        ],
+        [
+          570,
+          1085
+        ]
+      ]
+    },
+    {
+      "nation": "Longroad Confederacy",
+      "name": "Reedbank valley and foothills",
+      "axis": "x-to-y",
+      "points": [
+        [
+          960,
+          480
+        ],
+        [
+          1060,
+          470
+        ],
+        [
+          1120,
+          445
+        ],
+        [
+          1180,
+          465
+        ],
+        [
+          1240,
+          480
+        ],
+        [
+          1310,
+          500
+        ],
+        [
+          1380,
+          545
+        ],
+        [
+          1510,
+          600
+        ]
+      ]
+    },
+    {
+      "nation": "Swordmark",
+      "name": "Flint Heights watershed",
+      "axis": "y-to-x",
+      "points": [
+        [
+          550,
+          1170
+        ],
+        [
+          610,
+          1150
+        ],
+        [
+          650,
+          1185
+        ],
+        [
+          680,
+          1140
+        ],
+        [
+          710,
+          1160
+        ],
+        [
+          750,
+          1125
+        ],
+        [
+          810,
+          1150
+        ]
+      ]
+    },
+    {
+      "nation": "Swordmark",
+      "name": "Serewater drainage boundary",
+      "axis": "x-to-y",
+      "points": [
+        [
+          620,
+          720
+        ],
+        [
+          750,
+          700
+        ],
+        [
+          850,
+          685
+        ],
+        [
+          930,
+          710
+        ],
+        [
+          1020,
+          680
+        ],
+        [
+          1100,
+          695
+        ],
+        [
+          1190,
+          660
+        ],
+        [
+          1290,
+          680
+        ],
+        [
+          1400,
+          650
+        ]
+      ]
+    }
+  ],
+  "regions": [
+    {
+      "id": "iskara.hearthrange",
+      "name": "Hearthrange",
+      "nation": "Elder Holds",
+      "geography": "Mountain ridges and glacial valleys, including the western bank of Rime Sound.",
+      "neighbors": [
+        {
+          "name": "Alderbelt",
+          "kind": "land",
+          "note": "Alderbelt (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Blackfir Basin",
+          "kind": "land",
+          "note": "Blackfir Basin (Elder Holds)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Rime Verge",
+          "kind": "land",
+          "note": "Rime Verge (Elder Holds)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Steep ridges enclose glacial valleys. Walled galleries shelter roads above the tree line.",
+      "sheetNeighbors": [
+        {
+          "name": "Blackfir Basin",
+          "note": "Blackfir Basin (Elder Holds)",
+          "kind": "land"
+        },
+        {
+          "name": "Sallow Moors",
+          "note": "Sallow Moors (Old Veyrmark)",
+          "kind": "land"
+        },
+        {
+          "name": "Splitpine Valleys",
+          "note": "Splitpine Valleys (Elder Holds)",
+          "kind": "land"
+        }
+      ],
+      "color": "#83a8c4",
+      "cellCount": 473,
+      "labelCell": [
+        70,
+        18
+      ],
+      "componentSizes": [
+        473
+      ],
+      "bounds": {
+        "minX": 53,
+        "maxX": 89,
+        "minY": 9,
+        "maxY": 30
+      },
+      "spans": [
+        [
+          9,
+          72,
+          73
+        ],
+        [
+          10,
+          56,
+          57
+        ],
+        [
+          10,
+          60,
+          63
+        ],
+        [
+          10,
+          66,
+          69
+        ],
+        [
+          10,
+          71,
+          76
+        ],
+        [
+          11,
+          53,
+          77
+        ],
+        [
+          12,
+          53,
+          77
+        ],
+        [
+          13,
+          54,
+          78
+        ],
+        [
+          14,
+          55,
+          78
+        ],
+        [
+          15,
+          57,
+          79
+        ],
+        [
+          16,
+          58,
+          81
+        ],
+        [
+          17,
+          59,
+          82
+        ],
+        [
+          18,
+          60,
+          83
+        ],
+        [
+          19,
+          61,
+          85
+        ],
+        [
+          20,
+          62,
+          86
+        ],
+        [
+          21,
+          63,
+          86
+        ],
+        [
+          22,
+          64,
+          87
+        ],
+        [
+          23,
+          65,
+          88
+        ],
+        [
+          24,
+          65,
+          88
+        ],
+        [
+          25,
+          66,
+          88
+        ],
+        [
+          26,
+          66,
+          89
+        ],
+        [
+          27,
+          66,
+          89
+        ],
+        [
+          28,
+          66,
+          89
+        ],
+        [
+          29,
+          75,
+          77
+        ],
+        [
+          29,
+          79,
+          89
+        ],
+        [
+          30,
+          81,
+          81
+        ],
+        [
+          30,
+          85,
+          89
+        ]
+      ]
+    },
+    {
+      "id": "iskara.splitpine-valleys",
+      "name": "Splitpine Valleys",
+      "nation": "Elder Holds",
+      "geography": "Glacial valleys open onto southern steppe. Upland pastures lie between dwarf halls and orc stockades.",
+      "neighbors": [
+        {
+          "name": "Alderbelt",
+          "kind": "land",
+          "note": "Alderbelt (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Lacquer Hills",
+          "kind": "land",
+          "note": "Lacquer Hills (Serathine Empire)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Redgrass Steppe",
+          "kind": "land",
+          "note": "Redgrass Steppe (Longroad Confederacy)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Rime Verge",
+          "kind": "land",
+          "note": "Rime Verge (Elder Holds)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Westgrass",
+          "kind": "land",
+          "note": "Westgrass (Longroad Confederacy)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Glacial valleys open onto southern steppe. Upland pastures lie between dwarf halls and orc stockades.",
+      "sheetNeighbors": [
+        {
+          "name": "Hearthrange",
+          "note": "Hearthrange (Elder Holds)",
+          "kind": "land"
+        },
+        {
+          "name": "Redgrass Steppe",
+          "note": "Redgrass Steppe (Longroad Confederacy)",
+          "kind": "land"
+        },
+        {
+          "name": "Rime Verge",
+          "note": "Rime Verge (Elder Holds)",
+          "kind": "land"
+        }
+      ],
+      "color": "#99b8ce",
+      "cellCount": 520,
+      "labelCell": [
+        115,
+        23
+      ],
+      "componentSizes": [
+        520
+      ],
+      "bounds": {
+        "minX": 91,
+        "maxX": 154,
+        "minY": 7,
+        "maxY": 31
+      },
+      "spans": [
+        [
+          7,
+          109,
+          109
+        ],
+        [
+          8,
+          109,
+          112
+        ],
+        [
+          9,
+          109,
+          112
+        ],
+        [
+          10,
+          109,
+          112
+        ],
+        [
+          11,
+          110,
+          113
+        ],
+        [
+          11,
+          119,
+          119
+        ],
+        [
+          12,
+          110,
+          114
+        ],
+        [
+          12,
+          119,
+          121
+        ],
+        [
+          12,
+          125,
+          126
+        ],
+        [
+          12,
+          129,
+          132
+        ],
+        [
+          13,
+          110,
+          115
+        ],
+        [
+          13,
+          119,
+          133
+        ],
+        [
+          14,
+          111,
+          116
+        ],
+        [
+          14,
+          120,
+          133
+        ],
+        [
+          15,
+          112,
+          116
+        ],
+        [
+          15,
+          119,
+          134
+        ],
+        [
+          15,
+          139,
+          139
+        ],
+        [
+          16,
+          113,
+          116
+        ],
+        [
+          16,
+          119,
+          134
+        ],
+        [
+          16,
+          139,
+          140
+        ],
+        [
+          17,
+          113,
+          116
+        ],
+        [
+          17,
+          119,
+          135
+        ],
+        [
+          17,
+          139,
+          140
+        ],
+        [
+          18,
+          113,
+          116
+        ],
+        [
+          18,
+          118,
+          135
+        ],
+        [
+          18,
+          139,
+          144
+        ],
+        [
+          19,
+          112,
+          134
+        ],
+        [
+          19,
+          138,
+          145
+        ],
+        [
+          20,
+          111,
+          133
+        ],
+        [
+          20,
+          137,
+          151
+        ],
+        [
+          21,
+          109,
+          132
+        ],
+        [
+          21,
+          135,
+          153
+        ],
+        [
+          22,
+          108,
+          154
+        ],
+        [
+          23,
+          106,
+          142
+        ],
+        [
+          23,
+          145,
+          154
+        ],
+        [
+          24,
+          105,
+          142
+        ],
+        [
+          24,
+          150,
+          150
+        ],
+        [
+          24,
+          154,
+          154
+        ],
+        [
+          25,
+          103,
+          131
+        ],
+        [
+          25,
+          133,
+          136
+        ],
+        [
+          26,
+          101,
+          124
+        ],
+        [
+          26,
+          128,
+          129
+        ],
+        [
+          27,
+          99,
+          117
+        ],
+        [
+          27,
+          122,
+          122
+        ],
+        [
+          28,
+          97,
+          106
+        ],
+        [
+          28,
+          109,
+          112
+        ],
+        [
+          29,
+          95,
+          99
+        ],
+        [
+          30,
+          93,
+          97
+        ],
+        [
+          31,
+          91,
+          93
+        ]
+      ]
+    },
+    {
+      "id": "iskara.rime-verge",
+      "name": "Rime Verge",
+      "nation": "Elder Holds",
+      "geography": "Northern tundra and eastern banks of Rime Sound. The land west of the inlet belongs to Hearthrange.",
+      "neighbors": [
+        {
+          "name": "Alderbelt",
+          "kind": "land",
+          "note": "Alderbelt (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Hearthrange",
+          "kind": "land",
+          "note": "Hearthrange (Elder Holds)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Splitpine Valleys",
+          "kind": "land",
+          "note": "Splitpine Valleys (Elder Holds)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Stunted larch gives way to tundra. Stone windbreaks mark winter sled roads.",
+      "sheetNeighbors": [
+        {
+          "name": "Blackfir Basin",
+          "note": "Blackfir Basin (Elder Holds)",
+          "kind": "land"
+        },
+        {
+          "name": "Splitpine Valleys",
+          "note": "Splitpine Valleys (Elder Holds)",
+          "kind": "land"
+        }
+      ],
+      "color": "#b0c8d9",
+      "cellCount": 440,
+      "labelCell": [
+        104,
+        11
+      ],
+      "componentSizes": [
+        440
+      ],
+      "bounds": {
+        "minX": 87,
+        "maxX": 112,
+        "minY": 2,
+        "maxY": 30
+      },
+      "spans": [
+        [
+          2,
+          98,
+          100
+        ],
+        [
+          3,
+          98,
+          101
+        ],
+        [
+          4,
+          98,
+          102
+        ],
+        [
+          5,
+          98,
+          103
+        ],
+        [
+          6,
+          98,
+          103
+        ],
+        [
+          7,
+          97,
+          108
+        ],
+        [
+          8,
+          87,
+          89
+        ],
+        [
+          8,
+          97,
+          108
+        ],
+        [
+          9,
+          87,
+          92
+        ],
+        [
+          9,
+          95,
+          108
+        ],
+        [
+          10,
+          87,
+          108
+        ],
+        [
+          11,
+          87,
+          109
+        ],
+        [
+          12,
+          87,
+          109
+        ],
+        [
+          13,
+          88,
+          109
+        ],
+        [
+          14,
+          88,
+          110
+        ],
+        [
+          15,
+          89,
+          111
+        ],
+        [
+          16,
+          89,
+          112
+        ],
+        [
+          17,
+          90,
+          112
+        ],
+        [
+          18,
+          90,
+          112
+        ],
+        [
+          19,
+          90,
+          111
+        ],
+        [
+          20,
+          90,
+          110
+        ],
+        [
+          21,
+          90,
+          108
+        ],
+        [
+          22,
+          89,
+          107
+        ],
+        [
+          23,
+          89,
+          105
+        ],
+        [
+          24,
+          89,
+          104
+        ],
+        [
+          25,
+          89,
+          102
+        ],
+        [
+          26,
+          90,
+          100
+        ],
+        [
+          27,
+          90,
+          98
+        ],
+        [
+          28,
+          90,
+          96
+        ],
+        [
+          29,
+          90,
+          94
+        ],
+        [
+          30,
+          90,
+          92
+        ]
+      ]
+    },
+    {
+      "id": "iskara.blackfir-basin",
+      "name": "Blackfir Basin",
+      "nation": "Elder Holds",
+      "geography": "Boreal forest and peat fill a glacial basin. Frozen streams link villages to mountain holds.",
+      "neighbors": [
+        {
+          "name": "Alderbelt",
+          "kind": "land",
+          "note": "Alderbelt (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Blackreed Heath",
+          "kind": "land",
+          "note": "Blackreed Heath (Lantern League)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Hearthrange",
+          "kind": "land",
+          "note": "Hearthrange (Elder Holds)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Sallow Moors",
+          "kind": "land",
+          "note": "Sallow Moors (Old Veyrmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Venn Basin",
+          "kind": "land",
+          "note": "Venn Basin (Weirlands)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Boreal forest and peat fill a glacial basin. Frozen streams link villages to mountain holds.",
+      "sheetNeighbors": [
+        {
+          "name": "Hearthrange",
+          "note": "Hearthrange (Elder Holds)",
+          "kind": "land"
+        },
+        {
+          "name": "Rime Verge",
+          "note": "Rime Verge (Elder Holds)",
+          "kind": "land"
+        }
+      ],
+      "color": "#bacfde",
+      "cellCount": 450,
+      "labelCell": [
+        54,
+        25
+      ],
+      "componentSizes": [
+        450
+      ],
+      "bounds": {
+        "minX": 28,
+        "maxX": 65,
+        "minY": 10,
+        "maxY": 31
+      },
+      "spans": [
+        [
+          10,
+          40,
+          44
+        ],
+        [
+          10,
+          49,
+          50
+        ],
+        [
+          11,
+          39,
+          44
+        ],
+        [
+          11,
+          49,
+          52
+        ],
+        [
+          12,
+          39,
+          45
+        ],
+        [
+          12,
+          49,
+          52
+        ],
+        [
+          13,
+          39,
+          45
+        ],
+        [
+          13,
+          49,
+          53
+        ],
+        [
+          14,
+          40,
+          46
+        ],
+        [
+          14,
+          50,
+          54
+        ],
+        [
+          15,
+          34,
+          36
+        ],
+        [
+          15,
+          41,
+          46
+        ],
+        [
+          15,
+          50,
+          56
+        ],
+        [
+          16,
+          32,
+          37
+        ],
+        [
+          16,
+          41,
+          46
+        ],
+        [
+          16,
+          51,
+          57
+        ],
+        [
+          17,
+          31,
+          38
+        ],
+        [
+          17,
+          41,
+          46
+        ],
+        [
+          17,
+          51,
+          58
+        ],
+        [
+          18,
+          30,
+          39
+        ],
+        [
+          18,
+          42,
+          45
+        ],
+        [
+          18,
+          48,
+          49
+        ],
+        [
+          18,
+          52,
+          59
+        ],
+        [
+          19,
+          28,
+          40
+        ],
+        [
+          19,
+          42,
+          45
+        ],
+        [
+          19,
+          47,
+          50
+        ],
+        [
+          19,
+          52,
+          60
+        ],
+        [
+          20,
+          28,
+          50
+        ],
+        [
+          20,
+          52,
+          61
+        ],
+        [
+          21,
+          28,
+          62
+        ],
+        [
+          22,
+          28,
+          63
+        ],
+        [
+          23,
+          29,
+          64
+        ],
+        [
+          24,
+          29,
+          64
+        ],
+        [
+          25,
+          39,
+          65
+        ],
+        [
+          26,
+          43,
+          65
+        ],
+        [
+          27,
+          45,
+          65
+        ],
+        [
+          28,
+          47,
+          65
+        ],
+        [
+          29,
+          50,
+          60
+        ],
+        [
+          29,
+          63,
+          65
+        ],
+        [
+          30,
+          50,
+          54
+        ],
+        [
+          31,
+          50,
+          51
+        ]
+      ]
+    },
+    {
+      "id": "iskara.ashbarrow-hills",
+      "name": "Ashbarrow Hills",
+      "nation": "Old Veyrmark",
+      "geography": "Dry foothills rise to the Crownward passes. Quarry roads meet at the bridge below Cleftbridge.",
+      "neighbors": [
+        {
+          "name": "Cinder Hills",
+          "kind": "land",
+          "note": "Cinder Hills (Iron Dominion)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Crown Basin",
+          "kind": "land",
+          "note": "Crown Basin (Old Veyrmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Crownward March",
+          "kind": "land",
+          "note": "Crownward March (Iron Dominion)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Lantern Coast",
+          "kind": "land",
+          "note": "Lantern Coast (Lantern League)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Reedwash",
+          "kind": "land",
+          "note": "Reedwash (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Venn Basin",
+          "kind": "land",
+          "note": "Venn Basin (Weirlands)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Dry foothills rise to the Crownward passes. Quarry roads meet at the bridge below Cleftbridge.",
+      "sheetNeighbors": [
+        {
+          "name": "Crown Basin",
+          "note": "Crown Basin (Old Veyrmark)",
+          "kind": "land"
+        },
+        {
+          "name": "Crownward March",
+          "note": "Crownward March (Iron Dominion)",
+          "kind": "land"
+        },
+        {
+          "name": "Lantern Coast",
+          "note": "Lantern Coast (Lantern League)",
+          "kind": "land"
+        },
+        {
+          "name": "Reedwash",
+          "note": "Reedwash (Weirlands)",
+          "kind": "land"
+        }
+      ],
+      "color": "#d88582",
+      "cellCount": 306,
+      "labelCell": [
+        44,
+        55
+      ],
+      "componentSizes": [
+        306
+      ],
+      "bounds": {
+        "minX": 26,
+        "maxX": 56,
+        "minY": 49,
+        "maxY": 64
+      },
+      "spans": [
+        [
+          49,
+          42,
+          56
+        ],
+        [
+          50,
+          32,
+          55
+        ],
+        [
+          51,
+          33,
+          54
+        ],
+        [
+          52,
+          32,
+          54
+        ],
+        [
+          53,
+          31,
+          55
+        ],
+        [
+          54,
+          31,
+          54
+        ],
+        [
+          55,
+          31,
+          53
+        ],
+        [
+          56,
+          30,
+          53
+        ],
+        [
+          57,
+          29,
+          53
+        ],
+        [
+          58,
+          29,
+          52
+        ],
+        [
+          59,
+          29,
+          51
+        ],
+        [
+          60,
+          28,
+          40
+        ],
+        [
+          60,
+          43,
+          44
+        ],
+        [
+          60,
+          47,
+          47
+        ],
+        [
+          61,
+          27,
+          40
+        ],
+        [
+          62,
+          26,
+          38
+        ],
+        [
+          63,
+          26,
+          28
+        ],
+        [
+          63,
+          31,
+          36
+        ],
+        [
+          64,
+          32,
+          32
+        ],
+        [
+          64,
+          36,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "iskara.crown-basin",
+      "name": "Crown Basin",
+      "nation": "Old Veyrmark",
+      "geography": "The Veyr winds between wooded ridges and low grain meadows. Raised toll roads meet at Dunmere.",
+      "neighbors": [
+        {
+          "name": "Ashbarrow Hills",
+          "kind": "land",
+          "note": "Ashbarrow Hills (Old Veyrmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Blackreed Heath",
+          "kind": "land",
+          "note": "Blackreed Heath (Lantern League)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Lantern Coast",
+          "kind": "land",
+          "note": "Lantern Coast (Lantern League)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Sallow Moors",
+          "kind": "land",
+          "note": "Sallow Moors (Old Veyrmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Venn Basin",
+          "kind": "land",
+          "note": "Venn Basin (Weirlands)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "The Veyr winds between wooded ridges and low grain meadows. Raised toll roads meet at Dunmere.",
+      "sheetNeighbors": [
+        {
+          "name": "Ashbarrow Hills",
+          "note": "Ashbarrow Hills (Old Veyrmark)",
+          "kind": "land"
+        },
+        {
+          "name": "Sallow Moors",
+          "note": "Sallow Moors (Old Veyrmark)",
+          "kind": "land"
+        }
+      ],
+      "color": "#e09e9b",
+      "cellCount": 285,
+      "labelCell": [
+        44,
+        43
+      ],
+      "componentSizes": [
+        285
+      ],
+      "bounds": {
+        "minX": 32,
+        "maxX": 56,
+        "minY": 33,
+        "maxY": 49
+      },
+      "spans": [
+        [
+          33,
+          50,
+          50
+        ],
+        [
+          34,
+          47,
+          50
+        ],
+        [
+          35,
+          45,
+          52
+        ],
+        [
+          36,
+          43,
+          53
+        ],
+        [
+          37,
+          40,
+          52
+        ],
+        [
+          38,
+          38,
+          53
+        ],
+        [
+          39,
+          36,
+          54
+        ],
+        [
+          40,
+          34,
+          55
+        ],
+        [
+          41,
+          34,
+          54
+        ],
+        [
+          42,
+          34,
+          54
+        ],
+        [
+          43,
+          33,
+          55
+        ],
+        [
+          44,
+          33,
+          56
+        ],
+        [
+          45,
+          33,
+          56
+        ],
+        [
+          46,
+          34,
+          55
+        ],
+        [
+          47,
+          33,
+          55
+        ],
+        [
+          48,
+          33,
+          55
+        ],
+        [
+          49,
+          32,
+          41
+        ]
+      ]
+    },
+    {
+      "id": "iskara.sallow-moors",
+      "name": "Sallow Moors",
+      "nation": "Old Veyrmark",
+      "geography": "Peat bogs feed the upper Veyr. Raised causeways link hamlets, peat cuts, and abandoned watchposts.",
+      "neighbors": [
+        {
+          "name": "Blackfir Basin",
+          "kind": "land",
+          "note": "Blackfir Basin (Elder Holds)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Blackreed Heath",
+          "kind": "land",
+          "note": "Blackreed Heath (Lantern League)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Crown Basin",
+          "kind": "land",
+          "note": "Crown Basin (Old Veyrmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Venn Basin",
+          "kind": "land",
+          "note": "Venn Basin (Weirlands)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Peat bogs feed the upper Veyr. Raised causeways link hamlets, peat cuts, and abandoned watchposts.",
+      "sheetNeighbors": [
+        {
+          "name": "Blackreed Heath",
+          "note": "Blackreed Heath (Lantern League)",
+          "kind": "land"
+        },
+        {
+          "name": "Crown Basin",
+          "note": "Crown Basin (Old Veyrmark)",
+          "kind": "land"
+        },
+        {
+          "name": "Hearthrange",
+          "note": "Hearthrange (Elder Holds)",
+          "kind": "land"
+        }
+      ],
+      "color": "#e7b3b1",
+      "cellCount": 201,
+      "labelCell": [
+        38,
+        30
+      ],
+      "componentSizes": [
+        201
+      ],
+      "bounds": {
+        "minX": 28,
+        "maxX": 50,
+        "minY": 25,
+        "maxY": 39
+      },
+      "spans": [
+        [
+          25,
+          29,
+          38
+        ],
+        [
+          26,
+          28,
+          42
+        ],
+        [
+          27,
+          28,
+          44
+        ],
+        [
+          28,
+          30,
+          46
+        ],
+        [
+          29,
+          31,
+          49
+        ],
+        [
+          30,
+          31,
+          49
+        ],
+        [
+          31,
+          31,
+          49
+        ],
+        [
+          32,
+          32,
+          50
+        ],
+        [
+          33,
+          32,
+          49
+        ],
+        [
+          34,
+          32,
+          46
+        ],
+        [
+          35,
+          33,
+          44
+        ],
+        [
+          36,
+          34,
+          42
+        ],
+        [
+          37,
+          34,
+          39
+        ],
+        [
+          38,
+          34,
+          37
+        ],
+        [
+          39,
+          34,
+          35
+        ]
+      ]
+    },
+    {
+      "id": "iskara.blackreed-heath",
+      "name": "Blackreed Heath",
+      "nation": "Lantern League",
+      "geography": "Northwestern wet heath and northern coastal islets.",
+      "neighbors": [
+        {
+          "name": "Blackfir Basin",
+          "kind": "land",
+          "note": "Blackfir Basin (Elder Holds)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Crown Basin",
+          "kind": "land",
+          "note": "Crown Basin (Old Veyrmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Lantern Coast",
+          "kind": "land",
+          "note": "Lantern Coast (Lantern League)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Sallow Moors",
+          "kind": "land",
+          "note": "Sallow Moors (Old Veyrmark)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Peat bogs and wet heath cut roads from Old Veyrmark to the coast. Timber causeways cross the worst ground.",
+      "sheetNeighbors": [
+        {
+          "name": "Lantern Coast",
+          "note": "Lantern Coast (Lantern League)",
+          "kind": "land"
+        },
+        {
+          "name": "Sallow Moors",
+          "note": "Sallow Moors (Old Veyrmark)",
+          "kind": "land"
+        }
+      ],
+      "color": "#a67fc3",
+      "cellCount": 337,
+      "labelCell": [
+        22,
+        30
+      ],
+      "componentSizes": [
+        325,
+        4,
+        3,
+        3,
+        2
+      ],
+      "bounds": {
+        "minX": 10,
+        "maxX": 33,
+        "minY": 16,
+        "maxY": 42
+      },
+      "spans": [
+        [
+          16,
+          12,
+          13
+        ],
+        [
+          16,
+          16,
+          16
+        ],
+        [
+          17,
+          12,
+          12
+        ],
+        [
+          17,
+          15,
+          16
+        ],
+        [
+          18,
+          15,
+          15
+        ],
+        [
+          18,
+          23,
+          25
+        ],
+        [
+          19,
+          11,
+          11
+        ],
+        [
+          19,
+          19,
+          26
+        ],
+        [
+          20,
+          10,
+          11
+        ],
+        [
+          20,
+          18,
+          26
+        ],
+        [
+          21,
+          16,
+          27
+        ],
+        [
+          22,
+          16,
+          27
+        ],
+        [
+          23,
+          14,
+          14
+        ],
+        [
+          23,
+          16,
+          28
+        ],
+        [
+          24,
+          13,
+          14
+        ],
+        [
+          24,
+          16,
+          28
+        ],
+        [
+          25,
+          13,
+          28
+        ],
+        [
+          26,
+          14,
+          27
+        ],
+        [
+          27,
+          16,
+          27
+        ],
+        [
+          28,
+          15,
+          29
+        ],
+        [
+          29,
+          14,
+          30
+        ],
+        [
+          30,
+          15,
+          30
+        ],
+        [
+          31,
+          16,
+          30
+        ],
+        [
+          32,
+          18,
+          31
+        ],
+        [
+          33,
+          19,
+          31
+        ],
+        [
+          34,
+          20,
+          31
+        ],
+        [
+          35,
+          12,
+          13
+        ],
+        [
+          35,
+          21,
+          32
+        ],
+        [
+          36,
+          21,
+          33
+        ],
+        [
+          37,
+          20,
+          33
+        ],
+        [
+          38,
+          20,
+          33
+        ],
+        [
+          39,
+          19,
+          33
+        ],
+        [
+          40,
+          18,
+          33
+        ],
+        [
+          41,
+          18,
+          33
+        ],
+        [
+          42,
+          18,
+          25
+        ]
+      ]
+    },
+    {
+      "id": "iskara.lantern-coast",
+      "name": "Lantern Coast",
+      "nation": "Lantern League",
+      "geography": "The mainland rocky coast; its offshore islands, including the large western island, belong to Breakwater Isles.",
+      "neighbors": [
+        {
+          "name": "Ashbarrow Hills",
+          "kind": "land",
+          "note": "Ashbarrow Hills (Old Veyrmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Blackreed Heath",
+          "kind": "land",
+          "note": "Blackreed Heath (Lantern League)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Breakwater Isles",
+          "kind": "strait",
+          "note": "Breakwater Isles (Lantern League)",
+          "source": "sheet-defined strait"
+        },
+        {
+          "name": "Cinder Hills",
+          "kind": "land",
+          "note": "Cinder Hills (Iron Dominion)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Confluence Reach",
+          "kind": "land",
+          "note": "Confluence Reach (Havenreach)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Crown Basin",
+          "kind": "land",
+          "note": "Crown Basin (Old Veyrmark)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Rocky headlands shelter deep harbors. Towers signal safe channels between reefs.",
+      "sheetNeighbors": [
+        {
+          "name": "Ashbarrow Hills",
+          "note": "Ashbarrow Hills (Old Veyrmark)",
+          "kind": "land"
+        },
+        {
+          "name": "Blackreed Heath",
+          "note": "Blackreed Heath (Lantern League)",
+          "kind": "land"
+        },
+        {
+          "name": "Cinder Hills",
+          "note": "Cinder Hills (Iron Dominion)",
+          "kind": "land"
+        },
+        {
+          "name": "Confluence Reach",
+          "note": "Confluence Reach (Havenreach)",
+          "kind": "land"
+        },
+        {
+          "name": "Breakwater Isles",
+          "note": "Breakwater Isles (Lantern League, across the strait)",
+          "kind": "strait"
+        }
+      ],
+      "color": "#b696cd",
+      "cellCount": 420,
+      "labelCell": [
+        23,
+        53
+      ],
+      "componentSizes": [
+        420
+      ],
+      "bounds": {
+        "minX": 15,
+        "maxX": 33,
+        "minY": 42,
+        "maxY": 80
+      },
+      "spans": [
+        [
+          42,
+          26,
+          33
+        ],
+        [
+          43,
+          17,
+          32
+        ],
+        [
+          44,
+          17,
+          32
+        ],
+        [
+          45,
+          17,
+          32
+        ],
+        [
+          46,
+          17,
+          33
+        ],
+        [
+          47,
+          17,
+          32
+        ],
+        [
+          48,
+          17,
+          32
+        ],
+        [
+          49,
+          17,
+          31
+        ],
+        [
+          50,
+          17,
+          31
+        ],
+        [
+          51,
+          17,
+          32
+        ],
+        [
+          52,
+          18,
+          31
+        ],
+        [
+          53,
+          19,
+          30
+        ],
+        [
+          54,
+          20,
+          30
+        ],
+        [
+          55,
+          21,
+          30
+        ],
+        [
+          56,
+          21,
+          29
+        ],
+        [
+          57,
+          16,
+          17
+        ],
+        [
+          57,
+          22,
+          28
+        ],
+        [
+          58,
+          16,
+          19
+        ],
+        [
+          58,
+          22,
+          28
+        ],
+        [
+          59,
+          16,
+          28
+        ],
+        [
+          60,
+          15,
+          27
+        ],
+        [
+          61,
+          15,
+          26
+        ],
+        [
+          62,
+          16,
+          25
+        ],
+        [
+          63,
+          17,
+          25
+        ],
+        [
+          64,
+          17,
+          25
+        ],
+        [
+          65,
+          17,
+          25
+        ],
+        [
+          66,
+          16,
+          24
+        ],
+        [
+          67,
+          16,
+          25
+        ],
+        [
+          68,
+          16,
+          25
+        ],
+        [
+          69,
+          16,
+          26
+        ],
+        [
+          70,
+          16,
+          25
+        ],
+        [
+          71,
+          16,
+          25
+        ],
+        [
+          72,
+          16,
+          24
+        ],
+        [
+          73,
+          15,
+          25
+        ],
+        [
+          74,
+          15,
+          25
+        ],
+        [
+          75,
+          15,
+          23
+        ],
+        [
+          76,
+          16,
+          20
+        ],
+        [
+          77,
+          17,
+          20
+        ],
+        [
+          78,
+          16,
+          20
+        ],
+        [
+          79,
+          17,
+          18
+        ],
+        [
+          79,
+          20,
+          20
+        ],
+        [
+          80,
+          20,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "iskara.breakwater-isles",
+      "name": "Breakwater Isles",
+      "nation": "Lantern League",
+      "geography": "Lantern Coast offshore islands, including the large western island, and the southern archipelago toward Havenreach.",
+      "neighbors": [
+        {
+          "name": "Confluence Reach",
+          "kind": "strait",
+          "note": "Confluence Reach (Havenreach)",
+          "source": "sheet-defined strait"
+        },
+        {
+          "name": "Drowned Verge",
+          "kind": "strait",
+          "note": "Drowned Verge (Havenreach)",
+          "source": "sheet-defined strait"
+        },
+        {
+          "name": "Lantern Coast",
+          "kind": "strait",
+          "note": "Lantern Coast (Lantern League)",
+          "source": "sheet-defined strait"
+        }
+      ],
+      "sheetGeography": "Rocky islands across the mainland strait have narrow reef shelters. Windward villages share rain cisterns.",
+      "sheetNeighbors": [
+        {
+          "name": "Lantern Coast",
+          "note": "Lantern Coast (Lantern League)",
+          "kind": "strait"
+        }
+      ],
+      "color": "#c5acd8",
+      "cellCount": 183,
+      "labelCell": [
+        12,
+        45
+      ],
+      "componentSizes": [
+        72,
+        24,
+        19,
+        19,
+        15,
+        13,
+        5,
+        5,
+        4,
+        2,
+        2,
+        2,
+        1
+      ],
+      "bounds": {
+        "minX": 4,
+        "maxX": 20,
+        "minY": 36,
+        "maxY": 112
+      },
+      "spans": [
+        [
+          36,
+          14,
+          17
+        ],
+        [
+          37,
+          14,
+          17
+        ],
+        [
+          38,
+          15,
+          17
+        ],
+        [
+          39,
+          4,
+          5
+        ],
+        [
+          39,
+          10,
+          10
+        ],
+        [
+          39,
+          15,
+          16
+        ],
+        [
+          40,
+          4,
+          6
+        ],
+        [
+          40,
+          10,
+          10
+        ],
+        [
+          40,
+          14,
+          15
+        ],
+        [
+          41,
+          4,
+          7
+        ],
+        [
+          41,
+          10,
+          10
+        ],
+        [
+          41,
+          14,
+          15
+        ],
+        [
+          42,
+          5,
+          10
+        ],
+        [
+          42,
+          14,
+          15
+        ],
+        [
+          43,
+          5,
+          12
+        ],
+        [
+          43,
+          14,
+          15
+        ],
+        [
+          44,
+          7,
+          14
+        ],
+        [
+          45,
+          8,
+          13
+        ],
+        [
+          46,
+          11,
+          13
+        ],
+        [
+          46,
+          15,
+          15
+        ],
+        [
+          47,
+          13,
+          15
+        ],
+        [
+          48,
+          14,
+          15
+        ],
+        [
+          49,
+          11,
+          11
+        ],
+        [
+          49,
+          14,
+          15
+        ],
+        [
+          60,
+          10,
+          11
+        ],
+        [
+          61,
+          10,
+          11
+        ],
+        [
+          62,
+          10,
+          10
+        ],
+        [
+          65,
+          12,
+          12
+        ],
+        [
+          66,
+          12,
+          12
+        ],
+        [
+          67,
+          11,
+          12
+        ],
+        [
+          68,
+          12,
+          12
+        ],
+        [
+          72,
+          10,
+          11
+        ],
+        [
+          73,
+          10,
+          10
+        ],
+        [
+          74,
+          10,
+          10
+        ],
+        [
+          77,
+          9,
+          10
+        ],
+        [
+          77,
+          12,
+          13
+        ],
+        [
+          85,
+          11,
+          11
+        ],
+        [
+          86,
+          10,
+          12
+        ],
+        [
+          87,
+          9,
+          13
+        ],
+        [
+          88,
+          9,
+          13
+        ],
+        [
+          89,
+          9,
+          13
+        ],
+        [
+          90,
+          10,
+          13
+        ],
+        [
+          91,
+          12,
+          12
+        ],
+        [
+          92,
+          15,
+          15
+        ],
+        [
+          93,
+          13,
+          16
+        ],
+        [
+          94,
+          13,
+          16
+        ],
+        [
+          95,
+          9,
+          9
+        ],
+        [
+          95,
+          13,
+          16
+        ],
+        [
+          96,
+          7,
+          10
+        ],
+        [
+          96,
+          13,
+          16
+        ],
+        [
+          97,
+          7,
+          10
+        ],
+        [
+          97,
+          14,
+          15
+        ],
+        [
+          98,
+          8,
+          10
+        ],
+        [
+          99,
+          9,
+          9
+        ],
+        [
+          101,
+          17,
+          19
+        ],
+        [
+          102,
+          16,
+          20
+        ],
+        [
+          103,
+          12,
+          12
+        ],
+        [
+          103,
+          16,
+          18
+        ],
+        [
+          104,
+          10,
+          13
+        ],
+        [
+          104,
+          16,
+          20
+        ],
+        [
+          105,
+          10,
+          13
+        ],
+        [
+          105,
+          17,
+          19
+        ],
+        [
+          106,
+          10,
+          13
+        ],
+        [
+          107,
+          11,
+          12
+        ],
+        [
+          111,
+          20,
+          20
+        ],
+        [
+          112,
+          20,
+          20
+        ]
+      ]
+    },
+    {
+      "id": "iskara.reedwash",
+      "name": "Reedwash",
+      "nation": "Weirlands",
+      "geography": "Reed beds and old channels divide low hamlets below the Venn’s main sluices. Raised causeways link market towns.",
+      "neighbors": [
+        {
+          "name": "Ashbarrow Hills",
+          "kind": "land",
+          "note": "Ashbarrow Hills (Old Veyrmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Crownward March",
+          "kind": "land",
+          "note": "Crownward March (Iron Dominion)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Eastreach Prairie",
+          "kind": "land",
+          "note": "Eastreach Prairie (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Redstone Pass",
+          "kind": "land",
+          "note": "Redstone Pass (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Serewater Vale",
+          "kind": "land",
+          "note": "Serewater Vale (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Venn Basin",
+          "kind": "land",
+          "note": "Venn Basin (Weirlands)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Reed beds and old channels divide low hamlets below the Venn’s main sluices. Raised causeways link market towns.",
+      "sheetNeighbors": [
+        {
+          "name": "Ashbarrow Hills",
+          "note": "Ashbarrow Hills (Old Veyrmark)",
+          "kind": "land"
+        },
+        {
+          "name": "Crownward March",
+          "note": "Crownward March (Iron Dominion)",
+          "kind": "land"
+        },
+        {
+          "name": "Eastreach Prairie",
+          "note": "Eastreach Prairie (Weirlands)",
+          "kind": "land"
+        },
+        {
+          "name": "Redwater Vale",
+          "note": "Redwater Vale (Iron Dominion)",
+          "kind": "land"
+        },
+        {
+          "name": "Venn Basin",
+          "note": "Venn Basin (Weirlands)",
+          "kind": "land"
+        }
+      ],
+      "color": "#a3c156",
+      "cellCount": 301,
+      "labelCell": [
+        65,
+        59
+      ],
+      "componentSizes": [
+        301
+      ],
+      "bounds": {
+        "minX": 54,
+        "maxX": 76,
+        "minY": 50,
+        "maxY": 67
+      },
+      "spans": [
+        [
+          50,
+          56,
+          63
+        ],
+        [
+          51,
+          55,
+          73
+        ],
+        [
+          52,
+          55,
+          73
+        ],
+        [
+          53,
+          56,
+          74
+        ],
+        [
+          54,
+          55,
+          74
+        ],
+        [
+          55,
+          54,
+          75
+        ],
+        [
+          56,
+          54,
+          75
+        ],
+        [
+          57,
+          54,
+          76
+        ],
+        [
+          58,
+          54,
+          76
+        ],
+        [
+          59,
+          54,
+          76
+        ],
+        [
+          60,
+          54,
+          75
+        ],
+        [
+          61,
+          56,
+          75
+        ],
+        [
+          62,
+          57,
+          74
+        ],
+        [
+          63,
+          59,
+          72
+        ],
+        [
+          64,
+          60,
+          71
+        ],
+        [
+          65,
+          61,
+          69
+        ],
+        [
+          66,
+          61,
+          64
+        ],
+        [
+          66,
+          66,
+          68
+        ],
+        [
+          67,
+          63,
+          63
+        ]
+      ]
+    },
+    {
+      "id": "iskara.eastreach-prairie",
+      "name": "Eastreach Prairie",
+      "nation": "Weirlands",
+      "geography": "Tallgrass covers eastern Venn tributaries. Hay terraces rise above watering meadows.",
+      "neighbors": [
+        {
+          "name": "Alderbelt",
+          "kind": "land",
+          "note": "Alderbelt (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Redstone Pass",
+          "kind": "land",
+          "note": "Redstone Pass (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Reedwash",
+          "kind": "land",
+          "note": "Reedwash (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Venn Basin",
+          "kind": "land",
+          "note": "Venn Basin (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Westgrass",
+          "kind": "land",
+          "note": "Westgrass (Longroad Confederacy)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Tallgrass covers eastern Venn tributaries. Hay terraces rise above watering meadows.",
+      "sheetNeighbors": [
+        {
+          "name": "Alderbelt",
+          "note": "Alderbelt (Weirlands)",
+          "kind": "land"
+        },
+        {
+          "name": "Reedwash",
+          "note": "Reedwash (Weirlands)",
+          "kind": "land"
+        },
+        {
+          "name": "Venn Basin",
+          "note": "Venn Basin (Weirlands)",
+          "kind": "land"
+        },
+        {
+          "name": "Westgrass",
+          "note": "Westgrass (Longroad Confederacy)",
+          "kind": "land"
+        }
+      ],
+      "color": "#b0ca6f",
+      "cellCount": 271,
+      "labelCell": [
+        84,
+        48
+      ],
+      "componentSizes": [
+        271
+      ],
+      "bounds": {
+        "minX": 73,
+        "maxX": 93,
+        "minY": 37,
+        "maxY": 58
+      },
+      "spans": [
+        [
+          37,
+          89,
+          91
+        ],
+        [
+          38,
+          88,
+          92
+        ],
+        [
+          39,
+          86,
+          93
+        ],
+        [
+          40,
+          84,
+          93
+        ],
+        [
+          41,
+          82,
+          93
+        ],
+        [
+          42,
+          80,
+          93
+        ],
+        [
+          43,
+          78,
+          93
+        ],
+        [
+          44,
+          76,
+          93
+        ],
+        [
+          45,
+          75,
+          93
+        ],
+        [
+          46,
+          75,
+          93
+        ],
+        [
+          47,
+          74,
+          93
+        ],
+        [
+          48,
+          74,
+          92
+        ],
+        [
+          49,
+          74,
+          93
+        ],
+        [
+          50,
+          73,
+          92
+        ],
+        [
+          51,
+          74,
+          90
+        ],
+        [
+          52,
+          74,
+          88
+        ],
+        [
+          53,
+          75,
+          84
+        ],
+        [
+          54,
+          75,
+          83
+        ],
+        [
+          55,
+          76,
+          82
+        ],
+        [
+          56,
+          76,
+          80
+        ],
+        [
+          57,
+          77,
+          79
+        ],
+        [
+          58,
+          77,
+          78
+        ]
+      ]
+    },
+    {
+      "id": "iskara.alderbelt",
+      "name": "Alderbelt",
+      "nation": "Weirlands",
+      "geography": "Mixed forest covers northern Venn tributaries. Booms catch logs above grain terraces.",
+      "neighbors": [
+        {
+          "name": "Blackfir Basin",
+          "kind": "land",
+          "note": "Blackfir Basin (Elder Holds)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Eastreach Prairie",
+          "kind": "land",
+          "note": "Eastreach Prairie (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Hearthrange",
+          "kind": "land",
+          "note": "Hearthrange (Elder Holds)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Rime Verge",
+          "kind": "land",
+          "note": "Rime Verge (Elder Holds)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Splitpine Valleys",
+          "kind": "land",
+          "note": "Splitpine Valleys (Elder Holds)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Venn Basin",
+          "kind": "land",
+          "note": "Venn Basin (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Westgrass",
+          "kind": "land",
+          "note": "Westgrass (Longroad Confederacy)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Mixed forest covers northern Venn tributaries. Booms catch logs above grain terraces.",
+      "sheetNeighbors": [
+        {
+          "name": "Eastreach Prairie",
+          "note": "Eastreach Prairie (Weirlands)",
+          "kind": "land"
+        },
+        {
+          "name": "Venn Basin",
+          "note": "Venn Basin (Weirlands)",
+          "kind": "land"
+        }
+      ],
+      "color": "#bdd387",
+      "cellCount": 240,
+      "labelCell": [
+        77,
+        35
+      ],
+      "componentSizes": [
+        240
+      ],
+      "bounds": {
+        "minX": 66,
+        "maxX": 90,
+        "minY": 29,
+        "maxY": 44
+      },
+      "spans": [
+        [
+          29,
+          66,
+          74
+        ],
+        [
+          29,
+          78,
+          78
+        ],
+        [
+          30,
+          67,
+          80
+        ],
+        [
+          30,
+          82,
+          84
+        ],
+        [
+          31,
+          68,
+          90
+        ],
+        [
+          32,
+          68,
+          90
+        ],
+        [
+          33,
+          69,
+          90
+        ],
+        [
+          34,
+          69,
+          90
+        ],
+        [
+          35,
+          70,
+          90
+        ],
+        [
+          36,
+          70,
+          90
+        ],
+        [
+          37,
+          71,
+          88
+        ],
+        [
+          38,
+          71,
+          87
+        ],
+        [
+          39,
+          72,
+          85
+        ],
+        [
+          40,
+          72,
+          83
+        ],
+        [
+          41,
+          73,
+          81
+        ],
+        [
+          42,
+          74,
+          79
+        ],
+        [
+          43,
+          74,
+          77
+        ],
+        [
+          44,
+          75,
+          75
+        ]
+      ]
+    },
+    {
+      "id": "iskara.venn-basin",
+      "name": "Venn Basin",
+      "nation": "Weirlands",
+      "geography": "Venn canals feed grain terraces. Levee roads link mills and grain landings.",
+      "neighbors": [
+        {
+          "name": "Alderbelt",
+          "kind": "land",
+          "note": "Alderbelt (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Ashbarrow Hills",
+          "kind": "land",
+          "note": "Ashbarrow Hills (Old Veyrmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Blackfir Basin",
+          "kind": "land",
+          "note": "Blackfir Basin (Elder Holds)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Crown Basin",
+          "kind": "land",
+          "note": "Crown Basin (Old Veyrmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Eastreach Prairie",
+          "kind": "land",
+          "note": "Eastreach Prairie (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Reedwash",
+          "kind": "land",
+          "note": "Reedwash (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Sallow Moors",
+          "kind": "land",
+          "note": "Sallow Moors (Old Veyrmark)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Venn canals feed grain terraces. Levee roads link mills and grain landings.",
+      "sheetNeighbors": [
+        {
+          "name": "Alderbelt",
+          "note": "Alderbelt (Weirlands)",
+          "kind": "land"
+        },
+        {
+          "name": "Eastreach Prairie",
+          "note": "Eastreach Prairie (Weirlands)",
+          "kind": "land"
+        },
+        {
+          "name": "Reedwash",
+          "note": "Reedwash (Weirlands)",
+          "kind": "land"
+        }
+      ],
+      "color": "#cbdc9f",
+      "cellCount": 356,
+      "labelCell": [
+        65,
+        41
+      ],
+      "componentSizes": [
+        356
+      ],
+      "bounds": {
+        "minX": 51,
+        "maxX": 74,
+        "minY": 29,
+        "maxY": 50
+      },
+      "spans": [
+        [
+          29,
+          61,
+          62
+        ],
+        [
+          30,
+          55,
+          66
+        ],
+        [
+          31,
+          52,
+          67
+        ],
+        [
+          32,
+          51,
+          67
+        ],
+        [
+          33,
+          51,
+          68
+        ],
+        [
+          34,
+          51,
+          68
+        ],
+        [
+          35,
+          53,
+          69
+        ],
+        [
+          36,
+          54,
+          69
+        ],
+        [
+          37,
+          53,
+          70
+        ],
+        [
+          38,
+          54,
+          70
+        ],
+        [
+          39,
+          55,
+          71
+        ],
+        [
+          40,
+          56,
+          71
+        ],
+        [
+          41,
+          55,
+          72
+        ],
+        [
+          42,
+          55,
+          73
+        ],
+        [
+          43,
+          56,
+          73
+        ],
+        [
+          44,
+          57,
+          74
+        ],
+        [
+          45,
+          57,
+          74
+        ],
+        [
+          46,
+          56,
+          74
+        ],
+        [
+          47,
+          56,
+          73
+        ],
+        [
+          48,
+          56,
+          73
+        ],
+        [
+          49,
+          57,
+          73
+        ],
+        [
+          50,
+          64,
+          72
+        ]
+      ]
+    },
+    {
+      "id": "iskara.crownward-march",
+      "name": "Crownward March",
+      "nation": "Iron Dominion",
+      "geography": "Northern foothills narrow into fortified passes. Ravine pack roads link the forts.",
+      "neighbors": [
+        {
+          "name": "Ashbarrow Hills",
+          "kind": "land",
+          "note": "Ashbarrow Hills (Old Veyrmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Cinder Hills",
+          "kind": "land",
+          "note": "Cinder Hills (Iron Dominion)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Redwater Vale",
+          "kind": "land",
+          "note": "Redwater Vale (Iron Dominion)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Reedwash",
+          "kind": "land",
+          "note": "Reedwash (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Serewater Vale",
+          "kind": "land",
+          "note": "Serewater Vale (Swordmark)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Northern foothills narrow into fortified passes. Ravine pack roads link the forts.",
+      "sheetNeighbors": [
+        {
+          "name": "Ashbarrow Hills",
+          "note": "Ashbarrow Hills (Old Veyrmark)",
+          "kind": "land"
+        },
+        {
+          "name": "Cinder Hills",
+          "note": "Cinder Hills (Iron Dominion)",
+          "kind": "land"
+        },
+        {
+          "name": "Redwater Vale",
+          "note": "Redwater Vale (Iron Dominion)",
+          "kind": "land"
+        },
+        {
+          "name": "Reedwash",
+          "note": "Reedwash (Weirlands)",
+          "kind": "land"
+        }
+      ],
+      "color": "#dba132",
+      "cellCount": 208,
+      "labelCell": [
+        47,
+        65
+      ],
+      "componentSizes": [
+        208
+      ],
+      "bounds": {
+        "minX": 38,
+        "maxX": 63,
+        "minY": 58,
+        "maxY": 70
+      },
+      "spans": [
+        [
+          58,
+          53,
+          53
+        ],
+        [
+          59,
+          52,
+          53
+        ],
+        [
+          60,
+          41,
+          42
+        ],
+        [
+          60,
+          45,
+          46
+        ],
+        [
+          60,
+          48,
+          53
+        ],
+        [
+          61,
+          41,
+          55
+        ],
+        [
+          62,
+          39,
+          56
+        ],
+        [
+          63,
+          38,
+          58
+        ],
+        [
+          64,
+          39,
+          59
+        ],
+        [
+          65,
+          39,
+          60
+        ],
+        [
+          66,
+          39,
+          60
+        ],
+        [
+          67,
+          39,
+          62
+        ],
+        [
+          68,
+          39,
+          63
+        ],
+        [
+          69,
+          40,
+          58
+        ],
+        [
+          70,
+          40,
+          47
+        ]
+      ]
+    },
+    {
+      "id": "iskara.redwater-vale",
+      "name": "Redwater Vale",
+      "nation": "Iron Dominion",
+      "geography": "Canals irrigate upper Redwater temple estates. Papermills below Caldris load downriver barges.",
+      "neighbors": [
+        {
+          "name": "Chain of Wells",
+          "kind": "land",
+          "note": "Chain of Wells (Wellmark Compact)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Cinder Hills",
+          "kind": "land",
+          "note": "Cinder Hills (Iron Dominion)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Confluence Reach",
+          "kind": "land",
+          "note": "Confluence Reach (Havenreach)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Crownward March",
+          "kind": "land",
+          "note": "Crownward March (Iron Dominion)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Embergrass",
+          "kind": "land",
+          "note": "Embergrass (Havenreach)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Lower Redwater",
+          "kind": "land",
+          "note": "Lower Redwater (Iron Dominion)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Serewater Vale",
+          "kind": "land",
+          "note": "Serewater Vale (Swordmark)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Canals irrigate upper Redwater temple estates. Papermills below Caldris load downriver barges.",
+      "sheetNeighbors": [
+        {
+          "name": "Chain of Wells",
+          "note": "Chain of Wells (Wellmark Compact)",
+          "kind": "land"
+        },
+        {
+          "name": "Cinder Hills",
+          "note": "Cinder Hills (Iron Dominion)",
+          "kind": "land"
+        },
+        {
+          "name": "Crownward March",
+          "note": "Crownward March (Iron Dominion)",
+          "kind": "land"
+        },
+        {
+          "name": "Lower Redwater",
+          "note": "Lower Redwater (Iron Dominion)",
+          "kind": "land"
+        },
+        {
+          "name": "Reedwash",
+          "note": "Reedwash (Weirlands)",
+          "kind": "land"
+        }
+      ],
+      "color": "#e0ae4f",
+      "cellCount": 267,
+      "labelCell": [
+        48,
+        75
+      ],
+      "componentSizes": [
+        267
+      ],
+      "bounds": {
+        "minX": 40,
+        "maxX": 64,
+        "minY": 69,
+        "maxY": 83
+      },
+      "spans": [
+        [
+          69,
+          59,
+          64
+        ],
+        [
+          70,
+          48,
+          63
+        ],
+        [
+          71,
+          40,
+          63
+        ],
+        [
+          72,
+          41,
+          63
+        ],
+        [
+          73,
+          41,
+          63
+        ],
+        [
+          74,
+          41,
+          63
+        ],
+        [
+          75,
+          42,
+          63
+        ],
+        [
+          76,
+          42,
+          62
+        ],
+        [
+          77,
+          43,
+          62
+        ],
+        [
+          78,
+          43,
+          62
+        ],
+        [
+          79,
+          44,
+          61
+        ],
+        [
+          80,
+          44,
+          60
+        ],
+        [
+          81,
+          44,
+          59
+        ],
+        [
+          82,
+          45,
+          56
+        ],
+        [
+          83,
+          45,
+          50
+        ]
+      ]
+    },
+    {
+      "id": "iskara.lower-redwater",
+      "name": "Lower Redwater",
+      "nation": "Iron Dominion",
+      "geography": "The river branches below Redwater Vale. Vigil Keep overlooks the main Havenreach ferry channel.",
+      "neighbors": [
+        {
+          "name": "Cinder Hills",
+          "kind": "land",
+          "note": "Cinder Hills (Iron Dominion)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Confluence Reach",
+          "kind": "land",
+          "note": "Confluence Reach (Havenreach)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Redwater Vale",
+          "kind": "land",
+          "note": "Redwater Vale (Iron Dominion)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "The river branches below Redwater Vale. Vigil Keep overlooks the main Havenreach ferry channel.",
+      "sheetNeighbors": [
+        {
+          "name": "Cinder Hills",
+          "note": "Cinder Hills (Iron Dominion)",
+          "kind": "land"
+        },
+        {
+          "name": "Confluence Reach",
+          "note": "Confluence Reach (Havenreach)",
+          "kind": "land"
+        },
+        {
+          "name": "Redwater Vale",
+          "note": "Redwater Vale (Iron Dominion)",
+          "kind": "land"
+        }
+      ],
+      "color": "#e5bb6b",
+      "cellCount": 134,
+      "labelCell": [
+        37,
+        78
+      ],
+      "componentSizes": [
+        134
+      ],
+      "bounds": {
+        "minX": 24,
+        "maxX": 44,
+        "minY": 72,
+        "maxY": 83
+      },
+      "spans": [
+        [
+          72,
+          38,
+          40
+        ],
+        [
+          73,
+          36,
+          40
+        ],
+        [
+          74,
+          34,
+          40
+        ],
+        [
+          75,
+          33,
+          41
+        ],
+        [
+          76,
+          31,
+          41
+        ],
+        [
+          77,
+          29,
+          42
+        ],
+        [
+          78,
+          28,
+          42
+        ],
+        [
+          79,
+          26,
+          43
+        ],
+        [
+          80,
+          24,
+          43
+        ],
+        [
+          81,
+          25,
+          25
+        ],
+        [
+          81,
+          29,
+          43
+        ],
+        [
+          82,
+          30,
+          30
+        ],
+        [
+          82,
+          34,
+          44
+        ],
+        [
+          83,
+          39,
+          40
+        ],
+        [
+          83,
+          43,
+          44
+        ]
+      ]
+    },
+    {
+      "id": "iskara.cinder-hills",
+      "name": "Cinder Hills",
+      "nation": "Iron Dominion",
+      "geography": "Wooded ridges flank steep ravines. Mule tracks carry charcoal down to Redwater Vale.",
+      "neighbors": [
+        {
+          "name": "Ashbarrow Hills",
+          "kind": "land",
+          "note": "Ashbarrow Hills (Old Veyrmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Confluence Reach",
+          "kind": "land",
+          "note": "Confluence Reach (Havenreach)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Crownward March",
+          "kind": "land",
+          "note": "Crownward March (Iron Dominion)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Lantern Coast",
+          "kind": "land",
+          "note": "Lantern Coast (Lantern League)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Lower Redwater",
+          "kind": "land",
+          "note": "Lower Redwater (Iron Dominion)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Redwater Vale",
+          "kind": "land",
+          "note": "Redwater Vale (Iron Dominion)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Wooded ridges flank steep ravines. Mule tracks carry charcoal down to Redwater Vale.",
+      "sheetNeighbors": [
+        {
+          "name": "Crownward March",
+          "note": "Crownward March (Iron Dominion)",
+          "kind": "land"
+        },
+        {
+          "name": "Lantern Coast",
+          "note": "Lantern Coast (Lantern League)",
+          "kind": "land"
+        },
+        {
+          "name": "Lower Redwater",
+          "note": "Lower Redwater (Iron Dominion)",
+          "kind": "land"
+        },
+        {
+          "name": "Redwater Vale",
+          "note": "Redwater Vale (Iron Dominion)",
+          "kind": "land"
+        }
+      ],
+      "color": "#eac887",
+      "cellCount": 178,
+      "labelCell": [
+        31,
+        69
+      ],
+      "componentSizes": [
+        178
+      ],
+      "bounds": {
+        "minX": 21,
+        "maxX": 39,
+        "minY": 63,
+        "maxY": 79
+      },
+      "spans": [
+        [
+          63,
+          29,
+          30
+        ],
+        [
+          63,
+          37,
+          37
+        ],
+        [
+          64,
+          26,
+          31
+        ],
+        [
+          64,
+          33,
+          35
+        ],
+        [
+          64,
+          37,
+          38
+        ],
+        [
+          65,
+          26,
+          38
+        ],
+        [
+          66,
+          25,
+          38
+        ],
+        [
+          67,
+          26,
+          38
+        ],
+        [
+          68,
+          26,
+          38
+        ],
+        [
+          69,
+          27,
+          39
+        ],
+        [
+          70,
+          26,
+          39
+        ],
+        [
+          71,
+          26,
+          39
+        ],
+        [
+          72,
+          25,
+          37
+        ],
+        [
+          73,
+          26,
+          35
+        ],
+        [
+          74,
+          26,
+          33
+        ],
+        [
+          75,
+          24,
+          32
+        ],
+        [
+          76,
+          21,
+          30
+        ],
+        [
+          77,
+          21,
+          28
+        ],
+        [
+          78,
+          21,
+          27
+        ],
+        [
+          79,
+          21,
+          25
+        ]
+      ]
+    },
+    {
+      "id": "iskara.confluence-reach",
+      "name": "Confluence Reach",
+      "nation": "Havenreach",
+      "geography": "The Redwater joins the main river below Farbank. Levees shelter its docks. Seasonal forest covers higher banks.",
+      "neighbors": [
+        {
+          "name": "Breakwater Isles",
+          "kind": "strait",
+          "note": "Breakwater Isles (Lantern League)",
+          "source": "sheet-defined strait"
+        },
+        {
+          "name": "Cinder Hills",
+          "kind": "land",
+          "note": "Cinder Hills (Iron Dominion)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Drowned Verge",
+          "kind": "land",
+          "note": "Drowned Verge (Havenreach)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Embergrass",
+          "kind": "land",
+          "note": "Embergrass (Havenreach)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Lantern Coast",
+          "kind": "land",
+          "note": "Lantern Coast (Lantern League)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Lower Redwater",
+          "kind": "land",
+          "note": "Lower Redwater (Iron Dominion)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Redwater Vale",
+          "kind": "land",
+          "note": "Redwater Vale (Iron Dominion)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "The Redwater joins the main river below Farbank. Levees shelter its docks. Seasonal forest covers higher banks.",
+      "sheetNeighbors": [
+        {
+          "name": "Drowned Verge",
+          "note": "Drowned Verge (Havenreach)",
+          "kind": "land"
+        },
+        {
+          "name": "Embergrass",
+          "note": "Embergrass (Havenreach)",
+          "kind": "land"
+        },
+        {
+          "name": "Lantern Coast",
+          "note": "Lantern Coast (Lantern League)",
+          "kind": "land"
+        },
+        {
+          "name": "Lower Redwater",
+          "note": "Lower Redwater (Iron Dominion)",
+          "kind": "land"
+        }
+      ],
+      "color": "#8fb04d",
+      "cellCount": 281,
+      "labelCell": [
+        37,
+        87
+      ],
+      "componentSizes": [
+        281
+      ],
+      "bounds": {
+        "minX": 19,
+        "maxX": 49,
+        "minY": 80,
+        "maxY": 93
+      },
+      "spans": [
+        [
+          80,
+          21,
+          23
+        ],
+        [
+          81,
+          20,
+          24
+        ],
+        [
+          81,
+          26,
+          28
+        ],
+        [
+          82,
+          22,
+          29
+        ],
+        [
+          82,
+          31,
+          33
+        ],
+        [
+          83,
+          23,
+          38
+        ],
+        [
+          83,
+          41,
+          42
+        ],
+        [
+          84,
+          19,
+          20
+        ],
+        [
+          84,
+          23,
+          49
+        ],
+        [
+          85,
+          20,
+          49
+        ],
+        [
+          86,
+          19,
+          48
+        ],
+        [
+          87,
+          19,
+          48
+        ],
+        [
+          88,
+          19,
+          48
+        ],
+        [
+          89,
+          20,
+          47
+        ],
+        [
+          90,
+          21,
+          47
+        ],
+        [
+          91,
+          28,
+          46
+        ],
+        [
+          92,
+          34,
+          46
+        ],
+        [
+          93,
+          41,
+          43
+        ],
+        [
+          93,
+          45,
+          46
+        ]
+      ]
+    },
+    {
+      "id": "iskara.drowned-verge",
+      "name": "Drowned Verge",
+      "nation": "Havenreach",
+      "geography": "The western floodplain and delta peninsula beside the Haven inlet.",
+      "neighbors": [
+        {
+          "name": "Breakwater Isles",
+          "kind": "strait",
+          "note": "Breakwater Isles (Lantern League)",
+          "source": "sheet-defined strait"
+        },
+        {
+          "name": "Confluence Reach",
+          "kind": "land",
+          "note": "Confluence Reach (Havenreach)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Flood channels wind between raised settlements south of Farbank. Timber walks link nearby mounds in dry months.",
+      "sheetNeighbors": [
+        {
+          "name": "Confluence Reach",
+          "note": "Confluence Reach (Havenreach)",
+          "kind": "land"
+        },
+        {
+          "name": "Embergrass",
+          "note": "Embergrass (Havenreach)",
+          "kind": "land"
+        }
+      ],
+      "color": "#9ebb63",
+      "cellCount": 191,
+      "labelCell": [
+        34,
+        97
+      ],
+      "componentSizes": [
+        191
+      ],
+      "bounds": {
+        "minX": 20,
+        "maxX": 42,
+        "minY": 90,
+        "maxY": 112
+      },
+      "spans": [
+        [
+          90,
+          20,
+          20
+        ],
+        [
+          91,
+          20,
+          27
+        ],
+        [
+          92,
+          21,
+          33
+        ],
+        [
+          93,
+          22,
+          40
+        ],
+        [
+          94,
+          22,
+          42
+        ],
+        [
+          95,
+          24,
+          40
+        ],
+        [
+          96,
+          25,
+          28
+        ],
+        [
+          96,
+          30,
+          40
+        ],
+        [
+          97,
+          25,
+          26
+        ],
+        [
+          97,
+          30,
+          39
+        ],
+        [
+          98,
+          30,
+          38
+        ],
+        [
+          99,
+          29,
+          38
+        ],
+        [
+          100,
+          32,
+          38
+        ],
+        [
+          101,
+          30,
+          34
+        ],
+        [
+          101,
+          37,
+          39
+        ],
+        [
+          102,
+          30,
+          34
+        ],
+        [
+          102,
+          38,
+          39
+        ],
+        [
+          103,
+          31,
+          35
+        ],
+        [
+          104,
+          31,
+          36
+        ],
+        [
+          105,
+          32,
+          36
+        ],
+        [
+          106,
+          32,
+          36
+        ],
+        [
+          107,
+          33,
+          36
+        ],
+        [
+          108,
+          33,
+          37
+        ],
+        [
+          109,
+          34,
+          38
+        ],
+        [
+          110,
+          35,
+          38
+        ],
+        [
+          111,
+          36,
+          39
+        ],
+        [
+          112,
+          37,
+          37
+        ]
+      ]
+    },
+    {
+      "id": "iskara.embergrass",
+      "name": "Embergrass",
+      "nation": "Havenreach",
+      "geography": "Eastern grassland and forest-edge country, including the land east of the Haven inlet.",
+      "neighbors": [
+        {
+          "name": "Blackwater Basin",
+          "kind": "land",
+          "note": "Blackwater Basin (Court of the Unburied)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Chain of Wells",
+          "kind": "land",
+          "note": "Chain of Wells (Wellmark Compact)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Confluence Reach",
+          "kind": "land",
+          "note": "Confluence Reach (Havenreach)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Redwater Vale",
+          "kind": "land",
+          "note": "Redwater Vale (Iron Dominion)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Seasonal forest gives way to grassland. Shallow forest-edge fords lead into the Court of the Unburied.",
+      "sheetNeighbors": [
+        {
+          "name": "Blackwater Basin",
+          "note": "Blackwater Basin (Court of the Unburied)",
+          "kind": "land"
+        },
+        {
+          "name": "Confluence Reach",
+          "note": "Confluence Reach (Havenreach)",
+          "kind": "land"
+        },
+        {
+          "name": "Drowned Verge",
+          "note": "Drowned Verge (Havenreach)",
+          "kind": "land"
+        }
+      ],
+      "color": "#acc57a",
+      "cellCount": 483,
+      "labelCell": [
+        57,
+        95
+      ],
+      "componentSizes": [
+        483
+      ],
+      "bounds": {
+        "minX": 43,
+        "maxX": 69,
+        "minY": 82,
+        "maxY": 104
+      },
+      "spans": [
+        [
+          82,
+          57,
+          60
+        ],
+        [
+          82,
+          62,
+          64
+        ],
+        [
+          83,
+          51,
+          69
+        ],
+        [
+          84,
+          50,
+          69
+        ],
+        [
+          85,
+          50,
+          69
+        ],
+        [
+          86,
+          49,
+          68
+        ],
+        [
+          87,
+          49,
+          69
+        ],
+        [
+          88,
+          49,
+          69
+        ],
+        [
+          89,
+          48,
+          68
+        ],
+        [
+          90,
+          48,
+          67
+        ],
+        [
+          91,
+          47,
+          68
+        ],
+        [
+          92,
+          47,
+          69
+        ],
+        [
+          93,
+          47,
+          68
+        ],
+        [
+          94,
+          45,
+          67
+        ],
+        [
+          95,
+          45,
+          67
+        ],
+        [
+          96,
+          44,
+          68
+        ],
+        [
+          97,
+          43,
+          67
+        ],
+        [
+          98,
+          43,
+          67
+        ],
+        [
+          99,
+          43,
+          67
+        ],
+        [
+          100,
+          44,
+          68
+        ],
+        [
+          101,
+          45,
+          68
+        ],
+        [
+          102,
+          46,
+          67
+        ],
+        [
+          103,
+          48,
+          67
+        ],
+        [
+          104,
+          53,
+          53
+        ],
+        [
+          104,
+          56,
+          58
+        ],
+        [
+          104,
+          61,
+          63
+        ],
+        [
+          104,
+          66,
+          68
+        ]
+      ]
+    },
+    {
+      "id": "iskara.blackwater-basin",
+      "name": "Blackwater Basin",
+      "nation": "Court of the Unburied",
+      "geography": "The connected western forest and floodplain. Detached estuary-bank parcels belong to Siltmouth or Mossvault.",
+      "neighbors": [
+        {
+          "name": "Chain of Wells",
+          "kind": "land",
+          "note": "Chain of Wells (Wellmark Compact)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Embergrass",
+          "kind": "land",
+          "note": "Embergrass (Havenreach)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Scar Rim",
+          "kind": "land",
+          "note": "Scar Rim (Wellmark Compact)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Siltmouth",
+          "kind": "land",
+          "note": "Siltmouth (Court of the Unburied)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Blackwater channels braid through flooded forest. Raised roads link towns. Shallow western fords lead toward Embergrass.",
+      "sheetNeighbors": [
+        {
+          "name": "Embergrass",
+          "note": "Embergrass (Havenreach)",
+          "kind": "land"
+        },
+        {
+          "name": "Mossvault",
+          "note": "Mossvault (Court of the Unburied)",
+          "kind": "land"
+        },
+        {
+          "name": "Siltmouth",
+          "note": "Siltmouth (Court of the Unburied)",
+          "kind": "land"
+        },
+        {
+          "name": "Scar Rim",
+          "note": "Scar Rim (Wellmark Compact)",
+          "kind": "land"
+        }
+      ],
+      "color": "#668f50",
+      "cellCount": 335,
+      "labelCell": [
+        78,
+        88
+      ],
+      "componentSizes": [
+        335
+      ],
+      "bounds": {
+        "minX": 68,
+        "maxX": 86,
+        "minY": 81,
+        "maxY": 105
+      },
+      "spans": [
+        [
+          81,
+          81,
+          83
+        ],
+        [
+          82,
+          78,
+          78
+        ],
+        [
+          82,
+          81,
+          83
+        ],
+        [
+          83,
+          72,
+          73
+        ],
+        [
+          83,
+          76,
+          83
+        ],
+        [
+          84,
+          70,
+          83
+        ],
+        [
+          85,
+          70,
+          83
+        ],
+        [
+          86,
+          69,
+          83
+        ],
+        [
+          87,
+          70,
+          82
+        ],
+        [
+          88,
+          70,
+          82
+        ],
+        [
+          89,
+          69,
+          82
+        ],
+        [
+          90,
+          68,
+          81
+        ],
+        [
+          91,
+          69,
+          81
+        ],
+        [
+          92,
+          70,
+          81
+        ],
+        [
+          93,
+          69,
+          81
+        ],
+        [
+          94,
+          68,
+          81
+        ],
+        [
+          95,
+          68,
+          82
+        ],
+        [
+          96,
+          69,
+          82
+        ],
+        [
+          97,
+          68,
+          83
+        ],
+        [
+          98,
+          68,
+          84
+        ],
+        [
+          99,
+          68,
+          84
+        ],
+        [
+          100,
+          69,
+          84
+        ],
+        [
+          101,
+          69,
+          85
+        ],
+        [
+          102,
+          68,
+          85
+        ],
+        [
+          103,
+          68,
+          86
+        ],
+        [
+          104,
+          69,
+          69
+        ],
+        [
+          104,
+          72,
+          86
+        ],
+        [
+          105,
+          78,
+          79
+        ],
+        [
+          105,
+          85,
+          86
+        ]
+      ]
+    },
+    {
+      "id": "iskara.siltmouth",
+      "name": "Siltmouth",
+      "nation": "Court of the Unburied",
+      "geography": "Northern estuary country below Scar Rim, including the smaller formerly detached Blackwater parcel by the left inlet.",
+      "neighbors": [
+        {
+          "name": "Blackwater Basin",
+          "kind": "land",
+          "note": "Blackwater Basin (Court of the Unburied)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Mossvault",
+          "kind": "land",
+          "note": "Mossvault (Court of the Unburied)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Scar Rim",
+          "kind": "land",
+          "note": "Scar Rim (Wellmark Compact)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "The Blackwater branches through tidal mangroves and mudflats. Ferries link raised landings along the southern coast.",
+      "sheetNeighbors": [
+        {
+          "name": "Blackwater Basin",
+          "note": "Blackwater Basin (Court of the Unburied)",
+          "kind": "land"
+        },
+        {
+          "name": "Mossvault",
+          "note": "Mossvault (Court of the Unburied)",
+          "kind": "land"
+        }
+      ],
+      "color": "#75a45c",
+      "cellCount": 177,
+      "labelCell": [
+        90,
+        86
+      ],
+      "componentSizes": [
+        177
+      ],
+      "bounds": {
+        "minX": 82,
+        "maxX": 99,
+        "minY": 81,
+        "maxY": 95
+      },
+      "spans": [
+        [
+          81,
+          87,
+          88
+        ],
+        [
+          82,
+          84,
+          93
+        ],
+        [
+          83,
+          84,
+          97
+        ],
+        [
+          84,
+          84,
+          99
+        ],
+        [
+          85,
+          84,
+          99
+        ],
+        [
+          86,
+          84,
+          99
+        ],
+        [
+          87,
+          83,
+          99
+        ],
+        [
+          88,
+          83,
+          86
+        ],
+        [
+          88,
+          88,
+          98
+        ],
+        [
+          89,
+          83,
+          86
+        ],
+        [
+          89,
+          89,
+          98
+        ],
+        [
+          90,
+          82,
+          87
+        ],
+        [
+          90,
+          90,
+          98
+        ],
+        [
+          91,
+          83,
+          87
+        ],
+        [
+          91,
+          90,
+          98
+        ],
+        [
+          92,
+          83,
+          87
+        ],
+        [
+          92,
+          91,
+          97
+        ],
+        [
+          93,
+          83,
+          87
+        ],
+        [
+          93,
+          91,
+          95
+        ],
+        [
+          94,
+          84,
+          87
+        ],
+        [
+          95,
+          85,
+          86
+        ]
+      ]
+    },
+    {
+      "id": "iskara.mossvault",
+      "name": "Mossvault",
+      "nation": "Court of the Unburied",
+      "geography": "Eastern rainforest and stepped ruins, including the southern triangle east of the Blackwater inlet.",
+      "neighbors": [
+        {
+          "name": "Rainward March",
+          "kind": "land",
+          "note": "Rainward March (Serathine Empire)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Scar Rim",
+          "kind": "land",
+          "note": "Scar Rim (Wellmark Compact)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Siltmouth",
+          "kind": "land",
+          "note": "Siltmouth (Court of the Unburied)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Thorn Barrens",
+          "kind": "land",
+          "note": "Thorn Barrens (Wellmark Compact)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Rainforest covers stepped ruins east of the Blackwater. Raised stone paths link ridge settlements above flooded courts.",
+      "sheetNeighbors": [
+        {
+          "name": "Blackwater Basin",
+          "note": "Blackwater Basin (Court of the Unburied)",
+          "kind": "land"
+        },
+        {
+          "name": "Rainward March",
+          "note": "Rainward March (Serathine Empire)",
+          "kind": "land"
+        },
+        {
+          "name": "Siltmouth",
+          "note": "Siltmouth (Court of the Unburied)",
+          "kind": "land"
+        },
+        {
+          "name": "Thorn Barrens",
+          "note": "Thorn Barrens (Wellmark Compact)",
+          "kind": "land"
+        }
+      ],
+      "color": "#87b071",
+      "cellCount": 355,
+      "labelCell": [
+        107,
+        89
+      ],
+      "componentSizes": [
+        355
+      ],
+      "bounds": {
+        "minX": 90,
+        "maxX": 116,
+        "minY": 84,
+        "maxY": 105
+      },
+      "spans": [
+        [
+          84,
+          100,
+          103
+        ],
+        [
+          85,
+          100,
+          108
+        ],
+        [
+          86,
+          100,
+          109
+        ],
+        [
+          86,
+          115,
+          116
+        ],
+        [
+          87,
+          100,
+          116
+        ],
+        [
+          88,
+          99,
+          116
+        ],
+        [
+          89,
+          99,
+          116
+        ],
+        [
+          90,
+          99,
+          115
+        ],
+        [
+          91,
+          99,
+          116
+        ],
+        [
+          92,
+          98,
+          116
+        ],
+        [
+          93,
+          96,
+          115
+        ],
+        [
+          94,
+          91,
+          115
+        ],
+        [
+          95,
+          91,
+          115
+        ],
+        [
+          96,
+          90,
+          115
+        ],
+        [
+          97,
+          90,
+          114
+        ],
+        [
+          98,
+          90,
+          112
+        ],
+        [
+          99,
+          92,
+          93
+        ],
+        [
+          99,
+          95,
+          112
+        ],
+        [
+          100,
+          93,
+          93
+        ],
+        [
+          100,
+          97,
+          112
+        ],
+        [
+          101,
+          98,
+          110
+        ],
+        [
+          102,
+          99,
+          109
+        ],
+        [
+          103,
+          100,
+          108
+        ],
+        [
+          104,
+          100,
+          105
+        ],
+        [
+          105,
+          100,
+          102
+        ]
+      ]
+    },
+    {
+      "id": "iskara.thorn-barrens",
+      "name": "Thorn Barrens",
+      "nation": "Wellmark Compact",
+      "geography": "Rocky ridges and thorn scrub flank dry riverbeds. Caravan tracks link northern forts to eastern rainforest crossings.",
+      "neighbors": [
+        {
+          "name": "Dryward",
+          "kind": "land",
+          "note": "Dryward (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Mossvault",
+          "kind": "land",
+          "note": "Mossvault (Court of the Unburied)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Pearl Delta",
+          "kind": "land",
+          "note": "Pearl Delta (Serathine Empire)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Rainward March",
+          "kind": "land",
+          "note": "Rainward March (Serathine Empire)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Scar Rim",
+          "kind": "land",
+          "note": "Scar Rim (Wellmark Compact)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Serewater Vale",
+          "kind": "land",
+          "note": "Serewater Vale (Swordmark)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Rocky ridges and thorn scrub flank dry riverbeds. Caravan tracks link northern forts to eastern rainforest crossings.",
+      "sheetNeighbors": [
+        {
+          "name": "Dryward",
+          "note": "Dryward (Swordmark)",
+          "kind": "land"
+        },
+        {
+          "name": "Mossvault",
+          "note": "Mossvault (Court of the Unburied)",
+          "kind": "land"
+        },
+        {
+          "name": "Rainward March",
+          "note": "Rainward March (Serathine Empire)",
+          "kind": "land"
+        },
+        {
+          "name": "Scar Rim",
+          "note": "Scar Rim (Wellmark Compact)",
+          "kind": "land"
+        }
+      ],
+      "color": "#e4c264",
+      "cellCount": 375,
+      "labelCell": [
+        110,
+        78
+      ],
+      "componentSizes": [
+        375
+      ],
+      "bounds": {
+        "minX": 101,
+        "maxX": 124,
+        "minY": 66,
+        "maxY": 86
+      },
+      "spans": [
+        [
+          66,
+          105,
+          106
+        ],
+        [
+          67,
+          102,
+          108
+        ],
+        [
+          68,
+          102,
+          113
+        ],
+        [
+          69,
+          102,
+          118
+        ],
+        [
+          70,
+          102,
+          119
+        ],
+        [
+          71,
+          101,
+          123
+        ],
+        [
+          72,
+          101,
+          123
+        ],
+        [
+          73,
+          101,
+          123
+        ],
+        [
+          74,
+          101,
+          122
+        ],
+        [
+          75,
+          101,
+          123
+        ],
+        [
+          76,
+          101,
+          124
+        ],
+        [
+          77,
+          101,
+          123
+        ],
+        [
+          78,
+          101,
+          122
+        ],
+        [
+          79,
+          101,
+          122
+        ],
+        [
+          80,
+          101,
+          123
+        ],
+        [
+          81,
+          101,
+          122
+        ],
+        [
+          82,
+          101,
+          120
+        ],
+        [
+          83,
+          101,
+          120
+        ],
+        [
+          84,
+          104,
+          119
+        ],
+        [
+          85,
+          109,
+          116
+        ],
+        [
+          86,
+          110,
+          114
+        ]
+      ]
+    },
+    {
+      "id": "iskara.scar-rim",
+      "name": "Scar Rim",
+      "nation": "Wellmark Compact",
+      "geography": "Broken ancient streets ring the Scar. Caravan tracks skirt unstable terraces and cross dry gullies.",
+      "neighbors": [
+        {
+          "name": "Blackwater Basin",
+          "kind": "land",
+          "note": "Blackwater Basin (Court of the Unburied)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Chain of Wells",
+          "kind": "land",
+          "note": "Chain of Wells (Wellmark Compact)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Mossvault",
+          "kind": "land",
+          "note": "Mossvault (Court of the Unburied)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Serewater Vale",
+          "kind": "land",
+          "note": "Serewater Vale (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Siltmouth",
+          "kind": "land",
+          "note": "Siltmouth (Court of the Unburied)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Thorn Barrens",
+          "kind": "land",
+          "note": "Thorn Barrens (Wellmark Compact)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Broken ancient streets ring the Scar. Caravan tracks skirt unstable terraces and cross dry gullies.",
+      "sheetNeighbors": [
+        {
+          "name": "Blackwater Basin",
+          "note": "Blackwater Basin (Court of the Unburied)",
+          "kind": "land"
+        },
+        {
+          "name": "Chain of Wells",
+          "note": "Chain of Wells (Wellmark Compact)",
+          "kind": "land"
+        },
+        {
+          "name": "Thorn Barrens",
+          "note": "Thorn Barrens (Wellmark Compact)",
+          "kind": "land"
+        }
+      ],
+      "color": "#e9cd80",
+      "cellCount": 312,
+      "labelCell": [
+        90,
+        77
+      ],
+      "componentSizes": [
+        312
+      ],
+      "bounds": {
+        "minX": 82,
+        "maxX": 101,
+        "minY": 65,
+        "maxY": 83
+      },
+      "spans": [
+        [
+          65,
+          94,
+          94
+        ],
+        [
+          66,
+          83,
+          84
+        ],
+        [
+          66,
+          87,
+          96
+        ],
+        [
+          66,
+          98,
+          101
+        ],
+        [
+          67,
+          82,
+          101
+        ],
+        [
+          68,
+          82,
+          101
+        ],
+        [
+          69,
+          82,
+          101
+        ],
+        [
+          70,
+          82,
+          101
+        ],
+        [
+          71,
+          82,
+          100
+        ],
+        [
+          72,
+          82,
+          100
+        ],
+        [
+          73,
+          82,
+          100
+        ],
+        [
+          74,
+          82,
+          100
+        ],
+        [
+          75,
+          82,
+          100
+        ],
+        [
+          76,
+          82,
+          100
+        ],
+        [
+          77,
+          82,
+          100
+        ],
+        [
+          78,
+          82,
+          100
+        ],
+        [
+          79,
+          82,
+          100
+        ],
+        [
+          80,
+          82,
+          100
+        ],
+        [
+          81,
+          84,
+          86
+        ],
+        [
+          81,
+          89,
+          100
+        ],
+        [
+          82,
+          94,
+          100
+        ],
+        [
+          83,
+          98,
+          100
+        ]
+      ]
+    },
+    {
+      "id": "iskara.chain-of-wells",
+      "name": "Chain of Wells",
+      "nation": "Wellmark Compact",
+      "geography": "Underground channels feed walled oases from foothills. Caravanserais line the road between date groves and grain plots.",
+      "neighbors": [
+        {
+          "name": "Blackwater Basin",
+          "kind": "land",
+          "note": "Blackwater Basin (Court of the Unburied)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Embergrass",
+          "kind": "land",
+          "note": "Embergrass (Havenreach)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Redwater Vale",
+          "kind": "land",
+          "note": "Redwater Vale (Iron Dominion)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Scar Rim",
+          "kind": "land",
+          "note": "Scar Rim (Wellmark Compact)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Serewater Vale",
+          "kind": "land",
+          "note": "Serewater Vale (Swordmark)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Underground channels feed walled oases from foothills. Caravanserais line the road between date groves and grain plots.",
+      "sheetNeighbors": [
+        {
+          "name": "Redwater Vale",
+          "note": "Redwater Vale (Iron Dominion)",
+          "kind": "land"
+        },
+        {
+          "name": "Scar Rim",
+          "note": "Scar Rim (Wellmark Compact)",
+          "kind": "land"
+        }
+      ],
+      "color": "#eed89d",
+      "cellCount": 271,
+      "labelCell": [
+        72,
+        76
+      ],
+      "componentSizes": [
+        271
+      ],
+      "bounds": {
+        "minX": 60,
+        "maxX": 81,
+        "minY": 67,
+        "maxY": 83
+      },
+      "spans": [
+        [
+          67,
+          78,
+          81
+        ],
+        [
+          68,
+          77,
+          81
+        ],
+        [
+          69,
+          65,
+          69
+        ],
+        [
+          69,
+          72,
+          81
+        ],
+        [
+          70,
+          64,
+          81
+        ],
+        [
+          71,
+          64,
+          81
+        ],
+        [
+          72,
+          64,
+          81
+        ],
+        [
+          73,
+          64,
+          81
+        ],
+        [
+          74,
+          64,
+          81
+        ],
+        [
+          75,
+          64,
+          81
+        ],
+        [
+          76,
+          63,
+          81
+        ],
+        [
+          77,
+          63,
+          81
+        ],
+        [
+          78,
+          63,
+          81
+        ],
+        [
+          79,
+          62,
+          81
+        ],
+        [
+          80,
+          61,
+          81
+        ],
+        [
+          81,
+          60,
+          80
+        ],
+        [
+          82,
+          61,
+          61
+        ],
+        [
+          82,
+          65,
+          77
+        ],
+        [
+          82,
+          79,
+          80
+        ],
+        [
+          83,
+          70,
+          71
+        ],
+        [
+          83,
+          74,
+          75
+        ]
+      ]
+    },
+    {
+      "id": "iskara.redstone-pass",
+      "name": "Redstone Pass",
+      "nation": "Swordmark",
+      "geography": "Red sandstone ridges funnel the north road to Reedbank crossing. A sheltered spur brings grain carts up from Serewater Vale.",
+      "neighbors": [
+        {
+          "name": "Dryward",
+          "kind": "land",
+          "note": "Dryward (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Eastreach Prairie",
+          "kind": "land",
+          "note": "Eastreach Prairie (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Flint Heights",
+          "kind": "land",
+          "note": "Flint Heights (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Reedbank Reach",
+          "kind": "land",
+          "note": "Reedbank Reach (Longroad Confederacy)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Reedwash",
+          "kind": "land",
+          "note": "Reedwash (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Serewater Vale",
+          "kind": "land",
+          "note": "Serewater Vale (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Westgrass",
+          "kind": "land",
+          "note": "Westgrass (Longroad Confederacy)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Red sandstone ridges funnel the north road to Reedbank crossing. A sheltered spur brings grain carts up from Serewater Vale.",
+      "sheetNeighbors": [
+        {
+          "name": "Flint Heights",
+          "note": "Flint Heights (Swordmark)",
+          "kind": "land"
+        },
+        {
+          "name": "Reedbank Reach",
+          "note": "Reedbank Reach (Longroad Confederacy)",
+          "kind": "land"
+        },
+        {
+          "name": "Serewater Vale",
+          "note": "Serewater Vale (Swordmark)",
+          "kind": "land"
+        }
+      ],
+      "color": "#ad8e66",
+      "cellCount": 334,
+      "labelCell": [
+        100,
+        54
+      ],
+      "componentSizes": [
+        334
+      ],
+      "bounds": {
+        "minX": 76,
+        "maxX": 112,
+        "minY": 50,
+        "maxY": 63
+      },
+      "spans": [
+        [
+          50,
+          93,
+          95
+        ],
+        [
+          50,
+          97,
+          100
+        ],
+        [
+          50,
+          103,
+          105
+        ],
+        [
+          50,
+          110,
+          110
+        ],
+        [
+          51,
+          91,
+          110
+        ],
+        [
+          52,
+          89,
+          109
+        ],
+        [
+          53,
+          85,
+          109
+        ],
+        [
+          54,
+          84,
+          109
+        ],
+        [
+          55,
+          83,
+          110
+        ],
+        [
+          56,
+          81,
+          111
+        ],
+        [
+          57,
+          80,
+          112
+        ],
+        [
+          58,
+          79,
+          112
+        ],
+        [
+          59,
+          77,
+          111
+        ],
+        [
+          60,
+          76,
+          109
+        ],
+        [
+          61,
+          76,
+          80
+        ],
+        [
+          61,
+          83,
+          95
+        ],
+        [
+          61,
+          101,
+          107
+        ],
+        [
+          62,
+          86,
+          93
+        ],
+        [
+          63,
+          89,
+          91
+        ]
+      ]
+    },
+    {
+      "id": "iskara.serewater-vale",
+      "name": "Serewater Vale",
+      "nation": "Swordmark",
+      "geography": "The Serewater feeds grain terraces below rocky spurs. A raised cart road climbs to the northern forts.",
+      "neighbors": [
+        {
+          "name": "Chain of Wells",
+          "kind": "land",
+          "note": "Chain of Wells (Wellmark Compact)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Crownward March",
+          "kind": "land",
+          "note": "Crownward March (Iron Dominion)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Dryward",
+          "kind": "land",
+          "note": "Dryward (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Redstone Pass",
+          "kind": "land",
+          "note": "Redstone Pass (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Redwater Vale",
+          "kind": "land",
+          "note": "Redwater Vale (Iron Dominion)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Reedwash",
+          "kind": "land",
+          "note": "Reedwash (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Scar Rim",
+          "kind": "land",
+          "note": "Scar Rim (Wellmark Compact)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Thorn Barrens",
+          "kind": "land",
+          "note": "Thorn Barrens (Wellmark Compact)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "The Serewater feeds grain terraces below rocky spurs. A raised cart road climbs to the northern forts.",
+      "sheetNeighbors": [
+        {
+          "name": "Dryward",
+          "note": "Dryward (Swordmark)",
+          "kind": "land"
+        },
+        {
+          "name": "Redstone Pass",
+          "note": "Redstone Pass (Swordmark)",
+          "kind": "land"
+        }
+      ],
+      "color": "#b99e7c",
+      "cellCount": 198,
+      "labelCell": [
+        76,
+        65
+      ],
+      "componentSizes": [
+        198
+      ],
+      "bounds": {
+        "minX": 64,
+        "maxX": 110,
+        "minY": 61,
+        "maxY": 69
+      },
+      "spans": [
+        [
+          61,
+          81,
+          82
+        ],
+        [
+          61,
+          96,
+          100
+        ],
+        [
+          61,
+          108,
+          108
+        ],
+        [
+          62,
+          75,
+          85
+        ],
+        [
+          62,
+          94,
+          109
+        ],
+        [
+          63,
+          73,
+          88
+        ],
+        [
+          63,
+          92,
+          110
+        ],
+        [
+          64,
+          72,
+          110
+        ],
+        [
+          65,
+          70,
+          93
+        ],
+        [
+          65,
+          95,
+          108
+        ],
+        [
+          66,
+          65,
+          65
+        ],
+        [
+          66,
+          69,
+          82
+        ],
+        [
+          66,
+          85,
+          86
+        ],
+        [
+          66,
+          97,
+          97
+        ],
+        [
+          66,
+          102,
+          104
+        ],
+        [
+          66,
+          107,
+          107
+        ],
+        [
+          67,
+          64,
+          77
+        ],
+        [
+          68,
+          64,
+          76
+        ],
+        [
+          69,
+          70,
+          71
+        ]
+      ]
+    },
+    {
+      "id": "iskara.dryward",
+      "name": "Dryward",
+      "nation": "Swordmark",
+      "geography": "Forts ring wells at the southern upland edge. Caravan tracks descend through thorn scrub into Wellmark.",
+      "neighbors": [
+        {
+          "name": "Flint Heights",
+          "kind": "land",
+          "note": "Flint Heights (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Pearl Delta",
+          "kind": "land",
+          "note": "Pearl Delta (Serathine Empire)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Redstone Pass",
+          "kind": "land",
+          "note": "Redstone Pass (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Reed Coast",
+          "kind": "land",
+          "note": "Reed Coast (Serathine Empire)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Serewater Vale",
+          "kind": "land",
+          "note": "Serewater Vale (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Thorn Barrens",
+          "kind": "land",
+          "note": "Thorn Barrens (Wellmark Compact)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Forts ring wells at the southern upland edge. Caravan tracks descend through thorn scrub into Wellmark.",
+      "sheetNeighbors": [
+        {
+          "name": "Serewater Vale",
+          "note": "Serewater Vale (Swordmark)",
+          "kind": "land"
+        },
+        {
+          "name": "Flint Heights",
+          "note": "Flint Heights (Swordmark)",
+          "kind": "land"
+        },
+        {
+          "name": "Thorn Barrens",
+          "note": "Thorn Barrens (Wellmark Compact)",
+          "kind": "land"
+        }
+      ],
+      "color": "#c4ae91",
+      "cellCount": 185,
+      "labelCell": [
+        115,
+        63
+      ],
+      "componentSizes": [
+        185
+      ],
+      "bounds": {
+        "minX": 108,
+        "maxX": 130,
+        "minY": 59,
+        "maxY": 70
+      },
+      "spans": [
+        [
+          59,
+          112,
+          115
+        ],
+        [
+          59,
+          129,
+          130
+        ],
+        [
+          60,
+          110,
+          119
+        ],
+        [
+          60,
+          126,
+          130
+        ],
+        [
+          61,
+          109,
+          130
+        ],
+        [
+          62,
+          110,
+          129
+        ],
+        [
+          63,
+          111,
+          129
+        ],
+        [
+          64,
+          111,
+          129
+        ],
+        [
+          65,
+          109,
+          128
+        ],
+        [
+          66,
+          108,
+          127
+        ],
+        [
+          67,
+          109,
+          127
+        ],
+        [
+          68,
+          114,
+          126
+        ],
+        [
+          69,
+          119,
+          125
+        ],
+        [
+          70,
+          120,
+          124
+        ]
+      ]
+    },
+    {
+      "id": "iskara.flint-heights",
+      "name": "Flint Heights",
+      "nation": "Swordmark",
+      "geography": "Rocky ridges rise above the desert rim. Scree tracks link upland quarries to lower forts.",
+      "neighbors": [
+        {
+          "name": "Dryward",
+          "kind": "land",
+          "note": "Dryward (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Redstone Pass",
+          "kind": "land",
+          "note": "Redstone Pass (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Reed Coast",
+          "kind": "land",
+          "note": "Reed Coast (Serathine Empire)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Reedbank Reach",
+          "kind": "land",
+          "note": "Reedbank Reach (Longroad Confederacy)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Rocky ridges rise above the desert rim. Scree tracks link upland quarries to lower forts.",
+      "sheetNeighbors": [
+        {
+          "name": "Dryward",
+          "note": "Dryward (Swordmark)",
+          "kind": "land"
+        },
+        {
+          "name": "Redstone Pass",
+          "note": "Redstone Pass (Swordmark)",
+          "kind": "land"
+        }
+      ],
+      "color": "#d0bea7",
+      "cellCount": 166,
+      "labelCell": [
+        121,
+        55
+      ],
+      "componentSizes": [
+        166
+      ],
+      "bounds": {
+        "minX": 110,
+        "maxX": 130,
+        "minY": 50,
+        "maxY": 60
+      },
+      "spans": [
+        [
+          50,
+          111,
+          111
+        ],
+        [
+          51,
+          111,
+          113
+        ],
+        [
+          51,
+          115,
+          117
+        ],
+        [
+          51,
+          121,
+          123
+        ],
+        [
+          51,
+          128,
+          129
+        ],
+        [
+          52,
+          110,
+          130
+        ],
+        [
+          53,
+          110,
+          130
+        ],
+        [
+          54,
+          110,
+          129
+        ],
+        [
+          55,
+          111,
+          129
+        ],
+        [
+          56,
+          112,
+          130
+        ],
+        [
+          57,
+          113,
+          130
+        ],
+        [
+          58,
+          113,
+          129
+        ],
+        [
+          59,
+          116,
+          128
+        ],
+        [
+          60,
+          120,
+          125
+        ]
+      ]
+    },
+    {
+      "id": "iskara.redgrass-steppe",
+      "name": "Redgrass Steppe",
+      "nation": "Longroad Confederacy",
+      "geography": "Shortgrass plains run from northern foothills to wooded ridges above Lacquer Hills. Guarded wells mark dry-season routes.",
+      "neighbors": [
+        {
+          "name": "Lacquer Hills",
+          "kind": "land",
+          "note": "Lacquer Hills (Serathine Empire)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Reed Coast",
+          "kind": "land",
+          "note": "Reed Coast (Serathine Empire)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Reedbank Reach",
+          "kind": "land",
+          "note": "Reedbank Reach (Longroad Confederacy)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Splitpine Valleys",
+          "kind": "land",
+          "note": "Splitpine Valleys (Elder Holds)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Westgrass",
+          "kind": "land",
+          "note": "Westgrass (Longroad Confederacy)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Shortgrass plains run from northern foothills to wooded ridges above Lacquer Hills. Guarded wells mark dry-season routes.",
+      "sheetNeighbors": [
+        {
+          "name": "Lacquer Hills",
+          "note": "Lacquer Hills (Serathine Empire)",
+          "kind": "land"
+        },
+        {
+          "name": "Reedbank Reach",
+          "note": "Reedbank Reach (Longroad Confederacy)",
+          "kind": "land"
+        },
+        {
+          "name": "Splitpine Valleys",
+          "note": "Splitpine Valleys (Elder Holds)",
+          "kind": "land"
+        },
+        {
+          "name": "Westgrass",
+          "note": "Westgrass (Longroad Confederacy)",
+          "kind": "land"
+        }
+      ],
+      "color": "#debe53",
+      "cellCount": 667,
+      "labelCell": [
+        119,
+        34
+      ],
+      "componentSizes": [
+        667
+      ],
+      "bounds": {
+        "minX": 103,
+        "maxX": 142,
+        "minY": 25,
+        "maxY": 50
+      },
+      "spans": [
+        [
+          25,
+          132,
+          132
+        ],
+        [
+          25,
+          137,
+          141
+        ],
+        [
+          26,
+          125,
+          127
+        ],
+        [
+          26,
+          130,
+          142
+        ],
+        [
+          27,
+          118,
+          121
+        ],
+        [
+          27,
+          123,
+          142
+        ],
+        [
+          28,
+          107,
+          108
+        ],
+        [
+          28,
+          113,
+          142
+        ],
+        [
+          29,
+          104,
+          141
+        ],
+        [
+          30,
+          105,
+          142
+        ],
+        [
+          31,
+          105,
+          142
+        ],
+        [
+          32,
+          104,
+          141
+        ],
+        [
+          33,
+          103,
+          140
+        ],
+        [
+          34,
+          103,
+          140
+        ],
+        [
+          35,
+          103,
+          140
+        ],
+        [
+          36,
+          105,
+          140
+        ],
+        [
+          37,
+          106,
+          139
+        ],
+        [
+          38,
+          106,
+          139
+        ],
+        [
+          39,
+          106,
+          139
+        ],
+        [
+          40,
+          110,
+          140
+        ],
+        [
+          41,
+          113,
+          140
+        ],
+        [
+          42,
+          117,
+          141
+        ],
+        [
+          43,
+          121,
+          142
+        ],
+        [
+          44,
+          124,
+          142
+        ],
+        [
+          45,
+          126,
+          142
+        ],
+        [
+          46,
+          128,
+          141
+        ],
+        [
+          47,
+          129,
+          140
+        ],
+        [
+          48,
+          131,
+          139
+        ],
+        [
+          49,
+          133,
+          137
+        ],
+        [
+          49,
+          139,
+          139
+        ],
+        [
+          50,
+          135,
+          136
+        ]
+      ]
+    },
+    {
+      "id": "iskara.reedbank-reach",
+      "name": "Reedbank Reach",
+      "nation": "Longroad Confederacy",
+      "geography": "A wooded valley cuts the steppe. Ferries link grain terraces and drove roads.",
+      "neighbors": [
+        {
+          "name": "Flint Heights",
+          "kind": "land",
+          "note": "Flint Heights (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Redgrass Steppe",
+          "kind": "land",
+          "note": "Redgrass Steppe (Longroad Confederacy)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Redstone Pass",
+          "kind": "land",
+          "note": "Redstone Pass (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Reed Coast",
+          "kind": "land",
+          "note": "Reed Coast (Serathine Empire)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Westgrass",
+          "kind": "land",
+          "note": "Westgrass (Longroad Confederacy)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "A wooded valley cuts the steppe. Ferries link grain terraces and drove roads.",
+      "sheetNeighbors": [
+        {
+          "name": "Redgrass Steppe",
+          "note": "Redgrass Steppe (Longroad Confederacy)",
+          "kind": "land"
+        },
+        {
+          "name": "Westgrass",
+          "note": "Westgrass (Longroad Confederacy)",
+          "kind": "land"
+        },
+        {
+          "name": "Redstone Pass",
+          "note": "Redstone Pass (Swordmark)",
+          "kind": "land"
+        }
+      ],
+      "color": "#e3c86f",
+      "cellCount": 212,
+      "labelCell": [
+        112,
+        46
+      ],
+      "componentSizes": [
+        212
+      ],
+      "bounds": {
+        "minX": 105,
+        "maxX": 133,
+        "minY": 40,
+        "maxY": 52
+      },
+      "spans": [
+        [
+          40,
+          105,
+          109
+        ],
+        [
+          41,
+          105,
+          112
+        ],
+        [
+          42,
+          105,
+          116
+        ],
+        [
+          43,
+          106,
+          120
+        ],
+        [
+          44,
+          106,
+          123
+        ],
+        [
+          45,
+          107,
+          125
+        ],
+        [
+          46,
+          107,
+          127
+        ],
+        [
+          47,
+          106,
+          128
+        ],
+        [
+          48,
+          106,
+          130
+        ],
+        [
+          49,
+          105,
+          132
+        ],
+        [
+          50,
+          106,
+          109
+        ],
+        [
+          50,
+          112,
+          133
+        ],
+        [
+          51,
+          114,
+          114
+        ],
+        [
+          51,
+          118,
+          120
+        ],
+        [
+          51,
+          124,
+          127
+        ],
+        [
+          51,
+          130,
+          132
+        ],
+        [
+          52,
+          131,
+          131
+        ]
+      ]
+    },
+    {
+      "id": "iskara.westgrass",
+      "name": "Westgrass",
+      "nation": "Longroad Confederacy",
+      "geography": "Tallgrass runs east from Venn tributaries into dry steppe. Herds winter in sheltered creek valleys.",
+      "neighbors": [
+        {
+          "name": "Alderbelt",
+          "kind": "land",
+          "note": "Alderbelt (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Eastreach Prairie",
+          "kind": "land",
+          "note": "Eastreach Prairie (Weirlands)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Redgrass Steppe",
+          "kind": "land",
+          "note": "Redgrass Steppe (Longroad Confederacy)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Redstone Pass",
+          "kind": "land",
+          "note": "Redstone Pass (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Reedbank Reach",
+          "kind": "land",
+          "note": "Reedbank Reach (Longroad Confederacy)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Splitpine Valleys",
+          "kind": "land",
+          "note": "Splitpine Valleys (Elder Holds)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Tallgrass runs east from Venn tributaries into dry steppe. Herds winter in sheltered creek valleys.",
+      "sheetNeighbors": [
+        {
+          "name": "Eastreach Prairie",
+          "note": "Eastreach Prairie (Weirlands)",
+          "kind": "land"
+        },
+        {
+          "name": "Redgrass Steppe",
+          "note": "Redgrass Steppe (Longroad Confederacy)",
+          "kind": "land"
+        },
+        {
+          "name": "Reedbank Reach",
+          "note": "Reedbank Reach (Longroad Confederacy)",
+          "kind": "land"
+        }
+      ],
+      "color": "#e8d38b",
+      "cellCount": 246,
+      "labelCell": [
+        100,
+        41
+      ],
+      "componentSizes": [
+        246
+      ],
+      "bounds": {
+        "minX": 91,
+        "maxX": 106,
+        "minY": 29,
+        "maxY": 50
+      },
+      "spans": [
+        [
+          29,
+          100,
+          103
+        ],
+        [
+          30,
+          98,
+          104
+        ],
+        [
+          31,
+          94,
+          104
+        ],
+        [
+          32,
+          91,
+          103
+        ],
+        [
+          33,
+          91,
+          102
+        ],
+        [
+          34,
+          91,
+          102
+        ],
+        [
+          35,
+          91,
+          102
+        ],
+        [
+          36,
+          91,
+          104
+        ],
+        [
+          37,
+          92,
+          105
+        ],
+        [
+          38,
+          93,
+          105
+        ],
+        [
+          39,
+          94,
+          105
+        ],
+        [
+          40,
+          94,
+          104
+        ],
+        [
+          41,
+          94,
+          104
+        ],
+        [
+          42,
+          94,
+          104
+        ],
+        [
+          43,
+          94,
+          105
+        ],
+        [
+          44,
+          94,
+          105
+        ],
+        [
+          45,
+          94,
+          106
+        ],
+        [
+          46,
+          94,
+          106
+        ],
+        [
+          47,
+          94,
+          105
+        ],
+        [
+          48,
+          93,
+          105
+        ],
+        [
+          49,
+          94,
+          104
+        ],
+        [
+          50,
+          96,
+          96
+        ],
+        [
+          50,
+          101,
+          102
+        ]
+      ]
+    },
+    {
+      "id": "iskara.rainward-march",
+      "name": "Rainward March",
+      "nation": "Serathine Empire",
+      "geography": "Forested ridges overlook flooded flats. Raised roads link forts to inland supply landings.",
+      "neighbors": [
+        {
+          "name": "Mossvault",
+          "kind": "land",
+          "note": "Mossvault (Court of the Unburied)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Pearl Delta",
+          "kind": "land",
+          "note": "Pearl Delta (Serathine Empire)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Thorn Barrens",
+          "kind": "land",
+          "note": "Thorn Barrens (Wellmark Compact)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Forested ridges overlook flooded flats. Raised roads link forts to inland supply landings.",
+      "sheetNeighbors": [
+        {
+          "name": "Mossvault",
+          "note": "Mossvault (Court of the Unburied)",
+          "kind": "land"
+        },
+        {
+          "name": "Pearl Delta",
+          "note": "Pearl Delta (Serathine Empire)",
+          "kind": "land"
+        },
+        {
+          "name": "Thorn Barrens",
+          "note": "Thorn Barrens (Wellmark Compact)",
+          "kind": "land"
+        }
+      ],
+      "color": "#c27b9c",
+      "cellCount": 460,
+      "labelCell": [
+        130,
+        90
+      ],
+      "componentSizes": [
+        460
+      ],
+      "bounds": {
+        "minX": 109,
+        "maxX": 146,
+        "minY": 82,
+        "maxY": 106
+      },
+      "spans": [
+        [
+          82,
+          133,
+          135
+        ],
+        [
+          83,
+          129,
+          139
+        ],
+        [
+          83,
+          144,
+          146
+        ],
+        [
+          84,
+          120,
+          144
+        ],
+        [
+          85,
+          117,
+          143
+        ],
+        [
+          86,
+          117,
+          143
+        ],
+        [
+          87,
+          117,
+          141
+        ],
+        [
+          88,
+          117,
+          141
+        ],
+        [
+          89,
+          117,
+          140
+        ],
+        [
+          90,
+          116,
+          139
+        ],
+        [
+          91,
+          117,
+          139
+        ],
+        [
+          92,
+          117,
+          138
+        ],
+        [
+          93,
+          116,
+          120
+        ],
+        [
+          93,
+          124,
+          137
+        ],
+        [
+          94,
+          116,
+          121
+        ],
+        [
+          94,
+          125,
+          136
+        ],
+        [
+          95,
+          116,
+          121
+        ],
+        [
+          95,
+          127,
+          136
+        ],
+        [
+          96,
+          116,
+          121
+        ],
+        [
+          96,
+          128,
+          135
+        ],
+        [
+          97,
+          115,
+          122
+        ],
+        [
+          97,
+          129,
+          135
+        ],
+        [
+          98,
+          113,
+          122
+        ],
+        [
+          98,
+          129,
+          136
+        ],
+        [
+          99,
+          113,
+          122
+        ],
+        [
+          99,
+          130,
+          137
+        ],
+        [
+          100,
+          113,
+          123
+        ],
+        [
+          100,
+          133,
+          137
+        ],
+        [
+          101,
+          111,
+          123
+        ],
+        [
+          101,
+          135,
+          137
+        ],
+        [
+          102,
+          110,
+          123
+        ],
+        [
+          102,
+          136,
+          138
+        ],
+        [
+          103,
+          109,
+          124
+        ],
+        [
+          103,
+          137,
+          139
+        ],
+        [
+          104,
+          109,
+          120
+        ],
+        [
+          104,
+          137,
+          140
+        ],
+        [
+          105,
+          110,
+          119
+        ],
+        [
+          105,
+          139,
+          142
+        ],
+        [
+          106,
+          112,
+          115
+        ],
+        [
+          106,
+          141,
+          141
+        ]
+      ]
+    },
+    {
+      "id": "iskara.pearl-delta",
+      "name": "Pearl Delta",
+      "nation": "Serathine Empire",
+      "geography": "Embanked rice polders fill the lower delta. Raised palace gardens overlook tidal canals.",
+      "neighbors": [
+        {
+          "name": "Dryward",
+          "kind": "land",
+          "note": "Dryward (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Rainward March",
+          "kind": "land",
+          "note": "Rainward March (Serathine Empire)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Reed Coast",
+          "kind": "land",
+          "note": "Reed Coast (Serathine Empire)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Thorn Barrens",
+          "kind": "land",
+          "note": "Thorn Barrens (Wellmark Compact)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Embanked rice polders fill the lower delta. Raised palace gardens overlook tidal canals.",
+      "sheetNeighbors": [
+        {
+          "name": "Rainward March",
+          "note": "Rainward March (Serathine Empire)",
+          "kind": "land"
+        },
+        {
+          "name": "Reed Coast",
+          "note": "Reed Coast (Serathine Empire)",
+          "kind": "land"
+        }
+      ],
+      "color": "#cd92ad",
+      "cellCount": 611,
+      "labelCell": [
+        142,
+        65
+      ],
+      "componentSizes": [
+        585,
+        26
+      ],
+      "bounds": {
+        "minX": 121,
+        "maxX": 167,
+        "minY": 58,
+        "maxY": 83
+      },
+      "spans": [
+        [
+          58,
+          143,
+          147
+        ],
+        [
+          58,
+          161,
+          167
+        ],
+        [
+          59,
+          131,
+          133
+        ],
+        [
+          59,
+          140,
+          151
+        ],
+        [
+          59,
+          157,
+          165
+        ],
+        [
+          60,
+          131,
+          153
+        ],
+        [
+          60,
+          155,
+          156
+        ],
+        [
+          60,
+          159,
+          164
+        ],
+        [
+          61,
+          131,
+          156
+        ],
+        [
+          61,
+          159,
+          162
+        ],
+        [
+          62,
+          130,
+          157
+        ],
+        [
+          63,
+          130,
+          156
+        ],
+        [
+          64,
+          130,
+          154
+        ],
+        [
+          65,
+          129,
+          153
+        ],
+        [
+          66,
+          128,
+          152
+        ],
+        [
+          67,
+          128,
+          150
+        ],
+        [
+          68,
+          127,
+          149
+        ],
+        [
+          69,
+          126,
+          147
+        ],
+        [
+          70,
+          125,
+          146
+        ],
+        [
+          71,
+          124,
+          143
+        ],
+        [
+          71,
+          145,
+          145
+        ],
+        [
+          72,
+          124,
+          143
+        ],
+        [
+          73,
+          124,
+          144
+        ],
+        [
+          74,
+          123,
+          145
+        ],
+        [
+          75,
+          124,
+          146
+        ],
+        [
+          76,
+          125,
+          147
+        ],
+        [
+          77,
+          124,
+          149
+        ],
+        [
+          78,
+          123,
+          149
+        ],
+        [
+          79,
+          123,
+          149
+        ],
+        [
+          80,
+          124,
+          147
+        ],
+        [
+          81,
+          123,
+          146
+        ],
+        [
+          82,
+          121,
+          132
+        ],
+        [
+          82,
+          136,
+          146
+        ],
+        [
+          83,
+          121,
+          128
+        ],
+        [
+          83,
+          140,
+          143
+        ]
+      ]
+    },
+    {
+      "id": "iskara.reed-coast",
+      "name": "Reed Coast",
+      "nation": "Serathine Empire",
+      "geography": "Coastal marshes and headlands south of the inlet; the northern bank belongs to Lacquer Hills.",
+      "neighbors": [
+        {
+          "name": "Dryward",
+          "kind": "land",
+          "note": "Dryward (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Flint Heights",
+          "kind": "land",
+          "note": "Flint Heights (Swordmark)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Lacquer Hills",
+          "kind": "land",
+          "note": "Lacquer Hills (Serathine Empire)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Pearl Delta",
+          "kind": "land",
+          "note": "Pearl Delta (Serathine Empire)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Redgrass Steppe",
+          "kind": "land",
+          "note": "Redgrass Steppe (Longroad Confederacy)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Reedbank Reach",
+          "kind": "land",
+          "note": "Reedbank Reach (Longroad Confederacy)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Reeds and tidal marsh fringe the eastern coast. Barrier islands shelter fishing channels and the Selukar barge route.",
+      "sheetNeighbors": [
+        {
+          "name": "Lacquer Hills",
+          "note": "Lacquer Hills (Serathine Empire)",
+          "kind": "land"
+        },
+        {
+          "name": "Pearl Delta",
+          "note": "Pearl Delta (Serathine Empire)",
+          "kind": "land"
+        }
+      ],
+      "color": "#d7a8be",
+      "cellCount": 376,
+      "labelCell": [
+        152,
+        50
+      ],
+      "componentSizes": [
+        376
+      ],
+      "bounds": {
+        "minX": 130,
+        "maxX": 172,
+        "minY": 45,
+        "maxY": 60
+      },
+      "spans": [
+        [
+          45,
+          155,
+          155
+        ],
+        [
+          46,
+          152,
+          157
+        ],
+        [
+          47,
+          151,
+          158
+        ],
+        [
+          48,
+          142,
+          159
+        ],
+        [
+          49,
+          138,
+          138
+        ],
+        [
+          49,
+          140,
+          158
+        ],
+        [
+          50,
+          134,
+          134
+        ],
+        [
+          50,
+          137,
+          157
+        ],
+        [
+          51,
+          133,
+          160
+        ],
+        [
+          52,
+          132,
+          162
+        ],
+        [
+          52,
+          171,
+          171
+        ],
+        [
+          53,
+          131,
+          165
+        ],
+        [
+          53,
+          169,
+          172
+        ],
+        [
+          54,
+          130,
+          172
+        ],
+        [
+          55,
+          130,
+          172
+        ],
+        [
+          56,
+          131,
+          171
+        ],
+        [
+          57,
+          131,
+          167
+        ],
+        [
+          58,
+          130,
+          142
+        ],
+        [
+          58,
+          148,
+          160
+        ],
+        [
+          59,
+          134,
+          139
+        ],
+        [
+          59,
+          152,
+          156
+        ],
+        [
+          60,
+          154,
+          154
+        ]
+      ]
+    },
+    {
+      "id": "iskara.lacquer-hills",
+      "name": "Lacquer Hills",
+      "nation": "Serathine Empire",
+      "geography": "Northern broadleaf ridges and coves, including the northern bank above the Reed Coast inlet.",
+      "neighbors": [
+        {
+          "name": "Redgrass Steppe",
+          "kind": "land",
+          "note": "Redgrass Steppe (Longroad Confederacy)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Reed Coast",
+          "kind": "land",
+          "note": "Reed Coast (Serathine Empire)",
+          "source": "geographic border"
+        },
+        {
+          "name": "Splitpine Valleys",
+          "kind": "land",
+          "note": "Splitpine Valleys (Elder Holds)",
+          "source": "geographic border"
+        }
+      ],
+      "sheetGeography": "Broadleaf ridges descend to eastern coves. Rafts carry timber down narrow foothill rivers.",
+      "sheetNeighbors": [
+        {
+          "name": "Reed Coast",
+          "note": "Reed Coast (Serathine Empire)",
+          "kind": "land"
+        },
+        {
+          "name": "Redgrass Steppe",
+          "note": "Redgrass Steppe (Longroad Confederacy)",
+          "kind": "land"
+        }
+      ],
+      "color": "#dfb9cb",
+      "cellCount": 295,
+      "labelCell": [
+        147,
+        29
+      ],
+      "componentSizes": [
+        295
+      ],
+      "bounds": {
+        "minX": 140,
+        "maxX": 159,
+        "minY": 23,
+        "maxY": 48
+      },
+      "spans": [
+        [
+          23,
+          143,
+          144
+        ],
+        [
+          24,
+          143,
+          149
+        ],
+        [
+          24,
+          151,
+          153
+        ],
+        [
+          25,
+          142,
+          158
+        ],
+        [
+          26,
+          143,
+          159
+        ],
+        [
+          27,
+          143,
+          156
+        ],
+        [
+          28,
+          143,
+          154
+        ],
+        [
+          29,
+          142,
+          152
+        ],
+        [
+          30,
+          143,
+          150
+        ],
+        [
+          31,
+          143,
+          150
+        ],
+        [
+          32,
+          142,
+          149
+        ],
+        [
+          32,
+          156,
+          159
+        ],
+        [
+          33,
+          141,
+          148
+        ],
+        [
+          33,
+          152,
+          158
+        ],
+        [
+          34,
+          141,
+          148
+        ],
+        [
+          34,
+          151,
+          157
+        ],
+        [
+          35,
+          141,
+          157
+        ],
+        [
+          36,
+          141,
+          156
+        ],
+        [
+          37,
+          140,
+          155
+        ],
+        [
+          38,
+          140,
+          155
+        ],
+        [
+          39,
+          140,
+          155
+        ],
+        [
+          40,
+          141,
+          154
+        ],
+        [
+          41,
+          141,
+          152
+        ],
+        [
+          42,
+          142,
+          151
+        ],
+        [
+          43,
+          143,
+          150
+        ],
+        [
+          44,
+          143,
+          149
+        ],
+        [
+          45,
+          143,
+          148
+        ],
+        [
+          46,
+          142,
+          148
+        ],
+        [
+          47,
+          141,
+          147
+        ],
+        [
+          48,
+          140,
+          141
+        ]
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": "iskara.alderbelt",
+      "to": "iskara.blackfir-basin",
+      "kind": "land",
+      "gate": [
+        [
+          65,
+          29
+        ],
+        [
+          66,
+          29
+        ]
+      ]
+    },
+    {
+      "from": "iskara.alderbelt",
+      "to": "iskara.eastreach-prairie",
+      "kind": "land",
+      "gate": [
+        [
+          89,
+          36
+        ],
+        [
+          89,
+          37
+        ]
+      ]
+    },
+    {
+      "from": "iskara.alderbelt",
+      "to": "iskara.hearthrange",
+      "kind": "land",
+      "gate": [
+        [
+          66,
+          28
+        ],
+        [
+          66,
+          29
+        ]
+      ]
+    },
+    {
+      "from": "iskara.alderbelt",
+      "to": "iskara.rime-verge",
+      "kind": "land",
+      "gate": [
+        [
+          90,
+          30
+        ],
+        [
+          90,
+          31
+        ]
+      ]
+    },
+    {
+      "from": "iskara.alderbelt",
+      "to": "iskara.splitpine-valleys",
+      "kind": "land",
+      "gate": [
+        [
+          90,
+          31
+        ],
+        [
+          91,
+          31
+        ]
+      ]
+    },
+    {
+      "from": "iskara.alderbelt",
+      "to": "iskara.venn-basin",
+      "kind": "land",
+      "gate": [
+        [
+          66,
+          29
+        ],
+        [
+          66,
+          30
+        ]
+      ]
+    },
+    {
+      "from": "iskara.alderbelt",
+      "to": "iskara.westgrass",
+      "kind": "land",
+      "gate": [
+        [
+          90,
+          32
+        ],
+        [
+          91,
+          32
+        ]
+      ]
+    },
+    {
+      "from": "iskara.ashbarrow-hills",
+      "to": "iskara.cinder-hills",
+      "kind": "land",
+      "gate": [
+        [
+          29,
+          62
+        ],
+        [
+          29,
+          63
+        ]
+      ]
+    },
+    {
+      "from": "iskara.ashbarrow-hills",
+      "to": "iskara.crown-basin",
+      "kind": "land",
+      "gate": [
+        [
+          42,
+          48
+        ],
+        [
+          42,
+          49
+        ]
+      ]
+    },
+    {
+      "from": "iskara.ashbarrow-hills",
+      "to": "iskara.crownward-march",
+      "kind": "land",
+      "gate": [
+        [
+          53,
+          57
+        ],
+        [
+          53,
+          58
+        ]
+      ]
+    },
+    {
+      "from": "iskara.ashbarrow-hills",
+      "to": "iskara.lantern-coast",
+      "kind": "land",
+      "gate": [
+        [
+          31,
+          50
+        ],
+        [
+          32,
+          50
+        ]
+      ]
+    },
+    {
+      "from": "iskara.ashbarrow-hills",
+      "to": "iskara.reedwash",
+      "kind": "land",
+      "gate": [
+        [
+          56,
+          49
+        ],
+        [
+          56,
+          50
+        ]
+      ]
+    },
+    {
+      "from": "iskara.ashbarrow-hills",
+      "to": "iskara.venn-basin",
+      "kind": "land",
+      "gate": [
+        [
+          56,
+          48
+        ],
+        [
+          56,
+          49
+        ]
+      ]
+    },
+    {
+      "from": "iskara.blackfir-basin",
+      "to": "iskara.blackreed-heath",
+      "kind": "land",
+      "gate": [
+        [
+          27,
+          21
+        ],
+        [
+          28,
+          21
+        ]
+      ]
+    },
+    {
+      "from": "iskara.blackfir-basin",
+      "to": "iskara.hearthrange",
+      "kind": "land",
+      "gate": [
+        [
+          52,
+          11
+        ],
+        [
+          53,
+          11
+        ]
+      ]
+    },
+    {
+      "from": "iskara.blackfir-basin",
+      "to": "iskara.sallow-moors",
+      "kind": "land",
+      "gate": [
+        [
+          29,
+          24
+        ],
+        [
+          29,
+          25
+        ]
+      ]
+    },
+    {
+      "from": "iskara.blackfir-basin",
+      "to": "iskara.venn-basin",
+      "kind": "land",
+      "gate": [
+        [
+          61,
+          28
+        ],
+        [
+          61,
+          29
+        ]
+      ]
+    },
+    {
+      "from": "iskara.blackreed-heath",
+      "to": "iskara.crown-basin",
+      "kind": "land",
+      "gate": [
+        [
+          33,
+          40
+        ],
+        [
+          34,
+          40
+        ]
+      ]
+    },
+    {
+      "from": "iskara.blackreed-heath",
+      "to": "iskara.lantern-coast",
+      "kind": "land",
+      "gate": [
+        [
+          26,
+          41
+        ],
+        [
+          26,
+          42
+        ]
+      ]
+    },
+    {
+      "from": "iskara.blackreed-heath",
+      "to": "iskara.sallow-moors",
+      "kind": "land",
+      "gate": [
+        [
+          28,
+          25
+        ],
+        [
+          29,
+          25
+        ]
+      ]
+    },
+    {
+      "from": "iskara.blackwater-basin",
+      "to": "iskara.chain-of-wells",
+      "kind": "land",
+      "gate": [
+        [
+          81,
+          80
+        ],
+        [
+          81,
+          81
+        ]
+      ]
+    },
+    {
+      "from": "iskara.blackwater-basin",
+      "to": "iskara.embergrass",
+      "kind": "land",
+      "gate": [
+        [
+          69,
+          84
+        ],
+        [
+          70,
+          84
+        ]
+      ]
+    },
+    {
+      "from": "iskara.blackwater-basin",
+      "to": "iskara.scar-rim",
+      "kind": "land",
+      "gate": [
+        [
+          82,
+          80
+        ],
+        [
+          82,
+          81
+        ]
+      ]
+    },
+    {
+      "from": "iskara.blackwater-basin",
+      "to": "iskara.siltmouth",
+      "kind": "land",
+      "gate": [
+        [
+          83,
+          82
+        ],
+        [
+          84,
+          82
+        ]
+      ]
+    },
+    {
+      "from": "iskara.breakwater-isles",
+      "to": "iskara.confluence-reach",
+      "kind": "strait",
+      "gate": null,
+      "seaGate": [
+        [
+          15,
+          92
+        ],
+        [
+          19,
+          88
+        ]
+      ]
+    },
+    {
+      "from": "iskara.breakwater-isles",
+      "to": "iskara.drowned-verge",
+      "kind": "strait",
+      "gate": null,
+      "seaGate": [
+        [
+          16,
+          93
+        ],
+        [
+          20,
+          91
+        ]
+      ]
+    },
+    {
+      "from": "iskara.breakwater-isles",
+      "to": "iskara.lantern-coast",
+      "kind": "strait",
+      "gate": null,
+      "seaGate": [
+        [
+          15,
+          43
+        ],
+        [
+          17,
+          43
+        ]
+      ]
+    },
+    {
+      "from": "iskara.chain-of-wells",
+      "to": "iskara.embergrass",
+      "kind": "land",
+      "gate": [
+        [
+          60,
+          81
+        ],
+        [
+          60,
+          82
+        ]
+      ]
+    },
+    {
+      "from": "iskara.chain-of-wells",
+      "to": "iskara.redwater-vale",
+      "kind": "land",
+      "gate": [
+        [
+          64,
+          69
+        ],
+        [
+          65,
+          69
+        ]
+      ]
+    },
+    {
+      "from": "iskara.chain-of-wells",
+      "to": "iskara.scar-rim",
+      "kind": "land",
+      "gate": [
+        [
+          81,
+          67
+        ],
+        [
+          82,
+          67
+        ]
+      ]
+    },
+    {
+      "from": "iskara.chain-of-wells",
+      "to": "iskara.serewater-vale",
+      "kind": "land",
+      "gate": [
+        [
+          78,
+          66
+        ],
+        [
+          78,
+          67
+        ]
+      ]
+    },
+    {
+      "from": "iskara.cinder-hills",
+      "to": "iskara.confluence-reach",
+      "kind": "land",
+      "gate": [
+        [
+          21,
+          79
+        ],
+        [
+          21,
+          80
+        ]
+      ]
+    },
+    {
+      "from": "iskara.cinder-hills",
+      "to": "iskara.crownward-march",
+      "kind": "land",
+      "gate": [
+        [
+          37,
+          63
+        ],
+        [
+          38,
+          63
+        ]
+      ]
+    },
+    {
+      "from": "iskara.cinder-hills",
+      "to": "iskara.lantern-coast",
+      "kind": "land",
+      "gate": [
+        [
+          25,
+          64
+        ],
+        [
+          26,
+          64
+        ]
+      ]
+    },
+    {
+      "from": "iskara.cinder-hills",
+      "to": "iskara.lower-redwater",
+      "kind": "land",
+      "gate": [
+        [
+          38,
+          71
+        ],
+        [
+          38,
+          72
+        ]
+      ]
+    },
+    {
+      "from": "iskara.cinder-hills",
+      "to": "iskara.redwater-vale",
+      "kind": "land",
+      "gate": [
+        [
+          39,
+          71
+        ],
+        [
+          40,
+          71
+        ]
+      ]
+    },
+    {
+      "from": "iskara.confluence-reach",
+      "to": "iskara.drowned-verge",
+      "kind": "land",
+      "gate": [
+        [
+          20,
+          89
+        ],
+        [
+          20,
+          90
+        ]
+      ]
+    },
+    {
+      "from": "iskara.confluence-reach",
+      "to": "iskara.embergrass",
+      "kind": "land",
+      "gate": [
+        [
+          49,
+          84
+        ],
+        [
+          50,
+          84
+        ]
+      ]
+    },
+    {
+      "from": "iskara.confluence-reach",
+      "to": "iskara.lantern-coast",
+      "kind": "land",
+      "gate": [
+        [
+          20,
+          80
+        ],
+        [
+          21,
+          80
+        ]
+      ]
+    },
+    {
+      "from": "iskara.confluence-reach",
+      "to": "iskara.lower-redwater",
+      "kind": "land",
+      "gate": [
+        [
+          23,
+          80
+        ],
+        [
+          24,
+          80
+        ]
+      ]
+    },
+    {
+      "from": "iskara.confluence-reach",
+      "to": "iskara.redwater-vale",
+      "kind": "land",
+      "gate": [
+        [
+          45,
+          83
+        ],
+        [
+          45,
+          84
+        ]
+      ]
+    },
+    {
+      "from": "iskara.crown-basin",
+      "to": "iskara.lantern-coast",
+      "kind": "land",
+      "gate": [
+        [
+          33,
+          42
+        ],
+        [
+          34,
+          42
+        ]
+      ]
+    },
+    {
+      "from": "iskara.crown-basin",
+      "to": "iskara.sallow-moors",
+      "kind": "land",
+      "gate": [
+        [
+          50,
+          32
+        ],
+        [
+          50,
+          33
+        ]
+      ]
+    },
+    {
+      "from": "iskara.crown-basin",
+      "to": "iskara.venn-basin",
+      "kind": "land",
+      "gate": [
+        [
+          50,
+          33
+        ],
+        [
+          51,
+          33
+        ]
+      ]
+    },
+    {
+      "from": "iskara.crownward-march",
+      "to": "iskara.redwater-vale",
+      "kind": "land",
+      "gate": [
+        [
+          59,
+          68
+        ],
+        [
+          59,
+          69
+        ]
+      ]
+    },
+    {
+      "from": "iskara.crownward-march",
+      "to": "iskara.reedwash",
+      "kind": "land",
+      "gate": [
+        [
+          53,
+          58
+        ],
+        [
+          54,
+          58
+        ]
+      ]
+    },
+    {
+      "from": "iskara.crownward-march",
+      "to": "iskara.serewater-vale",
+      "kind": "land",
+      "gate": [
+        [
+          63,
+          68
+        ],
+        [
+          64,
+          68
+        ]
+      ]
+    },
+    {
+      "from": "iskara.dryward",
+      "to": "iskara.flint-heights",
+      "kind": "land",
+      "gate": [
+        [
+          113,
+          58
+        ],
+        [
+          113,
+          59
+        ]
+      ]
+    },
+    {
+      "from": "iskara.dryward",
+      "to": "iskara.pearl-delta",
+      "kind": "land",
+      "gate": [
+        [
+          130,
+          59
+        ],
+        [
+          131,
+          59
+        ]
+      ]
+    },
+    {
+      "from": "iskara.dryward",
+      "to": "iskara.redstone-pass",
+      "kind": "land",
+      "gate": [
+        [
+          112,
+          58
+        ],
+        [
+          112,
+          59
+        ]
+      ]
+    },
+    {
+      "from": "iskara.dryward",
+      "to": "iskara.reed-coast",
+      "kind": "land",
+      "gate": [
+        [
+          130,
+          58
+        ],
+        [
+          130,
+          59
+        ]
+      ]
+    },
+    {
+      "from": "iskara.dryward",
+      "to": "iskara.serewater-vale",
+      "kind": "land",
+      "gate": [
+        [
+          108,
+          61
+        ],
+        [
+          109,
+          61
+        ]
+      ]
+    },
+    {
+      "from": "iskara.dryward",
+      "to": "iskara.thorn-barrens",
+      "kind": "land",
+      "gate": [
+        [
+          108,
+          66
+        ],
+        [
+          108,
+          67
+        ]
+      ]
+    },
+    {
+      "from": "iskara.eastreach-prairie",
+      "to": "iskara.redstone-pass",
+      "kind": "land",
+      "gate": [
+        [
+          93,
+          49
+        ],
+        [
+          93,
+          50
+        ]
+      ]
+    },
+    {
+      "from": "iskara.eastreach-prairie",
+      "to": "iskara.reedwash",
+      "kind": "land",
+      "gate": [
+        [
+          73,
+          50
+        ],
+        [
+          73,
+          51
+        ]
+      ]
+    },
+    {
+      "from": "iskara.eastreach-prairie",
+      "to": "iskara.venn-basin",
+      "kind": "land",
+      "gate": [
+        [
+          74,
+          45
+        ],
+        [
+          75,
+          45
+        ]
+      ]
+    },
+    {
+      "from": "iskara.eastreach-prairie",
+      "to": "iskara.westgrass",
+      "kind": "land",
+      "gate": [
+        [
+          91,
+          36
+        ],
+        [
+          91,
+          37
+        ]
+      ]
+    },
+    {
+      "from": "iskara.embergrass",
+      "to": "iskara.redwater-vale",
+      "kind": "land",
+      "gate": [
+        [
+          57,
+          81
+        ],
+        [
+          57,
+          82
+        ]
+      ]
+    },
+    {
+      "from": "iskara.flint-heights",
+      "to": "iskara.redstone-pass",
+      "kind": "land",
+      "gate": [
+        [
+          110,
+          50
+        ],
+        [
+          111,
+          50
+        ]
+      ]
+    },
+    {
+      "from": "iskara.flint-heights",
+      "to": "iskara.reed-coast",
+      "kind": "land",
+      "gate": [
+        [
+          130,
+          53
+        ],
+        [
+          131,
+          53
+        ]
+      ]
+    },
+    {
+      "from": "iskara.flint-heights",
+      "to": "iskara.reedbank-reach",
+      "kind": "land",
+      "gate": [
+        [
+          111,
+          49
+        ],
+        [
+          111,
+          50
+        ]
+      ]
+    },
+    {
+      "from": "iskara.hearthrange",
+      "to": "iskara.rime-verge",
+      "kind": "land",
+      "gate": [
+        [
+          88,
+          23
+        ],
+        [
+          89,
+          23
+        ]
+      ]
+    },
+    {
+      "from": "iskara.lacquer-hills",
+      "to": "iskara.redgrass-steppe",
+      "kind": "land",
+      "gate": [
+        [
+          141,
+          25
+        ],
+        [
+          142,
+          25
+        ]
+      ]
+    },
+    {
+      "from": "iskara.lacquer-hills",
+      "to": "iskara.reed-coast",
+      "kind": "land",
+      "gate": [
+        [
+          142,
+          47
+        ],
+        [
+          142,
+          48
+        ]
+      ]
+    },
+    {
+      "from": "iskara.lacquer-hills",
+      "to": "iskara.splitpine-valleys",
+      "kind": "land",
+      "gate": [
+        [
+          143,
+          22
+        ],
+        [
+          143,
+          23
+        ]
+      ]
+    },
+    {
+      "from": "iskara.lower-redwater",
+      "to": "iskara.redwater-vale",
+      "kind": "land",
+      "gate": [
+        [
+          40,
+          71
+        ],
+        [
+          40,
+          72
+        ]
+      ]
+    },
+    {
+      "from": "iskara.mossvault",
+      "to": "iskara.rainward-march",
+      "kind": "land",
+      "gate": [
+        [
+          116,
+          86
+        ],
+        [
+          117,
+          86
+        ]
+      ]
+    },
+    {
+      "from": "iskara.mossvault",
+      "to": "iskara.scar-rim",
+      "kind": "land",
+      "gate": [
+        [
+          100,
+          83
+        ],
+        [
+          100,
+          84
+        ]
+      ]
+    },
+    {
+      "from": "iskara.mossvault",
+      "to": "iskara.siltmouth",
+      "kind": "land",
+      "gate": [
+        [
+          99,
+          84
+        ],
+        [
+          100,
+          84
+        ]
+      ]
+    },
+    {
+      "from": "iskara.mossvault",
+      "to": "iskara.thorn-barrens",
+      "kind": "land",
+      "gate": [
+        [
+          101,
+          83
+        ],
+        [
+          101,
+          84
+        ]
+      ]
+    },
+    {
+      "from": "iskara.pearl-delta",
+      "to": "iskara.rainward-march",
+      "kind": "land",
+      "gate": [
+        [
+          133,
+          81
+        ],
+        [
+          133,
+          82
+        ]
+      ]
+    },
+    {
+      "from": "iskara.pearl-delta",
+      "to": "iskara.reed-coast",
+      "kind": "land",
+      "gate": [
+        [
+          143,
+          57
+        ],
+        [
+          143,
+          58
+        ]
+      ]
+    },
+    {
+      "from": "iskara.pearl-delta",
+      "to": "iskara.thorn-barrens",
+      "kind": "land",
+      "gate": [
+        [
+          123,
+          71
+        ],
+        [
+          124,
+          71
+        ]
+      ]
+    },
+    {
+      "from": "iskara.rainward-march",
+      "to": "iskara.thorn-barrens",
+      "kind": "land",
+      "gate": [
+        [
+          120,
+          83
+        ],
+        [
+          120,
+          84
+        ]
+      ]
+    },
+    {
+      "from": "iskara.redgrass-steppe",
+      "to": "iskara.reed-coast",
+      "kind": "land",
+      "gate": [
+        [
+          138,
+          48
+        ],
+        [
+          138,
+          49
+        ]
+      ]
+    },
+    {
+      "from": "iskara.redgrass-steppe",
+      "to": "iskara.reedbank-reach",
+      "kind": "land",
+      "gate": [
+        [
+          106,
+          39
+        ],
+        [
+          106,
+          40
+        ]
+      ]
+    },
+    {
+      "from": "iskara.redgrass-steppe",
+      "to": "iskara.splitpine-valleys",
+      "kind": "land",
+      "gate": [
+        [
+          132,
+          24
+        ],
+        [
+          132,
+          25
+        ]
+      ]
+    },
+    {
+      "from": "iskara.redgrass-steppe",
+      "to": "iskara.westgrass",
+      "kind": "land",
+      "gate": [
+        [
+          103,
+          29
+        ],
+        [
+          104,
+          29
+        ]
+      ]
+    },
+    {
+      "from": "iskara.redstone-pass",
+      "to": "iskara.reedbank-reach",
+      "kind": "land",
+      "gate": [
+        [
+          105,
+          49
+        ],
+        [
+          105,
+          50
+        ]
+      ]
+    },
+    {
+      "from": "iskara.redstone-pass",
+      "to": "iskara.reedwash",
+      "kind": "land",
+      "gate": [
+        [
+          76,
+          59
+        ],
+        [
+          77,
+          59
+        ]
+      ]
+    },
+    {
+      "from": "iskara.redstone-pass",
+      "to": "iskara.serewater-vale",
+      "kind": "land",
+      "gate": [
+        [
+          81,
+          60
+        ],
+        [
+          81,
+          61
+        ]
+      ]
+    },
+    {
+      "from": "iskara.redstone-pass",
+      "to": "iskara.westgrass",
+      "kind": "land",
+      "gate": [
+        [
+          94,
+          49
+        ],
+        [
+          94,
+          50
+        ]
+      ]
+    },
+    {
+      "from": "iskara.redwater-vale",
+      "to": "iskara.serewater-vale",
+      "kind": "land",
+      "gate": [
+        [
+          64,
+          68
+        ],
+        [
+          64,
+          69
+        ]
+      ]
+    },
+    {
+      "from": "iskara.reed-coast",
+      "to": "iskara.reedbank-reach",
+      "kind": "land",
+      "gate": [
+        [
+          133,
+          50
+        ],
+        [
+          134,
+          50
+        ]
+      ]
+    },
+    {
+      "from": "iskara.reedbank-reach",
+      "to": "iskara.westgrass",
+      "kind": "land",
+      "gate": [
+        [
+          105,
+          39
+        ],
+        [
+          105,
+          40
+        ]
+      ]
+    },
+    {
+      "from": "iskara.reedwash",
+      "to": "iskara.serewater-vale",
+      "kind": "land",
+      "gate": [
+        [
+          75,
+          61
+        ],
+        [
+          75,
+          62
+        ]
+      ]
+    },
+    {
+      "from": "iskara.reedwash",
+      "to": "iskara.venn-basin",
+      "kind": "land",
+      "gate": [
+        [
+          57,
+          49
+        ],
+        [
+          57,
+          50
+        ]
+      ]
+    },
+    {
+      "from": "iskara.rime-verge",
+      "to": "iskara.splitpine-valleys",
+      "kind": "land",
+      "gate": [
+        [
+          108,
+          7
+        ],
+        [
+          109,
+          7
+        ]
+      ]
+    },
+    {
+      "from": "iskara.sallow-moors",
+      "to": "iskara.venn-basin",
+      "kind": "land",
+      "gate": [
+        [
+          50,
+          32
+        ],
+        [
+          51,
+          32
+        ]
+      ]
+    },
+    {
+      "from": "iskara.scar-rim",
+      "to": "iskara.serewater-vale",
+      "kind": "land",
+      "gate": [
+        [
+          94,
+          64
+        ],
+        [
+          94,
+          65
+        ]
+      ]
+    },
+    {
+      "from": "iskara.scar-rim",
+      "to": "iskara.siltmouth",
+      "kind": "land",
+      "gate": [
+        [
+          87,
+          80
+        ],
+        [
+          87,
+          81
+        ]
+      ]
+    },
+    {
+      "from": "iskara.scar-rim",
+      "to": "iskara.thorn-barrens",
+      "kind": "land",
+      "gate": [
+        [
+          101,
+          67
+        ],
+        [
+          102,
+          67
+        ]
+      ]
+    },
+    {
+      "from": "iskara.serewater-vale",
+      "to": "iskara.thorn-barrens",
+      "kind": "land",
+      "gate": [
+        [
+          105,
+          65
+        ],
+        [
+          105,
+          66
+        ]
+      ]
+    },
+    {
+      "from": "iskara.splitpine-valleys",
+      "to": "iskara.westgrass",
+      "kind": "land",
+      "gate": [
+        [
+          100,
+          28
+        ],
+        [
+          100,
+          29
+        ]
+      ]
+    }
+  ],
+  "validation": {
+    "surfaceRegions": 38,
+    "landCells": 12100,
+    "validLinks": 94,
+    "landLinks": 91,
+    "straitLinks": 3,
+    "originalSheetLinks": 57,
+    "newLandNeighbors": [
+      [
+        "Blackfir Basin",
+        "Blackreed Heath"
+      ],
+      [
+        "Lacquer Hills",
+        "Splitpine Valleys"
+      ],
+      [
+        "Hearthrange",
+        "Rime Verge"
+      ],
+      [
+        "Blackfir Basin",
+        "Sallow Moors"
+      ],
+      [
+        "Blackfir Basin",
+        "Venn Basin"
+      ],
+      [
+        "Alderbelt",
+        "Hearthrange"
+      ],
+      [
+        "Splitpine Valleys",
+        "Westgrass"
+      ],
+      [
+        "Alderbelt",
+        "Blackfir Basin"
+      ],
+      [
+        "Alderbelt",
+        "Rime Verge"
+      ],
+      [
+        "Alderbelt",
+        "Splitpine Valleys"
+      ],
+      [
+        "Sallow Moors",
+        "Venn Basin"
+      ],
+      [
+        "Alderbelt",
+        "Westgrass"
+      ],
+      [
+        "Crown Basin",
+        "Venn Basin"
+      ],
+      [
+        "Blackreed Heath",
+        "Crown Basin"
+      ],
+      [
+        "Crown Basin",
+        "Lantern Coast"
+      ],
+      [
+        "Ashbarrow Hills",
+        "Venn Basin"
+      ],
+      [
+        "Redgrass Steppe",
+        "Reed Coast"
+      ],
+      [
+        "Eastreach Prairie",
+        "Redstone Pass"
+      ],
+      [
+        "Redstone Pass",
+        "Westgrass"
+      ],
+      [
+        "Flint Heights",
+        "Reedbank Reach"
+      ],
+      [
+        "Reed Coast",
+        "Reedbank Reach"
+      ],
+      [
+        "Flint Heights",
+        "Reed Coast"
+      ],
+      [
+        "Dryward",
+        "Redstone Pass"
+      ],
+      [
+        "Dryward",
+        "Reed Coast"
+      ],
+      [
+        "Redstone Pass",
+        "Reedwash"
+      ],
+      [
+        "Dryward",
+        "Pearl Delta"
+      ],
+      [
+        "Reedwash",
+        "Serewater Vale"
+      ],
+      [
+        "Ashbarrow Hills",
+        "Cinder Hills"
+      ],
+      [
+        "Scar Rim",
+        "Serewater Vale"
+      ],
+      [
+        "Serewater Vale",
+        "Thorn Barrens"
+      ],
+      [
+        "Chain of Wells",
+        "Serewater Vale"
+      ],
+      [
+        "Crownward March",
+        "Serewater Vale"
+      ],
+      [
+        "Redwater Vale",
+        "Serewater Vale"
+      ],
+      [
+        "Pearl Delta",
+        "Thorn Barrens"
+      ],
+      [
+        "Cinder Hills",
+        "Confluence Reach"
+      ],
+      [
+        "Blackwater Basin",
+        "Chain of Wells"
+      ],
+      [
+        "Scar Rim",
+        "Siltmouth"
+      ],
+      [
+        "Embergrass",
+        "Redwater Vale"
+      ],
+      [
+        "Chain of Wells",
+        "Embergrass"
+      ],
+      [
+        "Confluence Reach",
+        "Redwater Vale"
+      ],
+      [
+        "Mossvault",
+        "Scar Rim"
+      ]
+    ],
+    "coastalFeatures": [
+      {
+        "name": "Rime Antler",
+        "mode": "add",
+        "process": "uplifted ridge promontory",
+        "changedCells": 31
+      },
+      {
+        "name": "Lantern Head",
+        "mode": "add",
+        "process": "fault-aligned cape",
+        "changedCells": 37
+      },
+      {
+        "name": "Haven Finger Delta",
+        "mode": "add",
+        "process": "delta lobe",
+        "changedCells": 53
+      },
+      {
+        "name": "Siltmouth Hook",
+        "mode": "add",
+        "process": "delta lobe",
+        "changedCells": 23
+      },
+      {
+        "name": "Pearl Horn",
+        "mode": "add",
+        "process": "ridge-supported peninsula",
+        "changedCells": 107
+      },
+      {
+        "name": "Rainward Cape",
+        "mode": "add",
+        "process": "ridge-supported cape",
+        "changedCells": 37
+      },
+      {
+        "name": "Rime Sound",
+        "mode": "cut",
+        "process": "glacial rift gulf",
+        "changedCells": 97
+      },
+      {
+        "name": "Hearth Fjord",
+        "mode": "cut",
+        "process": "glacial inlet",
+        "changedCells": 29
+      },
+      {
+        "name": "Hearth Fork",
+        "mode": "cut",
+        "process": "tributary fjord",
+        "changedCells": 8
+      },
+      {
+        "name": "Blackfir Sound",
+        "mode": "cut",
+        "process": "fault-guided fjord",
+        "changedCells": 20
+      },
+      {
+        "name": "Splitpine Fjord",
+        "mode": "cut",
+        "process": "glacial inlet",
+        "changedCells": 28
+      },
+      {
+        "name": "Eastern Rime Inlet",
+        "mode": "cut",
+        "process": "glacial inlet",
+        "changedCells": 28
+      },
+      {
+        "name": "Blackreed Bight",
+        "mode": "cut",
+        "process": "drowned valley",
+        "changedCells": 32
+      },
+      {
+        "name": "Lantern Hook Bay",
+        "mode": "cut",
+        "process": "drowned fault coast",
+        "changedCells": 36
+      },
+      {
+        "name": "Western Narrows",
+        "mode": "cut",
+        "process": "coastal embayment",
+        "changedCells": 36
+      },
+      {
+        "name": "Haven Estuary",
+        "mode": "cut",
+        "process": "river estuary",
+        "changedCells": 36
+      },
+      {
+        "name": "Western Haven Inlet",
+        "mode": "cut",
+        "process": "drowned valley",
+        "changedCells": 14
+      },
+      {
+        "name": "Blackwater Estuary",
+        "mode": "cut",
+        "process": "major river estuary",
+        "changedCells": 84
+      },
+      {
+        "name": "Blackwater West Branch",
+        "mode": "cut",
+        "process": "delta distributary",
+        "changedCells": 12
+      },
+      {
+        "name": "Siltmouth East Branch",
+        "mode": "cut",
+        "process": "delta distributary",
+        "changedCells": 42
+      },
+      {
+        "name": "Rainward Sound",
+        "mode": "cut",
+        "process": "oblique fault gulf",
+        "changedCells": 51
+      },
+      {
+        "name": "Pearl Gulf",
+        "mode": "cut",
+        "process": "shelf embayment",
+        "changedCells": 44
+      },
+      {
+        "name": "Reed Sea Inlet",
+        "mode": "cut",
+        "process": "drowned valley",
+        "changedCells": 28
+      },
+      {
+        "name": "Lacquer Bay",
+        "mode": "cut",
+        "process": "coastal embayment",
+        "changedCells": 61
+      },
+      {
+        "name": "Pearl Delta Mouth",
+        "mode": "cut",
+        "process": "river delta",
+        "changedCells": 19
+      },
+      {
+        "name": "Lantern Cape Strait",
+        "mode": "cut",
+        "process": "drowned coastal channel",
+        "changedCells": 24
+      }
+    ],
+    "ownershipChanges": [
+      {
+        "from": "Rime Verge",
+        "to": "Hearthrange",
+        "changedCells": 104
+      },
+      {
+        "from": "Reed Coast",
+        "to": "Lacquer Hills",
+        "changedCells": 99
+      },
+      {
+        "from": "Blackwater Basin",
+        "to": "Mossvault",
+        "changedCells": 122
+      },
+      {
+        "from": "Blackwater Basin",
+        "to": "Siltmouth",
+        "changedCells": 10
+      },
+      {
+        "from": "Lantern Coast",
+        "to": "Breakwater Isles",
+        "changedCells": 72
+      },
+      {
+        "from": "Lantern Coast",
+        "to": "Breakwater Isles",
+        "changedCells": 5
+      },
+      {
+        "from": "Lantern Coast",
+        "to": "Breakwater Isles",
+        "changedCells": 5
+      },
+      {
+        "from": "Lantern Coast",
+        "to": "Breakwater Isles",
+        "changedCells": 1
+      }
+    ],
+    "unrealizedLandLinks": [],
+    "closedTouchingBorders": []
+  }
+}

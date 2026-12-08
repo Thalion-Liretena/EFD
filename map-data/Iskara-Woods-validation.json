@@ -1,0 +1,156 @@
+{
+  "woods": 199,
+  "woodCells": 855,
+  "byTree": {
+    "palms": 158,
+    "woodland": 310,
+    "forest": 137,
+    "boreal-forest": 101,
+    "seasonal-forest": 38,
+    "dry-woodland": 111
+  },
+  "oases": [
+    {
+      "region": "chain-of-wells",
+      "center": [
+        70,
+        79
+      ],
+      "terrain": "dry-ground",
+      "vegetation": null
+    },
+    {
+      "region": "redstone-pass",
+      "center": [
+        88,
+        60
+      ],
+      "terrain": "rock",
+      "vegetation": {
+        "ground": "scrub",
+        "trees": null
+      }
+    },
+    {
+      "region": "scar-rim",
+      "center": [
+        83,
+        76
+      ],
+      "terrain": "rock",
+      "vegetation": null
+    },
+    {
+      "region": "thorn-barrens",
+      "center": [
+        104,
+        73
+      ],
+      "terrain": "rock",
+      "vegetation": null
+    }
+  ],
+  "byRegion": {
+    "ashbarrow-hills": {
+      "woodland": 38,
+      "forest": 19
+    },
+    "blackreed-heath": {
+      "woodland": 37,
+      "boreal-forest": 24,
+      "forest": 13
+    },
+    "breakwater-isles": {
+      "woodland": 25
+    },
+    "chain-of-wells": {
+      "palms": 22
+    },
+    "cinder-hills": {
+      "palms": 7,
+      "seasonal-forest": 6,
+      "forest": 6
+    },
+    "confluence-reach": {
+      "dry-woodland": 2
+    },
+    "crownward-march": {
+      "seasonal-forest": 19,
+      "palms": 2,
+      "woodland": 3,
+      "dry-woodland": 2,
+      "forest": 7
+    },
+    "dryward": {
+      "palms": 2,
+      "dry-woodland": 15
+    },
+    "eastreach-prairie": {
+      "woodland": 24,
+      "forest": 17
+    },
+    "embergrass": {
+      "palms": 35,
+      "dry-woodland": 28
+    },
+    "flint-heights": {
+      "dry-woodland": 8
+    },
+    "hearthrange": {
+      "boreal-forest": 32
+    },
+    "lantern-coast": {
+      "woodland": 55
+    },
+    "lower-redwater": {
+      "dry-woodland": 7
+    },
+    "redgrass-steppe": {
+      "woodland": 69,
+      "forest": 6
+    },
+    "redstone-pass": {
+      "palms": 6,
+      "dry-woodland": 31
+    },
+    "redwater-vale": {
+      "palms": 15,
+      "seasonal-forest": 13,
+      "dry-woodland": 3
+    },
+    "reedbank-reach": {
+      "woodland": 7
+    },
+    "rime-verge": {
+      "boreal-forest": 18
+    },
+    "sallow-moors": {
+      "boreal-forest": 19,
+      "forest": 19,
+      "woodland": 13
+    },
+    "scar-rim": {
+      "palms": 37
+    },
+    "serewater-vale": {
+      "palms": 11
+    },
+    "splitpine-valleys": {
+      "woodland": 10,
+      "forest": 5
+    },
+    "thorn-barrens": {
+      "palms": 21,
+      "dry-woodland": 15
+    },
+    "venn-basin": {
+      "forest": 37,
+      "woodland": 6,
+      "boreal-forest": 8
+    },
+    "westgrass": {
+      "woodland": 23,
+      "forest": 8
+    }
+  }
+}

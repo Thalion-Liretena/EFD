@@ -1,0 +1,247 @@
+{
+  "tiles": 14346,
+  "byRegion": {
+    "rime-verge": {
+      "ice": 22,
+      "peat": 44,
+      "plain": 220,
+      "rock": 154
+    },
+    "splitpine-valleys": {
+      "rock": 204,
+      "plain": 266,
+      "mud": 26,
+      "fresh-water": 24
+    },
+    "hearthrange": {
+      "rock": 343,
+      "plain": 90,
+      "ice": 23,
+      "fresh-water": 17
+    },
+    "blackfir-basin": {
+      "plain": 184,
+      "peat": 176,
+      "mud": 23,
+      "rock": 45,
+      "fresh-water": 22
+    },
+    "blackreed-heath": {
+      "peat": 217,
+      "mud": 50,
+      "plain": 67,
+      "fresh-water": 3
+    },
+    "lacquer-hills": {
+      "plain": 203,
+      "mud": 29,
+      "rock": 59,
+      "fresh-water": 4
+    },
+    "sallow-moors": {
+      "peat": 140,
+      "mud": 30,
+      "plain": 30,
+      "fresh-water": 1
+    },
+    "redgrass-steppe": {
+      "dry-ground": 434,
+      "plain": 166,
+      "rock": 67
+    },
+    "venn-basin": {
+      "plain": 292,
+      "mud": 35,
+      "fresh-water": 29
+    },
+    "alderbelt": {
+      "mud": 24,
+      "plain": 180,
+      "rock": 24,
+      "fresh-water": 12
+    },
+    "westgrass": {
+      "dry-ground": 70,
+      "plain": 153,
+      "mud": 12,
+      "fresh-water": 11
+    },
+    "crown-basin": {
+      "plain": 188,
+      "rock": 22,
+      "mud": 57,
+      "fresh-water": 18
+    },
+    "breakwater-isles": {
+      "plain": 26,
+      "sand": 9,
+      "rock": 148
+    },
+    "eastreach-prairie": {
+      "plain": 233,
+      "fresh-water": 11,
+      "mud": 27
+    },
+    "reedbank-reach": {
+      "plain": 127,
+      "mud": 21,
+      "fresh-water": 11,
+      "dry-ground": 53
+    },
+    "lantern-coast": {
+      "plain": 105,
+      "rock": 294,
+      "sand": 21
+    },
+    "reed-coast": {
+      "mud": 241,
+      "plain": 74,
+      "sand": 56,
+      "fresh-water": 5
+    },
+    "ashbarrow-hills": {
+      "rock": 153,
+      "plain": 46,
+      "dry-ground": 107
+    },
+    "reedwash": {
+      "mud": 195,
+      "fresh-water": 31,
+      "plain": 75
+    },
+    "redstone-pass": {
+      "rock": 233,
+      "dry-ground": 84,
+      "plain": 16,
+      "fresh-water": 1
+    },
+    "flint-heights": {
+      "rock": 141,
+      "dry-ground": 25
+    },
+    "crownward-march": {
+      "rock": 104,
+      "plain": 31,
+      "dry-ground": 73
+    },
+    "pearl-delta": {
+      "mud": 367,
+      "plain": 214,
+      "fresh-water": 30
+    },
+    "dryward": {
+      "dry-ground": 93,
+      "sand": 37,
+      "rock": 37,
+      "salt-flat": 13,
+      "salt-water": 5
+    },
+    "serewater-vale": {
+      "plain": 119,
+      "dry-ground": 50,
+      "rock": 20,
+      "mud": 9
+    },
+    "cinder-hills": {
+      "plain": 63,
+      "dry-ground": 62,
+      "rock": 53
+    },
+    "scar-rim": {
+      "rock": 202,
+      "dry-ground": 78,
+      "sand": 31,
+      "fresh-water": 1
+    },
+    "thorn-barrens": {
+      "rock": 205,
+      "dry-ground": 131,
+      "sand": 38,
+      "fresh-water": 1
+    },
+    "chain-of-wells": {
+      "sand": 81,
+      "dry-ground": 107,
+      "plain": 28,
+      "rock": 54,
+      "fresh-water": 1
+    },
+    "redwater-vale": {
+      "plain": 160,
+      "dry-ground": 67,
+      "rock": 27,
+      "mud": 13
+    },
+    "lower-redwater": {
+      "mud": 47,
+      "fresh-water": 7,
+      "plain": 80
+    },
+    "confluence-reach": {
+      "mud": 105,
+      "fresh-water": 7,
+      "plain": 169
+    },
+    "blackwater-basin": {
+      "fresh-water": 21,
+      "mud": 231,
+      "plain": 83
+    },
+    "siltmouth": {
+      "mud": 154,
+      "plain": 18,
+      "fresh-water": 5
+    },
+    "embergrass": {
+      "fresh-water": 14,
+      "dry-ground": 239,
+      "plain": 182,
+      "mud": 48
+    },
+    "rainward-march": {
+      "plain": 253,
+      "mud": 137,
+      "rock": 69,
+      "fresh-water": 1
+    },
+    "mossvault": {
+      "plain": 188,
+      "mud": 103,
+      "fresh-water": 11,
+      "rock": 53
+    },
+    "drowned-verge": {
+      "mud": 143,
+      "plain": 48
+    },
+    "ventward": {
+      "rock": 551,
+      "mud": 29
+    },
+    "gloamvault": {
+      "mud": 50,
+      "rock": 453
+    },
+    "spore-warrens": {
+      "mud": 397,
+      "rock": 325
+    },
+    "drowned-ways": {
+      "rock": 132,
+      "mud": 88,
+      "fresh-water": 221
+    }
+  },
+  "byTerrain": {
+    "ice": 45,
+    "peat": 577,
+    "plain": 4377,
+    "rock": 4172,
+    "mud": 2691,
+    "fresh-water": 520,
+    "dry-ground": 1673,
+    "sand": 273,
+    "salt-flat": 13,
+    "salt-water": 5
+  }
+}

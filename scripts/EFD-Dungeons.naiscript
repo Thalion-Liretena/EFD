@@ -1,0 +1,2145 @@
+/*---
+compatibilityVersion: naiscript-1.0
+id: 7c4e2b19-5d83-4a6f-b0e1-3f9a8d6c2e47
+name: EFD-Dungeons
+version: 0.11.4
+author: EFD
+description: Explorable dungeons, caves, tombs, ruins and cemeteries for EFD, with seeded maps walked cell by cell with light and sight, encounters, lootables, doors, keys and traps, entered with Enter on the EFD-Base map; requires EFD-Core v0.30.0, EFD-Base v0.139.0, EFD-Dungeons-Data v0.6.0 and EFD-Inventory v0.15.0 for loot and lights.
+memoryLimit: 32
+---*/
+/* EFD-Dungeons v0.11.4 - explorable dungeons, caves, tombs, ruins and cemeteries for EFD, with seeded maps walked cell by cell with light and sight. Requires EFD-Core v0.30.0, EFD-Base v0.140.0 (the Local Map) and EFD-Dungeons-Data v0.12.0 (the places, their levels, encounter pools, door shares and lootables); EFD-Inventory v0.15.0 takes the loot and has the lights. */
+// BEGIN CORE CLIENT
+/* EFD-Core client helper. Include this file in a module, not as a standalone script. */
+// BEGIN CORE TRANSPORT
+// Shared framed transport; included in Core and its client by core:build.
+function efdCoreTransport(api: any, receive: (sender: string, packet: any) => void) {
+  const channel='efd-core-v1', chunkSize=3000, maxSize=4*1024*1024;
+  const incoming=new Map<string,any>();
+  const discard=(key:string)=>{
+    const state=incoming.get(key);incoming.delete(key);
+    if(state?.timer!==undefined)void api.timers.clearTimeout(state.timer).catch(()=>{});
+  };
+  const send=async(target:string,packet:any)=>{
+    const json=JSON.stringify(packet);
+    if(json.length>maxSize)throw new Error('Core message exceeds 4 MiB.');
+    if(json.length<=chunkSize){await api.messaging.send(target,packet,channel);return;}
+    const id=api.uuid(),total=Math.ceil(json.length/chunkSize);
+    for(let part=0;part<total;part++)await api.messaging.send(target,{type:'efd-core/chunk',id,part,total,data:json.slice(part*chunkSize,(part+1)*chunkSize)},channel);
+  };
+  const accept=(sender:string,packet:any)=>{
+    if(packet?.protocol!==1||typeof packet.type!=='string')return;
+    receive(sender,packet);
+  };
+  const listener=api.messaging.onMessage((message:any)=>{
+    if(message.channel!==channel||typeof message.fromScriptId!=='string')return;
+    const p=message.data,sender=message.fromScriptId;
+    if(p?.type!=='efd-core/chunk'){accept(sender,p);return;}
+    if(typeof p.id!=='string'||p.id.length>100||!Number.isInteger(p.total)||p.total<1||p.total>1400||!Number.isInteger(p.part)||p.part<0||p.part>=p.total||typeof p.data!=='string'||p.data.length>chunkSize)return;
+    const key=sender+'|'+p.id;
+    let state=incoming.get(key);
+    if(!state){
+      if(incoming.size>=8)return;
+      state={total:p.total,parts:new Map(),size:0};incoming.set(key,state);
+      const packetState=state;
+      void api.timers.setTimeout(()=>{if(incoming.get(key)===packetState)discard(key);},30000).then((timer:any)=>{
+        if(incoming.get(key)===packetState)packetState.timer=timer;
+        else void api.timers.clearTimeout(timer).catch(()=>{});
+      }).catch(()=>discard(key));
+    }
+    if(state.total!==p.total)return;
+    const old=state.parts.get(p.part);
+    if(old!==undefined){if(old!==p.data)discard(key);return;}
+    state.parts.set(p.part,p.data);state.size+=p.data.length;
+    if(state.size>maxSize||[...incoming.values()].reduce((n,s)=>n+s.size,0)>maxSize*2){discard(key);return;}
+    if(state.parts.size===state.total){
+      discard(key);
+      try{accept(sender,JSON.parse(Array.from({length:state.total},(_,i)=>state.parts.get(i)).join('')));}catch(error){api.log('EFD-Core transport rejected packet: '+String(error));}
+    }
+  });
+  return {send,ready:Promise.resolve(listener),broadcast:async(packet:any)=>{
+    if(JSON.stringify(packet).length>chunkSize)throw new Error('Core discovery broadcast is too large.');
+    await api.messaging.broadcast(packet,channel);
+  },close:async()=>{for(const key of incoming.keys())discard(key);await api.messaging.unsubscribe(await listener);}};
+}
+// END CORE TRANSPORT
+function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:any)=>void}={}){
+  let peer:string|undefined,instance:string|undefined,connecting:Promise<void>|undefined,closed=false;
+  let registration:any;
+  const pending=new Map<string,any>(),buttons=new Map<string,any>(),subscribers=new Map<string,any>(),seen=new Set<string>(),listeners=new Map<string,Set<(data:any)=>any>>();
+  const report=(error:any)=>{try{options.onError?.(error);}catch{api.log('EFD-Core client error handler failed.');}};
+  const transport=efdCoreTransport(api,(sender,p)=>{void receive(sender,p).catch(report);});
+  function expire(id:string,ms:number){
+    return api.timers.setTimeout(()=>{const entry=pending.get(id);if(entry){pending.delete(id);entry.reject(new Error('EFD-Core request timed out; an in-flight write may still complete.'));}},ms);
+  }
+  async function connect():Promise<void>{
+    if(closed)throw new Error('Core client is closed.');
+    if(peer)return;
+    if(connecting)return connecting;
+    connecting=(async()=>{
+      await transport.ready;
+      const id=api.uuid();let resolve!:()=>void,reject!:(e:any)=>void;
+      const response=new Promise<void>((yes,no)=>{resolve=yes;reject=no;});
+      const timer=await expire(id,5000);pending.set(id,{resolve,reject,timer,discovery:true});
+      const packet={protocol:1,type:'efd-core/request',id,method:'core.status',params:{}};
+      const retry=(async()=>{while(pending.has(id)&&!closed){await transport.broadcast(packet);await api.timers.sleep(250);}})().catch(error=>{pending.delete(id);reject(error);});
+      try{await response;}finally{pending.delete(id);await api.timers.clearTimeout(timer);await retry;}
+    })();
+    try{await connecting;}finally{connecting=undefined;}
+  }
+  async function request(method:string,params:any={},timeoutMs=options.timeoutMs??90000):Promise<any>{
+    await connect();if(closed)throw new Error('Core client is closed.');
+    if(!Number.isInteger(timeoutMs)||timeoutMs<1||timeoutMs>300000)throw new Error('Invalid Core request timeout.');
+    if(pending.size>=256)throw new Error('Core client request limit reached.');
+    const id=api.uuid();let resolve!:(r:any)=>void,reject!:(e:any)=>void;
+    const result=new Promise<any>((yes,no)=>{resolve=yes;reject=no;});
+    const timer=await expire(id,timeoutMs);pending.set(id,{resolve,reject,timer});
+    void transport.send(peer!,{protocol:1,type:'efd-core/request',id,method,params}).catch(error=>{const entry=pending.get(id);if(entry){pending.delete(id);void api.timers.clearTimeout(timer);reject(error);}});
+    return result;
+  }
+  async function receive(sender:string,p:any){
+    if(p.type==='efd-core/available'){
+      if(peer&&instance&&(peer!==sender||instance!==p.instanceId)){
+        // Probe the announced service instead of trusting a hard-coded script ID.
+        const id=api.uuid();let resolve!:(v:any)=>void,reject!:(e:any)=>void;
+        const probe=new Promise<any>((yes,no)=>{resolve=yes;reject=no;});
+        const timer=await expire(id,5000);pending.set(id,{resolve,reject,timer,discovery:true,target:sender});
+        await transport.send(sender,{protocol:1,type:'efd-core/request',id,method:'core.status',params:{}});
+        await probe;
+        for(const[key,r]of pending){if(r.discovery)continue;pending.delete(key);await api.timers.clearTimeout(r.timer);r.reject(new Error('EFD-Core restarted; previous operation outcome may be unknown.'));}
+        seen.clear();if(registration)await request('script.register',registration.spec);
+        for(const sub of subscribers.values())await request('ai.subscribe',sub.spec);
+      }
+      return;
+    }
+    if(p.type==='efd-core/response'){
+      const r=pending.get(p.id);if(!r||(!r.discovery&&sender!==peer))return;
+      if(r.discovery){if((r.target&&r.target!==sender)||!p.ok||p.result?.name!=='EFD-Core'||p.result.protocol!==1)return;peer=sender;instance=p.result.instanceId;}
+      pending.delete(p.id);await api.timers.clearTimeout(r.timer);
+      if(p.ok)r.resolve(p.result);else r.reject(new Error(p.error??'Core operation failed.'));
+      return;
+    }
+    if(sender!==peer||p.type!=='efd-core/event')return;
+    if(p.event==='script.settings.save'||p.event==='script.settings.action'){
+      let result:any,error:string|undefined;
+      try{
+        if(!registration)throw new Error('Script is not registered.');
+        if(p.event==='script.settings.save'){
+          if(!registration.handlers.saveSettings)throw new Error('This script does not supply a settings save handler.');
+          const registered=registration,field=registered.spec.settings.elements.find((f:any)=>f.id===p.data.elementId);
+          const change={elementId:p.data.elementId,currentValue:p.data.currentValue};
+          result=await registration.handlers.saveSettings(change)??{currentValue:change.currentValue};
+          if((!result.errors||!Object.keys(result.errors).length)&&registration===registered&&registered.spec.settings.elements.includes(field)){if(field)field.currentValue=Object.prototype.hasOwnProperty.call(result,'currentValue')?result.currentValue:change.currentValue;}
+        }else{
+          const action=registration.handlers.actions?.[p.data.elementId];if(typeof action!=='function')throw new Error('Unknown settings action.');
+          result=await action({rowId:p.data.rowId,action:p.data.action,value:p.data.value})??{};
+        }
+      }catch(e){error=String(e);report(e);}
+      await request('script.settings.result',{invocationId:p.data.invocationId,...(error?{error}:{result})});return;
+    }
+    if(p.event==='script.view.get'||p.event==='script.view.save'||p.event==='script.view.action'){
+      let result:any,error:string|undefined;
+      try{
+        const view=registration?.handlers.views?.[p.data?.viewId];if(!view)throw new Error('Unknown script view.');
+        const {invocationId,...data}=p.data;
+        if(p.event==='script.view.get'){if(typeof view.get!=='function')throw new Error('This view does not supply pages.');result=await view.get(data);}
+        else if(p.event==='script.view.save'){if(typeof view.save!=='function')throw new Error('This view does not supply a save handler.');result=await view.save(data)??{currentValue:data.currentValue};}
+        else{if(typeof view.action!=='function')throw new Error('This view does not supply actions.');result=await view.action(data)??{};}
+      }catch(e){error=String(e);report(e);}
+      await request('script.settings.result',{invocationId:p.data.invocationId,...(error?{error}:{result})});return;
+    }
+    if(typeof p.event==='string'&&p.event.startsWith('generation.')){
+      for(const fn of listeners.get(p.event)??[])try{await fn(p.data);}catch(e){report(e);}
+      return;
+    }
+    if(p.event==='ui.button.click'){
+      const button=buttons.get(p.data?.buttonId);let error:string|undefined;
+      try{if(!button)throw new Error('Panel button is no longer registered.');await button.callback();}catch(e){error=String(e);report(e);}
+      await request('ui.button.result',{invocationId:p.data.invocationId,...(error?{error}:{})});return;
+    }
+    const data=p.data,sub=subscribers.get(data?.subscriptionId);if(!sub)return;
+    const key=JSON.stringify([p.event,data.cycleId,data.taskId,data.ok]);if(seen.has(key))return;seen.add(key);
+    if(seen.size>2048)seen.delete(seen.values().next().value!);
+    if(p.event==='ai.collect'){
+      try{
+        const contribution=await sub.handlers.collect?.(data);
+        await request('ai.contribute',{cycleId:data.cycleId,taskId:data.taskId,...(contribution??{skip:true})});
+      }catch(error){report(error);try{await request('ai.contribute',{cycleId:data.cycleId,taskId:data.taskId,skip:true});}catch{}}
+    }else if(p.event==='ai.result'){
+      if(!data.ok){if(sub.handlers.error)await sub.handlers.error(new Error(data.error),data);else report(new Error(data.error));return;}
+      let error:string|undefined;
+      try{await sub.handlers.result?.(data.result,data);}catch(e){error=String(e);report(e);}
+      if(data.requiresAck)await request('ai.ack',{cycleId:data.cycleId,taskId:data.taskId,error});
+    }
+  }
+  return {
+    connect,request,
+    registerScript:async(spec:any,handlers:any={})=>{
+      if(!Array.isArray(spec.buttons))throw new Error('Script registration requires a buttons array.');
+      for(const button of spec.buttons)if(button.view===undefined&&typeof handlers.buttons?.[button.buttonId]!=='function')throw new Error('Each initial button requires a local callback or a view.');
+      for(const view of spec.views??[])if(typeof handlers.views?.[view.viewId]?.get!=='function')throw new Error('Each view requires a local get handler.');
+      const previous=registration,oldButtons=new Map(buttons);
+      registration={spec:JSON.parse(JSON.stringify(spec)),handlers};buttons.clear();
+      for(const button of spec.buttons)buttons.set(button.buttonId,{spec:button,callback:handlers.buttons?.[button.buttonId]??(()=>{})});
+      try{return await request('script.register',spec);}catch(error){registration=previous;buttons.clear();for(const[key,value]of oldButtons)buttons.set(key,value);throw error;}
+    },
+    updateView:(viewId:string,pageId:string,elements:any[])=>request('script.view.update',{viewId,pageId,elements}),
+    contribute:(continuityId:string,contribution:{entries?:any[];authorsNote?:string})=>request('context.contribute',{continuityId,...contribution}),
+    preferences:()=>request('preferences.get'),
+    on:(eventName:string,handler:(data:any)=>any)=>{if(!listeners.has(eventName))listeners.set(eventName,new Set());listeners.get(eventName)!.add(handler);return ()=>listeners.get(eventName)?.delete(handler);},
+    updateSettings:async(settings:any)=>{if(!registration)throw new Error('Script is not registered.');await request('script.settings.update',{settings});registration.spec.settings=JSON.parse(JSON.stringify(settings));},
+    unregisterScript:async()=>{await request('script.unregister');registration=undefined;buttons.clear();},
+    registerButton:async(spec:any,callback:()=>any)=>{
+      if(typeof callback!=='function')throw new Error('Panel button requires a callback.');
+      const previous=buttons.get(spec.buttonId);buttons.set(spec.buttonId,{spec:{...spec},callback});
+      try{const result=await request('ui.button.register',spec);if(registration){const list=registration.spec.buttons,index=list.findIndex((b:any)=>b.buttonId===spec.buttonId);if(index<0)list.push({...spec});else list[index]={...spec};}return result;}catch(error){if(previous)buttons.set(spec.buttonId,previous);else buttons.delete(spec.buttonId);throw error;}
+    },
+    unregisterButton:async(buttonId:string)=>{await request('ui.button.unregister',{buttonId});buttons.delete(buttonId);if(registration)registration.spec.buttons=registration.spec.buttons.filter((b:any)=>b.buttonId!==buttonId);},
+    readCategory:async(categoryId:string)=>{
+      const entries:any[]=[];let snapshotId:string|undefined,offset=0;
+      try{
+        do{
+          const page=await request('lorebook.category.read',{categoryId,snapshotId,offset});
+          snapshotId=page.snapshotId;entries.push(...page.entries);
+          if(page.nextOffset===null)return entries;
+          offset=page.nextOffset;
+        }while(true);
+      }finally{
+        if(snapshotId)try{await request('lorebook.category.read',{categoryId,snapshotId,close:true},5000);}catch(error){report(error);}
+      }
+    },
+    subscribe:async(spec:any,handlers:{collect?:(event:any)=>any;result?:(result:any,event:any)=>any;error?:(error:any,event:any)=>any}={})=>{
+      if(spec.dynamic&&!handlers.collect)throw new Error('Dynamic subscriptions require a collect handler.');
+      const previous=subscribers.get(spec.subscriptionId);subscribers.set(spec.subscriptionId,{spec,handlers});
+      try{return await request('ai.subscribe',spec);}catch(error){if(previous)subscribers.set(spec.subscriptionId,previous);else subscribers.delete(spec.subscriptionId);throw error;}
+    },
+    unsubscribe:async(subscriptionId:string)=>{await request('ai.unsubscribe',{subscriptionId});subscribers.delete(subscriptionId);},
+    run:(input:any={},options:{waiting?:boolean}={})=>request('ai.run',{input,waiting:options.waiting}),
+    // options.maxTokens: output budget for this request (default 2048, the NovelAI maximum; at least 16).
+    analyze:(instructions:string,data:any,options:{waiting?:boolean;maxTokens?:number}={})=>request('ai.request',{instructions,data,waiting:options.waiting,maxTokens:options.maxTokens}),
+    close:async()=>{
+      if(closed)return;
+      if(peer&&registration)try{await request('script.unregister',{},2000);}catch{}
+      registration=undefined;
+      buttons.clear();
+      if(peer)for(const id of subscribers.keys())try{await request('ai.unsubscribe',{subscriptionId:id},2000);}catch{}
+      closed=true;subscribers.clear();for(const[id,r]of pending){pending.delete(id);await api.timers.clearTimeout(r.timer);r.reject(new Error('Core client closed.'));}
+      await transport.close();
+    }
+  };
+}
+// END CORE CLIENT
+// BEGIN DUNGEON ENGINE
+/* EFD-Dungeons engine: seeded dungeon levels (forms, natural switch, wide hallways, overground forms, decay), tower
+   storeys, multi-level specs with traversal links, and light sources. Pure functions; spliced into EFD-Dungeons by
+   scripts/EFD-Build-Dungeons.cjs. Cells: '#' blocked, '.' room, ',' corridor/doorway, 'o' open ground, 'p' path,
+   'T' tree, 'g' grave, 's' standing stone, 'a' altar, 'k' deck, 'm' mast, 'w' deep water, 'b' broken (walkable),
+   'r' rubble, 'n' niche, ' ' void (upper tower storeys), 'E' entrance, '1'-'9' traversal tiles. */
+function createEfdDungeonEngine(){
+// EFD dungeon generator sketch v14: forms, wide hallways, natural labyrinth, overground forms, decay. Seeded; every non-floor cell is blocked.
+// Cells: '#' blocked, '.' room, ',' corridor, 'E' entrance (start).
+function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+const N4=[[1,0],[-1,0],[0,1],[0,-1]],DG=[[1,1],[1,-1],[-1,1],[-1,-1]];
+
+// Binary heap on [cost, id] pairs for the Dijkstra routers.
+function heap(){const a:any[]=[];return {get length(){return a.length;},push(v:any){a.push(v);let i=a.length-1;while(i>0){const p=(i-1)>>1;if(a[p][0]<=a[i][0])break;[a[p],a[i]]=[a[i],a[p]];i=p;}},
+  pop(){const top=a[0],last=a.pop();if(a.length){a[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<a.length&&a[l][0]<a[m][0])m=l;if(r<a.length&&a[r][0]<a[m][0])m=r;if(m===i)break;[a[m],a[i]]=[a[i],a[m]];i=m;}}return top;}};}
+let G_natural=false;
+function makeGrid(W:number,H:number):any{
+  const kind=Array.from({length:H},()=>Array(W).fill('#')),owner=Array.from({length:H},()=>Array(W).fill(-1));
+  const rooms=[];
+  const inside=(x,y)=>x>0&&y>0&&x<W-1&&y<H-1;
+  const addRoom=(cells,box)=>{const k=rooms.length;rooms.push({...box,cells});for(const[x,y]of cells){kind[y][x]='.';owner[y][x]=k;}return k;};
+  const rect=(x,y,w,h)=>{const c=[];for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)c.push([i,j]);return addRoom(c,{x,y,w,h});};
+  const overlaps=(x,y,w,h,gap)=>{for(let j=y-gap;j<y+h+gap;j++)for(let i=x-gap;i<x+w+gap;i++){if(!inside(i,j)&&(i>=x&&i<x+w&&j>=y&&j<y+h))return true;if(owner[j]?.[i]>=0||kind[j]?.[i]===',')return true;}return false;};
+  const near=(x,y)=>{const o=new Set(),d=new Set();for(const[dx,dy]of N4){const k=owner[y+dy]?.[x+dx];if(k>=0)o.add(k);}for(const[dx,dy]of DG){const k=owner[y+dy]?.[x+dx];if(k>=0&&!o.has(k))d.add(k);}return {o,d};};
+  // Corridor router (Dijkstra): from a door of room `from` to any room in `targets`, or any corridor when `join`.
+  // Corridors never touch a room except as a doorway into a target, and never run beside another corridor.
+  const route=(from,targets,{join=true,wind=0.6,r})=>{
+    if(G_natural){wind=2.5;}
+    const key=(x,y)=>y*W+x,cost=new Map(),prev=new Map(),q=heap();
+    for(const[x,y]of rooms[from].cells)for(const[dx,dy]of N4){const nx=x+dx,ny=y+dy;if(!inside(nx,ny)||kind[ny][nx]!=='#')continue;const n=near(nx,ny);if(n.o.size===1&&n.d.size===0&&!cost.has(key(nx,ny))){cost.set(key(nx,ny),0);q.push([0,key(nx,ny)]);}}
+    let goal=null;
+    while(q.length&&goal===null){
+      const[c,id]=q.pop();if(c>cost.get(id))continue;
+      const x=id%W,y=(id-x)/W;
+      for(const[dx,dy]of N4){
+        const nx=x+dx,ny=y+dy,nid=key(nx,ny);if(!inside(nx,ny))continue;const t=kind[ny][nx];
+        if((t==='.'&&targets.has(owner[ny][nx]))||(join&&t===',')){goal=id;break;}
+        if(t!=='#')continue;
+        const n=near(nx,ny);if(n.d.size>0||n.o.has(from))continue;
+        if(n.o.size>0&&!(n.o.size===1&&targets.has([...n.o][0])))continue;
+        const c4=N4.some(([a,b])=>kind[ny+b]?.[nx+a]===','),c8=DG.some(([a,b])=>kind[ny+b]?.[nx+a]===',');
+        if(c8&&!c4)continue;if(c4&&!join)continue;
+        // turns cost extra, so corridors run straight instead of in stair steps
+        const p=prev.get(id),turn=!G_natural&&p!==undefined&&(p%W===x)!==(dx===0)?0.9:0;
+        const nc=c+1+turn+r()*wind;
+        if(nc<(cost.get(nid)??1e9)){cost.set(nid,nc);prev.set(nid,id);if(c4){goal=nid;break;}q.push([nc,nid]);}
+      }
+    }
+    if(goal===null)return false;
+    for(let id=goal;id!==undefined;id=prev.get(id)){const x=id%W,y=(id-x)/W;kind[y][x]=',';}
+    return true;
+  };
+  return {W,H,kind,owner,rooms,inside,addRoom,rect,overlaps,route};
+}
+
+
+// Natural switch: rooms become irregular blobs inside their box (never larger, so walls stay), corridors are carved
+// into the blob from their doors, and only the blob part that holds the room centre is kept.
+function naturalize(G,r){
+  const N4=[[1,0],[-1,0],[0,1],[0,-1]];
+  G.rooms.forEach((rm,k)=>{
+    const {x,y,w,h}=rm,cx=x+w/2,cy=y+h/2,rx=Math.max(1,w/2),ry=Math.max(1,h/2);
+    const noise=new Map();for(const[i,j]of rm.cells)noise.set(i+','+j,(r()-0.5)*0.9);
+    let keep=new Set();
+    for(const[i,j]of rm.cells){const d=((i+0.5-cx)/rx)**2+((j+0.5-cy)/ry)**2;if(d<0.95+noise.get(i+','+j))keep.add(i+','+j);}
+    for(let pass=0;pass<2;pass++){const next=new Set();for(const[i,j]of rm.cells){let n=0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(keep.has((i+a)+','+(j+b)))n++;if(n>=5)next.add(i+','+j);}keep=next;}
+    // keep the part with the centre (or the largest part)
+    const comp=(start)=>{const seen=new Set([start]),st=[start];while(st.length){const[i,j]=st.pop().split(',').map(Number);for(const[a,b]of N4){const id=(i+a)+','+(j+b);if(keep.has(id)&&!seen.has(id)){seen.add(id);st.push(id);}}}return seen;};
+    let best=new Set();for(const id of keep){if([...best].includes(id))continue;const c=comp(id);if(c.size>best.size)best=c;}
+    if(best.size<rm.cells.length*0.35)return; // too small: leave the room as it is
+    // corridor doors: carve from each door towards the centre until the blob is reached
+    const doors=[];for(const[i,j]of rm.cells)for(const[a,b]of N4){const t=G.kind[j+b]?.[i+a];if(t===','||t==='E')doors.push([i,j]);}
+    for(const[i0,j0]of doors){let i=i0,j=j0;for(let s=0;s<40&&!best.has(i+','+j);s++){best.add(i+','+j);if(Math.abs(cx-0.5-i)>Math.abs(cy-0.5-j))i+=Math.sign(cx-0.5-i);else j+=Math.sign(cy-0.5-j);}}
+    for(const[i,j]of rm.cells)if(!best.has(i+','+j)){G.kind[j][i]='#';G.owner[j][i]=-1;}
+    rm.cells=rm.cells.filter(([i,j])=>best.has(i+','+j));
+  });
+}
+
+// ---- helpers for v14
+const WALK=c=>c!==undefined&&('.,opkbE'.includes(c)||/[0-9]/.test(c));
+function line4(...args:any[]){const[x0,y0,x1,y1,put]=args;let x=x0,y=y0;put(x,y);while(x!==x1||y!==y1){const dx=x1-x,dy=y1-y;if(Math.abs(dx)>=Math.abs(dy))x+=Math.sign(dx);else y+=Math.sign(dy);put(x,y);}}
+function fillGround(G){for(let y=0;y<G.H;y++)for(let x=0;x<G.W;x++)G.kind[y][x]='o';G.doors=[];}
+// Enclosure: a rectangle (artificial) or a lumpy oval (natural) of wall/fence cells.
+function enclosure(G,r,inset){
+  const K=G.kind,W=G.W,H=G.H;let isIn;
+  if(!G_natural){const a=inset,b=inset,c=W-1-inset,d=H-1-inset;isIn=(x,y)=>x>=a&&y>=b&&x<=c&&y<=d;}
+  else{const cx=W/2,cy=H/2,rx=W/2-inset,ry=H/2-inset,ph=[r()*6.3,r()*6.3];isIn=(x,y)=>{const t=Math.atan2(y+0.5-cy,x+0.5-cx),f=1+0.07*Math.sin(3*t+ph[0])+0.05*Math.sin(5*t+ph[1]);return((x+0.5-cx)/(rx*f))**2+((y+0.5-cy)/(ry*f))**2<1;};}
+  const wall=(x,y)=>isIn(x,y)&&(G_natural?[...N4,...DG]:N4).some(([a,b])=>!isIn(x+a,y+b));
+  let x0=W,y0=H,x1=0,y1=0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(wall(x,y))K[y][x]='#';else if(isIn(x,y)){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}}
+  return {in:(x,y)=>isIn(x,y)&&!wall(x,y),wall,x0,y0,x1,y1};
+}
+// Gate: a gap of `width` cells in the enclosure, with a path out to the level edge (the way back to the world map).
+function makeGate(G,E,r,int,width,avoid?:any){
+  const K=G.kind,sides=[0,1,2,3].filter(s=>s!==avoid),side=sides[int(0,sides.length-1)],[dx,dy]=[[0,1],[0,-1],[-1,0],[1,0]][side];
+  const px=dy?1:0,py=dx?1:0,off=int(-3,3);let x=(G.W>>1)+px*off,y=(G.H>>1)+py*off;
+  while(!E.wall(x,y)){x+=dx;y+=dy;}
+  const inner=[x-dx,y-dy];let ox=x,oy=y;
+  let outer:any=null;for(let i=0;i<width;i++){let a=x+px*i,b=y+py*i;while(K[b]?.[a]!==undefined){K[b][a]='p';ox=a;oy=b;a+=dx;b+=dy;}if(i===0)outer=[ox,oy];}
+  return {inner,outer,side,dx,dy};
+}
+// Building: an outer box (walls included) split into n rooms with shared walls and inner doors, one outer door.
+function building(G,x,y,w,h,n,int,r,doorSide?:any){
+  const K=G.kind;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)K[j][i]=(i===x||j===y||i===x+w-1||j===y+h-1)?'#':'.';
+  let parts=[{x:x+1,y:y+1,w:w-2,h:h-2}];
+  while(parts.length<n){parts.sort((a,b)=>b.w*b.h-a.w*a.h);const p=parts.find(q=>q.w>=5||q.h>=5);if(!p)break;const vert=p.w>=5&&(p.h<5||p.w>=p.h),len=vert?p.w:p.h,cut=int(2,len-3);
+    parts.splice(parts.indexOf(p),1);
+    if(vert){for(let j=p.y;j<p.y+p.h;j++)K[j][p.x+cut]='#';K[p.y+int(0,p.h-1)][p.x+cut]=',';parts.push({x:p.x,y:p.y,w:cut,h:p.h},{x:p.x+cut+1,y:p.y,w:p.w-cut-1,h:p.h});}
+    else{for(let i=p.x;i<p.x+p.w;i++)K[p.y+cut][i]='#';K[p.y+cut][p.x+int(0,p.w-1)]=',';parts.push({x:p.x,y:p.y,w:p.w,h:cut},{x:p.x,y:p.y+cut+1,w:p.w,h:p.h-cut-1});}}
+  for(const p of parts){const c=[];for(let j=p.y;j<p.y+p.h;j++)for(let i=p.x;i<p.x+p.w;i++)if(K[j][i]==='.')c.push([i,j]);G.addRoom(c,p);}
+  const cand=[];for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const edge=(i===x||i===x+w-1)!==(j===y||j===y+h-1);if(!edge)continue;
+    const out=i===x?[-1,0]:i===x+w-1?[1,0]:j===y?[0,-1]:[0,1],t=K[j+out[1]]?.[i+out[0]],inn=K[j-out[1]]?.[i-out[0]];
+    const side=out[0]>0?'e':out[0]<0?'w':out[1]>0?'s':'n';if('opk'.includes(t??'#')&&inn==='.')cand.push([i,j,side,out]);}
+  let pool=doorSide?cand.filter(c=>c[2]===doorSide):cand;if(!pool.length)pool=cand;
+  pool.sort((a,b)=>Math.hypot(a[0]-G.W/2,a[1]-G.H/2)-Math.hypot(b[0]-G.W/2,b[1]-G.H/2));
+  const d=pool[int(0,Math.min(2,pool.length-1))];if(d){K[d[1]][d[0]]=',';(G.doors=G.doors||[]).push([d[0]+d[3][0],d[1]+d[3][1]]);}
+}
+// Paths from every outer door to a point (shortest way over open ground), marked with `mark`.
+function connectDoors(G,to,mark){
+  const K=G.kind,W=G.W,H=G.H;for(const[sx,sy]of G.doors??[]){const prev=new Map(),q=[[sx,sy]],k=(x,y)=>y*W+x;prev.set(k(sx,sy),-1);let hit=null;
+    while(q.length&&!hit){const[x,y]=q.shift();if(x===to[0]&&y===to[1]){hit=[x,y];break;}for(const[a,b]of N4){const nx=x+a,ny=y+b;if(nx<0||ny<0||nx>=W||ny>=H||prev.has(k(nx,ny)))continue;if(!'op'.includes(K[ny][nx]))continue;prev.set(k(nx,ny),k(x,y));q.push([nx,ny]);}}
+    if(!hit)continue;for(let id=k(hit[0],hit[1]);id!==-1;id=prev.get(id)){const x=id%W,y=(id-x)/W;if(K[y][x]==='o')K[y][x]=mark;}}
+}
+function scatterOutside(G,E,r,p){for(let y=0;y<G.H;y++)for(let x=0;x<G.W;x++)if(G.kind[y][x]==='o'&&!E.in(x,y)&&!E.wall(x,y)&&r()<p)G.kind[y][x]=r()<0.8?'T':'r';}
+
+// Wide hallways (Christian 2026-12-07): straight corridor runs of 4+ cells may grow to 2 or 3 cells wide
+// (`hall` = widest, 3 by default, 2 at size small). A grown cell never touches a room or another corridor,
+// so doorways stay one cell and walls stay closed. Natural levels grow cell by cell, so the width wobbles.
+function widen(G,o,r){
+  const max=Math.max(1,Math.min(3,o.hall??3));if(max<2)return;const K=G.kind,share=o.wide??0.5,isC=(x,y)=>K[y]?.[x]===',',runs=[];
+  for(const horiz of[true,false]){const A=horiz?G.H:G.W,B=horiz?G.W:G.H;for(let a=1;a<A-1;a++){let b=1;while(b<B-1){const at=(bb:number)=>horiz?[bb,a]:[a,bb];const isAt=(bb:number)=>{const q=at(bb);return isC(q[0],q[1]);};if(!isAt(b)){b++;continue;}let e=b;while(e+1<B-1&&isAt(e+1))e++;if(e-b+1>=4)runs.push({horiz,a,b,e});b=e+1;}}}
+  for(let i=runs.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[runs[i],runs[j]]=[runs[j],runs[i]];}
+  for(const run of runs){if(r()>share)continue;const w=max===2?2:(r()<0.6?2:3),side=r()<0.5?-1:1;
+    let layer=[];for(let b=run.b;b<=run.e;b++)layer.push(run.horiz?[b,run.a]:[run.a,b]);const own=new Set(layer.map(c=>c+''));
+    for(let l=1;l<w;l++){let cand=layer.map(([x,y])=>run.horiz?[x,y+side]:[x+side,y]).filter(([x,y])=>G.inside(x,y)&&K[y][x]==='#'&&!(G_natural&&r()<0.25));
+      const all=new Set([...own,...cand.map(c=>c+'')]);
+      cand=cand.filter(([x,y])=>{for(let q=-1;q<=1;q++)for(let p=-1;p<=1;p++){const X=x+p,Y=y+q,t=K[Y]?.[X];if(t!=='#'&&t!==undefined&&!all.has(X+','+Y))return false;}return true;});
+      // keep stretches of 3+ cells (2+ natural)
+      const ok=new Set(cand.map(c=>c+'')),keep=[];let cur=[];const flush=()=>{if(cur.length>=(G_natural?2:3))keep.push(...cur);cur=[];};
+      for(const c of layer.map(([x,y])=>run.horiz?[x,y+side]:[x+side,y])){if(ok.has(c+''))cur.push(c);else flush();}flush();
+      if(!keep.length)break;for(const[x,y]of keep){K[y][x]=',';own.add(x+','+y);}layer=keep;}}
+}
+// Overground switch for underground forms: solid rock that touches no floor becomes open ground, walls stay one cell thick;
+// the entrance moves to the nearest level edge and a path leads to the form's own entrance.
+function openGround(G,e){
+  const K=G.kind,W=G.W,H=G.H,solid=(x,y)=>{if(K[y][x]!=='#')return false;for(let q=-1;q<=1;q++)for(let p=-1;p<=1;p++){const t=K[y+q]?.[x+p];if(t!==undefined&&t!=='#')return false;}return true;};
+  const st=[];for(let x=0;x<W;x++){st.push([x,0],[x,H-1]);}for(let y=0;y<H;y++){st.push([0,y],[W-1,y]);}
+  const out=new Set<number>();while(st.length){const[x,y]=st.pop(),k=y*W+x;if(out.has(k)||x<0||y<0||x>=W||y>=H||!solid(x,y))continue;out.add(k);for(const[a,b]of N4)st.push([x+a,y+b]);}
+  for(const k of out){const x=k%W;K[(k-x)/W][x]='o';}
+  // cheapest way from the form's entrance to an edge: open ground costs 1, a wall 12 (it becomes a doorway)
+  const cost=new Map([[e[1]*W+e[0],0]]),prev=new Map(),q=heap();q.push([0,e[1]*W+e[0]]);let goal=null;
+  while(q.length){const[c,id]=q.pop();if(c>cost.get(id))continue;const x=id%W,y=(id-x)/W;if(x===0||y===0||x===W-1||y===H-1){goal=id;break;}
+    for(const[a,b]of N4){const nx=x+a,ny=y+b,t=K[ny][nx],nc=c+(t==='o'||WALK(t)?1:t==='#'?12:99);if(nc<(cost.get(ny*W+nx)??1e9)){cost.set(ny*W+nx,nc);prev.set(ny*W+nx,id);q.push([nc,ny*W+nx]);}}}
+  for(let id=goal;id!==undefined;id=prev.get(id)){const x=id%W,y=(id-x)/W;if(K[y][x]==='o')K[y][x]='p';else if(K[y][x]==='#')K[y][x]=',';}
+  const x=goal%W;return [x,(goal-x)/W];
+}
+// Decay switch (0-1): breaches in walls ('b' = broken, walkable), roofless rooms overground, rubble piles ('r').
+function decay(G,o,r){
+  const d=o.decay??0;if(!d)return;const K=G.kind,cand=[];
+  for(let y=1;y<G.H-1;y++)for(let x=1;x<G.W-1;x++)if(K[y][x]==='#')for(const[a,b]of[[1,0],[0,1]])if(WALK(K[y-b][x-a])&&WALK(K[y+b][x+a]))cand.push([x,y,a,b]);
+  const n=Math.round(cand.length*d*0.15);for(let i=0;i<n&&cand.length;i++){const[x,y,a,b]=cand[Math.floor(r()*cand.length)],len=1+Math.floor(r()*3);
+    for(let s=0;s<len;s++){const X=x+s*b,Y=y+s*a;if(K[Y]?.[X]==='#'&&WALK(K[Y-b]?.[X-a])&&WALK(K[Y+b]?.[X+a]))K[Y][X]='b';}}
+  if(o.overground)for(const rm of G.rooms)if(!rm.court&&r()<d*0.6)for(const[x,y]of rm.cells)if(K[y][x]==='.')K[y][x]='b';
+  for(let y=1;y<G.H-1;y++)for(let x=1;x<G.W-1;x++)if('.obpk,'.includes(K[y][x])&&r()<d*0.05)K[y][x]='r';
+}
+// Nothing may be cut off: rubble, graves and trees between a reached and an unreached cell are cleared.
+function ensureReach(G,start){
+  const K=G.kind,W=G.W,H=G.H;
+  for(let it=0;it<400;it++){const seen=new Set([start[1]*W+start[0]]),q=[start];
+    while(q.length){const[x,y]=q.shift();for(const[a,b]of N4){const nx=x+a,ny=y+b;if(WALK(K[ny]?.[nx])&&!seen.has(ny*W+nx)){seen.add(ny*W+nx);q.push([nx,ny]);}}}
+    let fix=null;for(let y=0;y<H&&!fix;y++)for(let x=0;x<W&&!fix;x++){if(!'rgT'.includes(K[y][x]))continue;
+      const nb=N4.map(([a,b])=>[x+a,y+b]).filter(([a,b])=>WALK(K[b]?.[a]));if(nb.some(([a,b])=>seen.has(b*W+a))&&nb.some(([a,b])=>!seen.has(b*W+a)))fix=[x,y];}
+    if(!fix)return;K[fix[1]][fix[0]]=K[fix[1]][fix[0]]==='r'?'b':'o';}
+}
+// Last safety net: every walkable cell must be reachable from the entrance. A cut-off pocket of one or two cells is
+// filled in; a larger one gets the shortest way through walls (or rubble, graves, trees) to the reached part.
+function connectAll(G,start){
+  const K=G.kind,W=G.W,H=G.H,id=(x,y)=>y*W+x;
+  for(let it=0;it<80;it++){
+    const seen=new Set([id(start[0],start[1])]),q=[start];
+    while(q.length){const[x,y]=q.shift();for(const[a,b]of N4){const nx=x+a,ny=y+b;if(WALK(K[ny]?.[nx])&&!seen.has(id(nx,ny))){seen.add(id(nx,ny));q.push([nx,ny]);}}}
+    let lost=null;for(let y=0;y<H&&!lost;y++)for(let x=0;x<W&&!lost;x++)if(WALK(K[y][x])&&!seen.has(id(x,y)))lost=[x,y];
+    if(!lost)return;
+    const part=new Set([id(lost[0],lost[1])]),pq=[lost];
+    while(pq.length){const[x,y]=pq.shift();for(const[a,b]of N4){const nx=x+a,ny=y+b;if(WALK(K[ny]?.[nx])&&!part.has(id(nx,ny))){part.add(id(nx,ny));pq.push([nx,ny]);}}}
+    // A pocket holding the entrance or a traversal tile is always carved to, never filled (v0.3.0).
+    const keep=[...part].some(k=>{const x=k%W,c=K[(k-x)/W][x];return c==='E'||/[0-9]/.test(c);});
+    const fill=()=>{for(const k of part){const x=k%W;K[(k-x)/W][x]='#';}};
+    if(part.size<=2&&!keep){fill();continue;}
+    const prev=new Map(),bq=[...part].map(k=>[k%W,(k-k%W)/W]);for(const k of part)prev.set(k,-1);let hit=null;
+    while(bq.length&&!hit){const[x,y]=bq.shift();for(const[a,b]of N4){const nx=x+a,ny=y+b,k=id(nx,ny);if(nx<1||ny<1||nx>=W-1||ny>=H-1||prev.has(k))continue;
+      if(seen.has(k)){prev.set(k,id(x,y));hit=k;break;}
+      if(!'#rgT'.includes(K[ny][nx]))continue;prev.set(k,id(x,y));bq.push([nx,ny]);}}
+    if(hit===null){if(keep)return;fill();continue;}
+    for(let k=prev.get(hit);k!==-1&&!part.has(k);k=prev.get(k)){const x=k%W,y=(k-x)/W,c=K[y][x];K[y][x]=c==='#'?',':c==='r'?'b':'o';}
+  }
+}
+
+function prune(G,o,int){
+  // fill (0-1, default 0.5): prune dead ends from their tips until only that share of the passages is left;
+  // passages between rooms and loops are never dead ends, so everything stays connected
+  const isOpen=(x,y)=>{const t=G.kind[y]?.[x];return t===','||t==='.';};
+  let total=0;for(let y=0;y<G.H;y++)for(let x=0;x<G.W;x++)if(G.kind[y][x]===',')total++;
+  const target=Math.round(total*(o.fill??0.5));
+  for(let count=total;count>target;){
+    const tips=[];for(let y=1;y<G.H-1;y++)for(let x=1;x<G.W-1;x++)if(G.kind[y][x]===','&&N4.filter(([a,b])=>isOpen(x+a,y+b)).length===1)tips.push([x,y]);
+    if(!tips.length)break;
+    const n=Math.max(1,Math.min(count-target,Math.ceil(tips.length/3)));
+    for(let i=0;i<n;i++){const k=int(0,tips.length-1);const[x,y]=tips.splice(k,1)[0];G.kind[y][x]='#';count--;}
+  }
+}
+const FORMS={
+  // Rooms anywhere, each joined to the nearest part of what is already connected.
+  scattered(G,o,r,int){
+    for(let t=0;t<5000&&G.rooms.length<o.rooms;t++){const w=int(o.minSize,o.maxSize),h=int(o.minSize,o.maxSize),x=int(1,G.W-w-1),y=int(1,G.H-h-1);if(!G.overlaps(x,y,w,h,1))G.rect(x,y,w,h);}
+    const done=new Set([0]);for(let k=1;k<G.rooms.length;k++){if(!G.route(k,done,{r}))return 'room '+k;done.add(k);}
+  },
+  // Long strung: rooms in a row (snaking into further rows when they don't fit), each joined only to the one before.
+  long(G,o,r,int){
+    // side rooms (Christian 2026-12-07): each room has a small chance (sideRooms, default 0.15) to be a side room instead
+    let side=0;for(let i=0;i<o.rooms;i++)if(r()<(o.sideRooms??0.15))side++;side=Math.min(side,Math.max(0,o.rooms-2));const total=o.rooms;o={...o,rooms:o.rooms-side};
+    const perBand=Math.max(1,Math.floor((G.W-2)/(o.minSize+3))),bands=Math.ceil(o.rooms/perBand),n=Math.ceil(o.rooms/bands);
+    const slotW=Math.floor((G.W-2)/n),bandH=Math.floor((G.H-2)/bands);
+    for(let b=0;b<bands;b++)for(let s=0;s<n&&G.rooms.length<o.rooms;s++){
+      const slot=b%2?n-1-s:s,w=int(o.minSize,Math.min(o.maxSize,slotW-3)),h=int(o.minSize,Math.min(o.maxSize,bandH-3));
+      G.rect(1+slot*slotW+int(1,slotW-w-1),1+b*bandH+int(1,bandH-h-1),w,h);
+    }
+    for(let k=1;k<G.rooms.length;k++)if(!G.route(k,new Set([k-1]),{join:false,r})&&!G.route(k,new Set([k-1]),{join:true,r}))return 'room '+k;
+    const main=G.rooms.length;
+    for(let s2=0;s2<side;s2++)for(let t=0;t<80;t++){const p=G.rooms[int(1,main-1)],w=int(o.minSize,Math.max(o.minSize,o.maxSize-2)),h=int(o.minSize,Math.max(o.minSize,o.maxSize-2));
+      const x=p.x+int(-w-6,p.w+6),y=p.y+int(-h-6,p.h+6);if(x<1||y<1||x+w>G.W-1||y+h>G.H-1||G.overlaps(x,y,w,h,1))continue;
+      const k=G.rect(x,y,w,h),pk=G.rooms.indexOf(p);if(G.route(k,new Set([pk]),{join:false,r}))break;
+      for(const[i,j]of G.rooms[k].cells){G.kind[j][i]='#';G.owner[j][i]=-1;}G.rooms.pop();}
+  },
+  // Rows: rooms lined up along one passage. `chaos` (0-1, default 0.5) breaks the order: room sizes vary,
+  // rooms sit further from the passage or shifted, the passage jogs up or down, and side stubs bend.
+  ordered(G,o,r,int){
+    const chaos=o.chaos??0.5,cy=G.H>>1,top=Math.ceil(o.rooms/2);
+    const vary=(n)=>Math.round(n*chaos);
+    let baseW=int(o.minSize,o.maxSize),baseH=int(o.minSize,Math.min(o.maxSize,cy-4));
+    const slotW=()=>baseW+1+(r()<chaos?int(1,3):0);
+    while(top*(baseW+1+2*chaos)>G.W-6&&baseW>o.minSize)baseW--;
+    // the passage: a horizontal line with jogs
+    let x=Math.max(2,(G.W-Math.round(top*(baseW+1+2*chaos))-2)>>1),y=cy;const start=[x,y],slots=[];
+    for(let i=0;i<top;i++){
+      const w=slotW();slots.push({x,y,w});
+      for(let k=0;k<w;k++)G.kind[y][x+k]=',';
+      x+=w;
+      if(i<top-1&&r()<chaos*0.6){const ny=Math.max(5,Math.min(G.H-6,y+(r()<0.5?-1:1)*int(2,3)));for(let yy=Math.min(y,ny);yy<=Math.max(y,ny);yy++)G.kind[yy][x]=',';y=ny;G.kind[y][x]=',';x++;}
+    }
+    G.kind[y][x]=',';
+    // rooms above and below each slot
+    const placed=[];
+    for(let i=0;i<o.rooms;i++){
+      const s=slots[i%top],up=i<top;
+      let ok=false;
+      for(let t=0;t<30&&!ok;t++){
+        const w=Math.max(o.minSize,Math.min(o.maxSize,baseW+(r()<chaos?int(-vary(3),vary(3)):0)));
+        const h=Math.max(o.minSize,Math.min(o.maxSize,baseH+(r()<chaos?int(-vary(3),vary(3)):0)));
+        const dist=2+(r()<chaos?int(1,3):0)+(t>10?int(0,3):0),rx=s.x+(r()<chaos?int(-vary(2),vary(2)):0)+(t>10?int(-3,3):0);
+        const ry=up?s.y-dist-h+1:s.y+dist;
+        if(rx<1||ry<1||rx+w>G.W-1||ry+h>G.H-1||G.overlaps(rx,ry,w,h,1))continue;
+        const k=G.rect(rx,ry,w,h);
+        if(G.route(k,new Set(),{join:true,r,wind:chaos*0.8})){placed.push(k);ok=true;}
+        else{for(const[cx,cy2]of G.rooms[k].cells){G.kind[cy2][cx]='#';G.owner[cy2][cx]=-1;}G.rooms.pop();}
+      }
+    }
+    return {entrance:start};
+  },
+  // Round: a round hall in the middle, rooms on a ring around it, spokes to the hall and links between neighbours.
+  round(G,o,r,int){
+    const cx=G.W>>1,cy=G.H>>1,R=int(3,5),hall=[];
+    for(let y=cy-R;y<=cy+R;y++)for(let x=cx-R;x<=cx+R;x++)if((x-cx)**2+(y-cy)**2<=R*R+R*0.8)hall.push([x,y]);
+    const H0=G.addRoom(hall,{x:cx-R,y:cy-R,w:2*R+1,h:2*R+1});
+    const off=r()*Math.PI*2,ring=[];
+    for(let i=0;i<o.rooms;i++){
+      const a=off+i*2*Math.PI/o.rooms;
+      for(let s=o.maxSize;s>=o.minSize;s--){const w=Math.max(o.minSize,s-int(0,2)),h=Math.max(o.minSize,s-int(0,2));
+        const x=Math.round(cx+Math.cos(a)*(G.W/2-o.maxSize/2-3)-w/2),y=Math.round(cy+Math.sin(a)*(G.H/2-o.maxSize/2-2)-h/2);
+        if(x>=1&&y>=1&&x+w<G.W-1&&y+h<G.H-1&&!G.overlaps(x,y,w,h,1)){ring.push(G.rect(x,y,w,h));break;}}
+    }
+    for(const k of ring)if(!G.route(k,new Set([H0]),{join:false,r,wind:0.2})&&!G.route(k,new Set([H0]),{join:true,r}))return 'room '+k;
+    for(let i=0;i<ring.length;i++)G.route(ring[i],new Set([ring[(i+1)%ring.length]]),{join:false,r,wind:0.2});
+    return {first:ring[0]};
+  },
+
+  // Warren: many small chambers close together, twisting tunnels, extra loops and dead-end stubs.
+  warren(G,o,r,int){
+    const max=Math.min(o.maxSize,o.minSize+2),mx=Math.round(G.W*0.15),my=Math.round(G.H*0.12);
+    for(let t=0;t<5000&&G.rooms.length<o.rooms;t++){const w=int(o.minSize,max),h=int(o.minSize,max),x=int(mx,G.W-mx-w),y=int(my,G.H-my-h);if(!G.overlaps(x,y,w,h,1))G.rect(x,y,w,h);}
+    const done=new Set([0]);for(let k=1;k<G.rooms.length;k++){if(!G.route(k,done,{r,wind:2.5}))return 'room '+k;done.add(k);}
+    // loops: about a third of the chambers get a second tunnel to another chamber
+    const c=k=>{const m=G.rooms[k];return[m.x+m.w/2,m.y+m.h/2];};
+    for(let k=0;k<G.rooms.length;k++)if(r()<0.35){const[ax,ay]=c(k);const others=[...G.rooms.keys()].filter(j=>j!==k).sort((i,j)=>{const[bx,by]=c(i),[dx,dy]=c(j);return Math.hypot(bx-ax,by-ay)-Math.hypot(dx-ax,dy-ay);});G.route(k,new Set([others[int(0,Math.min(2,others.length-1))]]),{join:false,r,wind:2.5});}
+    // dead-end stubs: short random tunnels from corridors
+    const ok=(x,y,px,py)=>G.inside(x,y)&&G.kind[y][x]==='#'&&[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].every(([a,b])=>{const t=G.kind[y+b]?.[x+a];return t==='#'||(Math.abs(x+a-px)+Math.abs(y+b-py)<=1&&!(x+a===x&&y+b===y))||(x+a===px&&y+b===py)||(Math.abs(x+a-px)<=1&&Math.abs(y+b-py)<=1&&t===',');});
+    const corr=[];for(let y=1;y<G.H-1;y++)for(let x=1;x<G.W-1;x++)if(G.kind[y][x]===',')corr.push([x,y]);
+    for(let s=0;s<Math.ceil(G.rooms.length/2);s++){let[x,y]=corr[int(0,corr.length-1)];const len=int(2,5);
+      for(let i=0;i<len;i++){const dirs=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>{const nx=x+a,ny=y+b;if(!G.inside(nx,ny)||G.kind[ny][nx]!=='#')return false;
+          // the new cell may touch only the cell it grows from
+          for(const[p,q]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const X=nx+p,Y=ny+q;if(X===x&&Y===y)continue;const t=G.kind[Y]?.[X];if(t!=='#'){if(Math.abs(X-x)+Math.abs(Y-y)===1)return false;if(Math.abs(X-x)<=1&&Math.abs(Y-y)<=1&&t===','&&i===0)continue;return false;}}return true;});
+        if(!dirs.length)break;const[a,b]=dirs[int(0,dirs.length-1)];x+=a;y+=b;G.kind[y][x]=',';}}
+  },
+  // Drift: a straight main tunnel, worked chambers off straight side tunnels, a few dead-end side tunnels.
+  drift(G,o,r,int){
+    const cy=G.H>>1,x0=2,x1=G.W-3;for(let x=x0;x<=x1;x++)G.kind[cy][x]=',';
+    for(let t=0;t<5000&&G.rooms.length<o.rooms;t++){const w=int(o.minSize,o.maxSize),h=int(o.minSize,Math.min(o.maxSize,cy-4)),up=r()<0.5,x=int(x0+1,x1-w),d=int(2,cy-h-2),y=up?cy-d-h:cy+d+1;
+      if(y<1||y+h>G.H-1||G.overlaps(x,y,w,h,2))continue;const k=G.rect(x,y,w,h);if(!G.route(k,new Set(),{join:true,r,wind:0.1})){for(const[i,j]of G.rooms[k].cells){G.kind[j][i]='#';G.owner[j][i]=-1;}G.rooms.pop();}}
+    // dead-end side tunnels straight off the main tunnel
+    const free=(x,y)=>{for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const t=G.kind[y+b]?.[x+a];if(t===undefined||(t!=='#'&&!(b===0&&a===0)&&!(y+b===cy)))return false;}return G.inside(x,y);};
+    for(let s=0;s<Math.ceil(o.rooms/2);s++){const x=int(x0+2,x1-2),dir=r()<0.5?-1:1,len=int(3,cy-4);const cells=[];
+      for(let i=1;i<=len;i++){const y=cy+dir*i;if(i===1?!G.inside(x,y)||G.kind[y][x-1]!=='#'||G.kind[y][x+1]!=='#'||G.kind[y][x]!=='#':!free(x,y))break;cells.push([x,y]);}
+      if(cells.length>=2)for(const[x2,y2]of cells)G.kind[y2][x2]=',';}
+    return {entrance:[x0,cy]};
+  },
+  // Axis: mirrored about the long axis: entrance hall, antechambers, main hall, sanctum; side rooms in mirrored pairs.
+  axis(G,o,r,int){
+    const cy=G.H>>1,odd=(a,b)=>{let v=int(a,b);if(v%2===0)v=v+1<=b?v+1:v-1;return v;};
+    const central=Math.min(o.rooms,o.rooms<=3?o.rooms:3+((o.rooms-3)%2));
+    const sizes=[];for(let i=0;i<central;i++){const main=i===central-2||central===1;sizes.push([main?o.maxSize+int(1,3):int(o.minSize,o.maxSize),main?odd(o.maxSize,o.maxSize+2):odd(o.minSize,o.maxSize)]);}
+    let total=sizes.reduce((a,[w])=>a+w,0),gapL=Math.max(2,Math.floor((G.W-4-total)/(central+1)));gapL=Math.min(gapL,6);
+    let x=Math.max(2,(G.W-total-gapL*(central-1))>>1);const C=[];
+    for(let i=0;i<central;i++){const[w,h]=sizes[i];const y=cy-((h-1)>>1);C.push(G.rect(x,y,w,h));if(i<central-1)for(let k=x+w;k<x+w+gapL;k++)G.kind[cy][k]=',';x+=w+gapL;}
+    // side pairs, mirrored above and below the axis
+    const span=[];for(const k of C){const m=G.rooms[k];span.push([m.x,m.x+m.w-1,m.y]);}
+    const topAt=(xx)=>{for(const[a,b,y]of span)if(xx>=a&&xx<=b)return y;return cy;};
+    let pairs=Math.floor((o.rooms-central)/2);
+    for(let t=0;t<400&&pairs>0;t++){
+      const w=int(o.minSize,o.maxSize),h=int(o.minSize,Math.min(o.maxSize,cy-5)),rx=int(2,G.W-w-2),mid=rx+(w>>1),edge=topAt(mid),d=int(1,3),y=edge-1-d-h;
+      if(y<1||mid<=span[0][0]||mid>=span[span.length-1][1])continue;const yb=2*cy-(y+h-1);
+      if(G.overlaps(rx,y,w,h,1)||G.overlaps(rx,yb,w,h,1))continue;
+      // stub cells between room and axis must touch nothing else
+      const stub=[];for(let j=y+h;j<edge;j++)stub.push(j);
+      const clean=stub.every(j=>[-1,0,1].every(a=>{const t2=G.kind[j]?.[mid+a];return a===0?t2==='#'||j===edge-1&&t2==='#':t2==='#'||(G.owner[j]?.[mid+a]>=0&&(j===y+h||j===edge-1));}));
+      if(!clean)continue;
+      G.rect(rx,y,w,h);G.rect(rx,yb,w,h);
+      for(const j of stub){G.kind[j][mid]=',';G.kind[2*cy-j][mid]=',';}
+      pairs--;
+    }
+    return {entrance:(()=>{const m=G.rooms[C[0]];return[m.x,cy];})()};
+  },
+  // Court: an open courtyard, rooms in ranges on its four sides with a door each onto the court, a gate passage out.
+  court(G,o,r,int){
+    const depth=int(o.minSize,Math.min(o.maxSize,5)),cw=int(10,Math.min(20,G.W-2*depth-8)),ch=int(6,Math.min(10,G.H-2*depth-8));
+    const cx=(G.W-cw)>>1,cyy=(G.H-ch)>>1;
+    const court=[];for(let j=cyy;j<cyy+ch;j++)for(let i=cx;i<cx+cw;i++)court.push([i,j]);
+    const CT=G.addRoom(court,{x:cx,y:cyy,w:cw,h:ch,court:true});
+    const sides=[{len:cw,horiz:true,top:true},{len:cw,horiz:true,top:false},{len:ch,horiz:false,top:true},{len:ch,horiz:false,top:false}];
+    const gateSide=int(0,3);let left=o.rooms;const per=sides.map(s=>s.len);
+    const perSum=per.reduce((a,b)=>a+b,0),counts=per.map(p=>Math.max(1,Math.round(o.rooms*p/perSum)));
+    while(counts.reduce((a,b)=>a+b,0)>o.rooms){const i=counts.indexOf(Math.max(...counts));counts[i]--;}
+    while(counts.reduce((a,b)=>a+b,0)<o.rooms){counts[int(0,3)]++;}
+    let gate=null;
+    sides.forEach((s,si)=>{
+      const n=counts[si]+(si===gateSide?1:0);if(n<=0)return;
+      // split the side into n segments with one wall between them
+      const room=s.len-(n-1);const cuts=[];let rest=room;for(let i=0;i<n;i++){const v=i===n-1?rest:Math.max(2,Math.round(room/n)+int(-1,1));cuts.push(v);rest-=v;}
+      let p=0;cuts.forEach((len,i)=>{if(len<2){p+=len+1;return;}
+        const isGate=si===gateSide&&i===Math.floor(n/2);
+        if(s.horiz){const x=cx+p,y=s.top?cyy-1-depth:cyy+ch+1,doorX=x+(len>>1),doorY=s.top?cyy-1:cyy+ch;
+          if(isGate){const out=s.top?-1:1;let yy=doorY;const cells=[];while(G.inside(doorX,yy+out)&&cells.length<depth+3){cells.push([doorX,yy]);yy+=out;}cells.push([doorX,yy]);for(const[a,b]of cells)G.kind[b][a]=',';gate=[doorX,yy];}
+          else{G.rect(x,y,len,depth);G.kind[doorY][doorX]=',';}}
+        else{const y=cyy+p,x=s.top?cx-1-depth:cx+cw+1,doorY=y+(len>>1),doorX=s.top?cx-1:cx+cw;
+          if(isGate){const out=s.top?-1:1;let xx=doorX;const cells=[];while(G.inside(xx+out,doorY)&&cells.length<depth+3){cells.push([xx,doorY]);xx+=out;}cells.push([xx,doorY]);for(const[a,b]of cells)G.kind[b][a]=',';gate=[xx,doorY];}
+          else{G.rect(x,y,depth,len);G.kind[doorY][doorX]=',';}}
+        p+=len+1;});
+    });
+    for(const[i,j]of court)G.kind[j][i]='o';
+    return {entrance:gate??[cx,cyy]};
+  },
+
+  // Floor: a building with a hallway network first (a main hallway and cross hallways, each 1-3 cells wide),
+  // the blocks between them divided into rooms. Most rooms open onto a hallway; rooms with no hallway wall
+  // are reached through a neighbour (antechambers). `chaos` (default 0.5) adds uneven splits and extra doors.
+  floor(G,o,r,int){
+    const chaos=o.chaos??0.5,N4=[[1,0],[-1,0],[0,1],[0,-1]];
+    const bw=G.W-4-int(0,6),bh=Math.min(G.H-4,int(16,G.H-4)),bx=(G.W-bw)>>1,by=(G.H-bh)>>1;
+    const hall=new Set<string>(),key=(x,y)=>x+','+y,setHall=(x,y)=>{if(x>=bx&&y>=by&&x<bx+bw&&y<by+bh)hall.add(key(x,y));};
+    // hallways with bends: a band of `w` cells that jogs sideways by 2-4 cells at random points
+    const bent=(horiz,from,to,pos,w,lo,hi)=>{const jogs=int(1,1+Math.round(3*chaos));const at=[];for(let i=0;i<jogs;i++)at.push(int(from+4,to-4-w));at.sort((a,b)=>a-b);
+      let p=pos,k=0;for(let t=from;t<to;t++){
+        if(k<at.length&&t===at[k]){k++;const np=Math.max(lo,Math.min(hi,p+(r()<0.5?-1:1)*int(2,4)));
+          for(let q=Math.min(p,np);q<Math.max(p,np)+w;q++)for(let d=0;d<w;d++)horiz?setHall(t+d,q):setHall(q,t+d);p=np;}
+        for(let d=0;d<w;d++)horiz?setHall(t,p+d):setHall(p+d,t);}
+      return p;};
+    // main hallway along the long side
+    const hmax=Math.max(1,Math.min(3,o.hall??3)),mw=int(1,hmax),my=by+Math.round(bh/2-mw/2)+int(-2,2);
+    const myEnd=bent(true,bx,bx+bw,my,mw,by+o.minSize+1,by+bh-o.minSize-1-mw);
+    // cross hallways, spaced along the main one; some reach only one side
+    const crosses=1+(o.rooms>=7?1:0)+(r()<chaos?1:0),step=Math.floor(bw/(crosses+1));
+    for(let c=1;c<=crosses;c++){const w=int(1,hmax),x0=bx+c*step+int(-2,2)-(w>>1),side=r()<chaos*0.6?(r()<0.5?-1:1):0;
+      const lo=bx+c*step-Math.floor(step/2)+2,hi=bx+c*step+Math.floor(step/2)-2-w;
+      if(side===0)bent(false,by,by+bh,x0,w,lo,hi);
+      else{// half hallway: from the main hallway to one edge (it may start a little off the main one's line and is joined by the jog code)
+        const y0=side>0?my:by,y1=side<0?my+mw:by+bh;bent(false,y0,y1,x0,w,lo,hi);}}
+    // free cells: building cells not hallway and not next to a hallway (a wall line around every hallway)
+    const free=(x,y)=>{if(x<bx||y<by||x>=bx+bw||y>=by+bh||hall.has(key(x,y)))return false;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(hall.has(key(x+a,y+b)))return false;return true;};
+    const used=new Set(),blocks=[];
+    for(let y=by;y<by+bh;y++)for(let x=bx;x<bx+bw;x++){if(!free(x,y)||used.has(key(x,y)))continue;
+      let w=0;while(free(x+w,y)&&!used.has(key(x+w,y)))w++;let h=1;
+      while([...Array(w).keys()].every(i=>free(x+i,y+h)&&!used.has(key(x+i,y+h))))h++;
+      // reserve a wall line around the block so blocks never touch
+      for(let j=y-1;j<=y+h;j++)for(let i=x-1;i<=x+w;i++)used.add(key(i,j));
+      if(w>=o.minSize&&h>=o.minSize)blocks.push({x,y,w,h});}
+    // rooms per block by area, then split each block (binary space partition, shared one-cell walls)
+    const area=blocks.reduce((a,b)=>a+b.w*b.h,0),min=o.minSize,parts=[];
+    blocks.forEach(b=>{let want=Math.max(1,Math.round(o.rooms*b.w*b.h/area));let ps=[b];
+      while(ps.length<want||ps.some(p=>p.w>o.maxSize+3&&p.h>o.maxSize+3)){ps.sort((a,c)=>c.w*c.h-a.w*a.h);const p=ps.find(q=>q.w>=2*min+1||q.h>=2*min+1);if(!p)break;
+        const vert=p.w>=2*min+1&&(p.h<2*min+1||p.w>=p.h);const len=vert?p.w:p.h,mid=len>>1,spread=Math.max(0,Math.min(mid-min,Math.round((len/2-min)*chaos))),cut=mid+int(-spread,spread);
+        ps.splice(ps.indexOf(p),1);if(vert)ps.push({x:p.x,y:p.y,w:cut,h:p.h},{x:p.x+cut+1,y:p.y,w:p.w-cut-1,h:p.h});else ps.push({x:p.x,y:p.y,w:p.w,h:cut},{x:p.x,y:p.y+cut+1,w:p.w,h:p.h-cut-1});
+        if(ps.length>want+4)break;}
+      parts.push(...ps);});
+    parts.sort((a,b)=>a.y-b.y||a.x-b.x);
+    const ids=parts.map(p=>G.rect(p.x,p.y,p.w,p.h));
+    for(const k of hall){const[x,y]=k.split(',').map(Number);G.kind[y][x]=',';}
+    // wall cells between a room and a hallway, and between two rooms
+    const hallDoors=new Map(),roomDoors=new Map();
+    for(let y=by;y<by+bh;y++)for(let x=bx;x<bx+bw;x++){if(G.kind[y][x]!=='#')continue;
+      for(const[a,b]of[[1,0],[0,1]]){const p=[G.owner[y-b]?.[x-a],G.owner[y+b]?.[x+a]],t=[G.kind[y-b]?.[x-a],G.kind[y+b]?.[x+a]];
+        if(p[0]>=0&&p[1]>=0&&p[0]!==p[1]){const k=Math.min(...p)+'-'+Math.max(...p);(roomDoors.get(k)??roomDoors.set(k,[]).get(k)).push([x,y]);}
+        for(const s of[0,1])if(p[s]>=0&&t[1-s]===','){(hallDoors.get(p[s])??hallDoors.set(p[s],[]).get(p[s])).push([x,y]);}}}
+    const pick=l=>{const inner=l.length>2?l.slice(1,-1):l;return inner[int(0,inner.length-1)];};
+    const open=new Set();
+    // most rooms get a hallway door; some that also have a neighbour become antechamber pairs instead
+    for(const k of ids){const hd=hallDoors.get(k);if(!hd)continue;const hasNb=[...roomDoors.keys()].some(e=>e.split('-').map(Number).includes(k));
+      if(hasNb&&open.size>0&&r()<chaos*0.3)continue;const[x,y]=pick(hd);G.kind[y][x]=',';open.add(k);}
+    // the rest: a door to a neighbour that is already reached, repeated until everything is reached
+    for(let pass=0;pass<ids.length;pass++)for(const k of ids){if(open.has(k))continue;
+      const e=[...roomDoors.entries()].find(([e])=>{const[a,b]=e.split('-').map(Number);return(a===k&&open.has(b))||(b===k&&open.has(a));});
+      if(e){const[x,y]=pick(e[1]);G.kind[y][x]=',';open.add(k);}}
+    // a few extra doors between rooms
+    for(const[,cells]of roomDoors)if(r()<chaos*0.15){const[x,y]=pick(cells);G.kind[y][x]=',';}
+    // entrance: the main hallway's end in the outer wall
+    const ex=bx-1;for(let y=my;y<my+mw;y++)G.kind[y][ex]=',';
+    return {entrance:[ex,my+(mw>>1)]};
+  },
+  // Maze: a labyrinth of one-cell passages filling the level; rooms sit inside it on odd cells, a few loops.
+  maze(G,o,r,int){
+    if(G_natural)return FORMS.mazeNatural(G,o,r,int);
+    const odd=(a,b)=>{let v=int(a,b);if(v%2===0)v=v+1<=b?v+1:v-1;return v;};
+    for(let t=0;t<5000&&G.rooms.length<o.rooms;t++){const w=odd(o.minSize,o.maxSize),h=odd(o.minSize,o.maxSize);const x=odd(1,G.W-w-2),y=odd(1,G.H-h-2);if(x+w<G.W-1&&y+h<G.H-1&&!G.overlaps(x,y,w,h,2))G.rect(x,y,w,h);}
+    const maxX=(G.W-2)%2?G.W-2:G.W-3,maxY=(G.H-2)%2?G.H-2:G.H-3;
+    const node=(x,y)=>G.owner[y][x]>=0?'r'+G.owner[y][x]:x+','+y;
+    const nb=(id)=>{const cells=id[0]==='r'?G.rooms[+id.slice(1)].cells:[id.split(',').map(Number)];const out=[];
+      for(const[x,y]of cells)for(const[dx,dy]of N4){const nx=x+2*dx,ny=y+2*dy;if(nx<1||ny<1||nx>maxX||ny>maxY)continue;if(G.owner[y+dy][x+dx]>=0)continue;
+        if(nx%2&&ny%2){const t=node(nx,ny);if(t!==id)out.push([t,x+dx,y+dy]);}}return out;};
+    const seen=new Set(),start=G.rooms.length?'r0':'1,1',stack=[start];seen.add(start);
+    const open=(id)=>{if(id[0]!=='r'){const[x,y]=id.split(',').map(Number);G.kind[y][x]=',';}};
+    open(start);
+    while(stack.length){const cur=stack[stack.length-1],c=nb(cur).filter(([t])=>!seen.has(t));
+      if(!c.length){stack.pop();continue;}const[t,wx,wy]=c[int(0,c.length-1)];G.kind[wy][wx]=',';seen.add(t);open(t);stack.push(t);}
+    prune(G,o,int);
+    // a few loops: open walls between two passages
+    for(let y=1;y<=maxY;y++)for(let x=1;x<=maxX;x++)if(G.kind[y][x]==='#'&&(x+y)%2===1&&G.owner[y][x]<0){
+      const h=G.kind[y][x-1]===','&&G.kind[y][x+1]===',',v=G.kind[y-1]?.[x]===','&&G.kind[y+1]?.[x]===',';
+      if((h||v)&&r()<0.06)G.kind[y][x]=',';}
+  }
+  ,
+  // Natural labyrinth (Christian 2026-12-07: more organic): scattered nodes, a random depth-first tree of
+  // wiggly tunnels between neighbouring nodes and rooms, a few loops, then dead ends pruned by `fill`.
+  mazeNatural(G,o,r,int){
+    for(let t=0;t<5000&&G.rooms.length<o.rooms;t++){const w=int(o.minSize,o.maxSize),h=int(o.minSize,o.maxSize),x=int(2,G.W-w-2),y=int(2,G.H-h-2);if(!G.overlaps(x,y,w,h,3))G.rect(x,y,w,h);}
+    const D=4,K=G.kind,nodes=G.rooms.map((m,k)=>({x:m.x+(m.w>>1),y:m.y+(m.h>>1),room:k}));
+    const boxDist=(x,y,m)=>Math.hypot(Math.max(m.x-x,0,x-(m.x+m.w-1)),Math.max(m.y-y,0,y-(m.y+m.h-1)));
+    for(let t=0;t<6000;t++){const x=int(2,G.W-3),y=int(2,G.H-3);if(G.rooms.some(m=>boxDist(x,y,m)<3))continue;
+      if(nodes.every(n=>n.room!=null?boxDist(x,y,G.rooms[n.room])>=D-1:Math.hypot(n.x-x,n.y-y)>=D))nodes.push({x,y});}
+    const nd=(a,b)=>{const A=nodes[a],B=nodes[b];if(A.room!=null&&B.room!=null)return 99;if(A.room!=null)return boxDist(B.x,B.y,G.rooms[A.room]);if(B.room!=null)return boxDist(A.x,A.y,G.rooms[B.room]);return Math.hypot(A.x-B.x,A.y-B.y);};
+    const nbrs=nodes.map((_,a)=>nodes.map((_,b)=>b).filter(b=>b!==a&&nd(a,b)<=D*1.8));
+    const carved=new Set(),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+    const ep=(N,O)=>{if(N.room==null)return[N.x,N.y];const m=G.rooms[N.room];let x=cl(O.x,m.x-1,m.x+m.w),y=cl(O.y,m.y-1,m.y+m.h);
+      if((x<m.x||x>=m.x+m.w)&&(y<m.y||y>=m.y+m.h)){if(Math.abs(O.x-(m.x+m.w/2))/m.w>Math.abs(O.y-(m.y+m.h/2))/m.h)y=cl(O.y,m.y,m.y+m.h-1);else x=cl(O.x,m.x,m.x+m.w-1);}return[x,y];};
+    const tryEdge=(a,b)=>{
+      const A=nodes[a],B=nodes[b],pts=[ep(A,B),ep(B,A)];let poly=pts;
+      for(let lv=0;lv<2;lv++){const np=[poly[0]];for(let i=1;i<poly.length;i++){const p=poly[i-1],q=poly[i],len=Math.hypot(q[0]-p[0],q[1]-p[1])||1,off=(r()-0.5)*0.8*len;
+        np.push([Math.round((p[0]+q[0])/2-(q[1]-p[1])/len*off),Math.round((p[1]+q[1])/2+(q[0]-p[0])/len*off)],q);}poly=np;}
+      const cells=[],seen=new Set();for(let i=1;i<poly.length;i++)line4(...poly[i-1],...poly[i],(x,y)=>{const k=x+','+y;if(!seen.has(k)){seen.add(k);cells.push([x,y]);}});
+      const at=(x,y,P)=>Math.max(Math.abs(x-P[0]),Math.abs(y-P[1]));
+      for(const[x,y]of cells){
+        if(!G.inside(x,y)||G.owner[y][x]>=0)return false;
+        const endPt=(A.room==null&&at(x,y,pts[0])===0)||(B.room==null&&at(x,y,pts[1])===0);
+        if(K[y][x]!=='#'&&!endPt)return false;
+        const nearEnd=(A.room==null&&at(x,y,pts[0])<=2)||(B.room==null&&at(x,y,pts[1])<=2);
+        for(let q=-1;q<=1;q++)for(let p=-1;p<=1;p++){if(!p&&!q)continue;const X=x+p,Y=y+q,ow=G.owner[Y]?.[X];
+          if(ow>=0){if(!((A.room===ow&&at(x,y,pts[0])===0)||(B.room===ow&&at(x,y,pts[1])===0)))return false;}
+          else if(carved.has(X+','+Y)&&!seen.has(X+','+Y)&&!nearEnd)return false;}
+      }
+      for(const[x,y]of cells){K[y][x]=',';carved.add(x+','+y);}return true;};
+    const shuffle=l=>{for(let i=l.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[l[i],l[j]]=[l[j],l[i]];}return l;};
+    const seen=new Set([0]),stack=[0];
+    while(stack.length){const a=stack[stack.length-1];let moved=false;
+      for(const b of shuffle(nbrs[a].filter(b=>!seen.has(b)))){let ok=false;for(let t=0;t<4&&!ok;t++)ok=tryEdge(a,b);if(ok){seen.add(b);stack.push(b);moved=true;break;}}
+      if(!moved)stack.pop();}
+    for(const a of seen)for(const b of nbrs[a])if(a<b&&seen.has(b)&&r()<0.08)tryEdge(a,b);
+    const reached=new Set([...seen].filter(i=>nodes[i].room!=null).map(i=>nodes[i].room));
+    for(let k=0;k<G.rooms.length;k++)if(!reached.has(k)){if(G.route(k,reached,{join:true,r}))reached.add(k);}
+    prune(G,o,int);
+    return {first:0};
+  },
+  // Catacomb: a dense grid of narrow aisles lined with burial niches ('n', blocked fixtures), a few chambers.
+  // Natural: aisles jog by a cell now and then and niches are irregular.
+  catacomb(G,o,r,int){
+    // (EFD-Dungeons 0.10.1) About half the room count as chambers (ossuaries, burial halls), at least 4 by 3, opened
+    // straight onto the aisles that pass them.
+    const chaos=o.chaos??0.5,nat=G_natural,P=nat?5:4,K=G.kind,chambers=Math.max(2,Math.round(o.rooms/2)),lo=Math.max(3,o.minSize);
+    for(let t=0;t<4000&&G.rooms.length<chambers;t++){const w=int(lo+1,Math.max(lo+1,o.maxSize)),h=int(lo,Math.max(lo,o.maxSize-2)),x=int(3,G.W-w-3),y=int(3,G.H-h-3);if(!G.overlaps(x,y,w,h,3))G.rect(x,y,w,h);}
+    const blocked=(x,y)=>G.rooms.some(m=>x>=m.x-1&&x<m.x+m.w+1&&y>=m.y-1&&y<m.y+m.h+1);
+    const x0=2,x1=G.W-3,rows=[];for(let y=2;y<=G.H-3;y+=P)rows.push(y);
+    // row y per column (natural rows jog by one cell)
+    const rowY=rows.map(y=>{const l=[];let v=y;for(let x=0;x<G.W;x++){if(nat&&x>x0+2&&r()<0.08)v=Math.max(y-1,Math.min(y+1,v+(r()<0.5?-1:1)));l.push(v);}return l;});
+    const aisle=new Set<string>(),key=(x,y)=>x+','+y,segs=[];
+    rowY.forEach((l,k)=>{let seg=[];for(let x=x0;x<=x1;x++){const y=l[x],py=l[x-1]??y;for(let yy=Math.min(y,py);yy<=Math.max(y,py);yy++)if(!blocked(x,yy))seg.push(key(x,yy));}segs.push({cells:seg,row:true});});
+    const step=int(6,9);let cols=[];for(let x=x0+int(0,3);x<=x1;x+=step+(r()<chaos?int(-2,2):0))cols.push(x);
+    for(let k=0;k<rowY.length-1;k++)for(const x of cols){const seg=[];for(let y=rowY[k][x];y<=rowY[k+1][x];y++)if(!blocked(x,y))seg.push(key(x,y));segs.push({cells:seg,row:false});}
+    // rows are cut into pieces between columns so pieces can drop out
+    const pieces=[];for(const s of segs){if(!s.row){pieces.push(s.cells);continue;}let cur=[];for(const c of s.cells){cur.push(c);const x=+c.split(',')[0];if(cols.includes(x)){pieces.push(cur);cur=[c];}}if(cur.length)pieces.push(cur);}
+    for(const p of pieces)for(const c of p)aisle.add(c);
+    const connected=(set)=>{const st=[set.values().next().value],seenC=new Set(st);while(st.length){const[x,y]=st.pop().split(',').map(Number);for(const[a,b]of N4){const k=key(x+a,y+b);if(set.has(k)&&!seenC.has(k)){seenC.add(k);st.push(k);}}}return seenC.size===set.size;};
+    for(const p of pieces)if(r()<chaos*0.35){const keep=new Set(aisle);for(const c of p)keep.delete(c);for(const q of pieces)if(q!==p)for(const c of q)keep.add(c);
+      const trial=new Set([...aisle].filter(c=>!p.includes(c)||pieces.some(q=>q!==p&&q.includes(c))));if(trial.size&&connected(trial)){aisle.clear();for(const c of trial)aisle.add(c);}}
+    for(const c of aisle){const[x,y]=c.split(',').map(Number);K[y][x]=',';}
+    // openings: a wall cell between a chamber's edge and an aisle two cells out; up to three per chamber, on different sides
+    G.rooms.forEach((m,k)=>{const opts=[];
+      for(let x=m.x;x<m.x+m.w;x++){if(K[m.y-2]?.[x]===',')opts.push([x,m.y-1,'n']);if(K[m.y+m.h+1]?.[x]===',')opts.push([x,m.y+m.h,'s']);}
+      for(let y=m.y;y<m.y+m.h;y++){if(K[y][m.x-2]===',')opts.push([m.x-1,y,'w']);if(K[y][m.x+m.w+1]===',')opts.push([m.x+m.w,y,'e']);}
+      const sides=new Set();for(const [x,y,d] of opts.sort(()=>r()-0.5)){if(sides.has(d)||sides.size>=3)continue;sides.add(d);K[y][x]=',';}
+      if(!sides.size)G.route(k,new Set(),{join:true,r,wind:0.2});});
+    // niches: wall cells beside an aisle that touch nothing else
+    const lone=(x,y,fx,fy)=>{for(let q=-1;q<=1;q++)for(let p=-1;p<=1;p++){const X=x+p,Y=y+q;if((!p&&!q)||(Math.abs(X-fx)+Math.abs(Y-fy)<=1&&!(X===fx&&Y===fy)&&Math.abs(X-fx)<=1&&Math.abs(Y-fy)<=1&&K[Y]?.[X]===','))continue;const t=K[Y]?.[X];if(t!=='#'&&t!==undefined&&!(X===fx&&Y===fy)&&t!==',')return false;if(t===','&&!(X===fx&&Y===fy)&&Math.abs(X-fx)+Math.abs(Y-fy)>1)return false;}return G.inside(x,y);};
+    for(let y=1;y<G.H-1;y++)for(let x=1;x<G.W-1;x++){if(K[y][x]!==',')continue;for(const[a,b]of[[0,-1],[0,1]]){const nx=x+a,ny=y+b;if(K[ny][nx]!=='#'||(nat?r()<0.35:(x%2)))continue;if(N4.filter(([p,q])=>K[ny+q]?.[nx+p]!=='#'&&K[ny+q]?.[nx+p]!=='n').length!==1)continue;
+      if([[1,1],[-1,1],[1,-1],[-1,-1]].some(([p,q])=>{const t=K[ny+q]?.[nx+p];return t==='.'||t==='n';}))continue;if(N4.some(([p,q])=>K[ny+q]?.[nx+p]==='n'))continue;K[ny][nx]='n';}}
+    const ry=rowY[0][x0];let ex=x0;while(K[ry][ex]!==','&&ex<x1)ex++;for(let x=1;x<ex;x++)K[ry][x]=',';
+    return {entrance:[1,ry],noWiden:true};
+  },
+  // Ring: one loop passage, rooms inside it (a sanctum in the middle) and outside it, a gate passage out.
+  ring(G,o,r,int){
+    const K=G.kind,cx=G.W>>1,cy=G.H>>1,band=Math.min(o.maxSize,6)+3,rx=(G.W>>1)-band-1,ry=(G.H>>1)-band-1;
+    const ring=[];
+    if(!G_natural){const x0=cx-rx,x1=cx+rx,y0=cy-ry,y1=cy+ry;for(let x=x0;x<=x1;x++){ring.push([x,y0],[x,y1]);}for(let y=y0;y<=y1;y++){ring.push([x0,y],[x1,y]);}}
+    else{const ph=[r()*6.3,r()*6.3],pts=[];for(let i=0;i<=64;i++){const t=i/64*Math.PI*2,f=1+0.09*Math.sin(2*t+ph[0])+0.06*Math.sin(3*t+ph[1]);pts.push([Math.round(cx+Math.cos(t)*rx*f),Math.round(cy+Math.sin(t)*ry*f)]);}
+      for(let i=1;i<pts.length;i++)line4(...pts[i-1],...pts[i],(x,y)=>ring.push([x,y]));}
+    for(const[x,y]of ring)K[y][x]=',';
+    // gate passage from the bottom of the ring to the edge
+    let gx=cx+int(-3,3),gy=cy;while(K[gy][gx]!==','||gy<cy+2)gy++;for(let y=gy;y<G.H-1;y++)K[y][gx]=',';
+    const inner=Math.max(1,Math.round(o.rooms*0.35)),inside=(x,y,w,h)=>{const pts=[[x,y],[x+w-1,y],[x,y+h-1],[x+w-1,y+h-1]];return pts.every(([a,b])=>((a-cx)/(rx-1))**2+((b-cy)/(ry-1))**2<(G_natural?0.7:1.6)&&Math.abs(a-cx)<rx-1&&Math.abs(b-cy)<ry-1);};
+    const sw=Math.min(o.maxSize+2,2*rx-5),sh=Math.min(o.maxSize,2*ry-5);if(sw>=o.minSize&&sh>=o.minSize)G.rect(cx-(sw>>1),cy-(sh>>1),sw,sh);
+    const tryRoom=(wantIn)=>{for(let t=0;t<300;t++){const w=int(o.minSize,o.maxSize),h=int(o.minSize,Math.min(o.maxSize,band-2)),x=int(1,G.W-w-1),y=int(1,G.H-h-1);
+      if(inside(x,y,w,h)!==wantIn||G.overlaps(x,y,w,h,1))continue;const k=G.rect(x,y,w,h);if(G.route(k,new Set(),{join:true,r,wind:0.2}))return true;for(const[i,j]of G.rooms[k].cells){K[j][i]='#';G.owner[j][i]=-1;}G.rooms.pop();}return false;};
+    if(G.rooms.length&&!G.route(0,new Set(),{join:true,r,wind:0.2}))return 'sanctum';
+    for(let i=G.rooms.length;i<inner;i++)tryRoom(true);
+    while(G.rooms.length<o.rooms&&tryRoom(false));
+    return {entrance:[gx,G.H-2]};
+  },
+  // Spiral: one passage winding inward from the edge to a sanctum in the middle; rooms between the turns.
+  spiral(G,o,r,int){
+    const K=G.kind,D=Math.max(o.minSize+3,5),path=[];
+    if(!G_natural){let L=2,T=2,R=G.W-3,B=G.H-3,x=1,y=T,dir=0;path.push([x,y]);
+      const go=(tx,ty)=>{while(x!==tx||y!==ty){x+=Math.sign(tx-x);y+=Math.sign(ty-y);path.push([x,y]);}};
+      for(let i=0;i<40;i++){if(R-L<D||B-T<D)break;
+        if(dir===0){go(R,T);T+=D;}else if(dir===1){go(R,B);R-=D;}else if(dir===2){go(L,B);B-=D;}else{go(L,T);L+=D;}dir=(dir+1)%4;}}
+    else{const cx=G.W/2,cy=G.H/2,sx=(G.W/2-2)/(G.H/2-2),rmax=G.H/2-2,b=D/(2*Math.PI),pts=[];
+      for(let t=0;;t+=0.05){const rr=rmax-b*t;if(rr<D*0.9)break;pts.push([Math.round(cx+Math.cos(t)*rr*sx),Math.round(cy+Math.sin(t)*rr)]);}
+      for(let x=G.W-2;x>pts[0][0];x--)path.push([x,pts[0][1]]);for(let i=1;i<pts.length;i++)line4(...pts[i-1],...pts[i],(x,y)=>path.push([x,y]));}
+    for(const[x,y]of path)K[y][x]=',';
+    const end=path[path.length-1];
+    // (EFD-Dungeons 0.10.1) Rooms lie inside the outer turn, between the turns, never outside the spiral.
+    const ecx=G.W/2,ecy=G.H/2,erx=(G.W/2-2)-1,ery=(G.H/2-2)-1;
+    const within=(x,y,w,h)=>G_natural?[[x,y],[x+w-1,y],[x,y+h-1],[x+w-1,y+h-1]].every(([a,b])=>((a-ecx)/erx)**2+((b-ecy)/ery)**2<=1):x>=3&&y>=3&&x+w<=G.W-3&&y+h<=G.H-3;
+    // sanctum near the end of the passage
+    for(let s=o.maxSize+1;s>=o.minSize;s--){let done=false;for(let t=0;t<60&&!done;t++){const w=s,h=Math.max(o.minSize,s-1),x=end[0]+int(-w-2,2),y=end[1]+int(-h-2,2);
+      if(x<1||y<1||x+w>G.W-1||y+h>G.H-1||G.overlaps(x,y,w,h,1))continue;const k=G.rect(x,y,w,h);if(G.route(k,new Set(),{join:true,r,wind:0.1}))done=true;else{for(const[i,j]of G.rooms[k].cells){K[j][i]='#';G.owner[j][i]=-1;}G.rooms.pop();}}if(done)break;}
+    for(let t=0;t<4000&&G.rooms.length<o.rooms;t++){const w=int(o.minSize,Math.min(o.maxSize,D-3+2)),h=int(o.minSize,Math.min(o.maxSize,D-3)),x=int(1,G.W-w-1),y=int(1,G.H-h-1);
+      if(!within(x,y,w,h)||G.overlaps(x,y,w,h,1))continue;const k=G.rect(x,y,w,h);if(!G.route(k,new Set(),{join:true,r,wind:0.2})){for(const[i,j]of G.rooms[k].cells){K[j][i]='#';G.owner[j][i]=-1;}G.rooms.pop();}}
+    return {entrance:path[0]};
+  },
+  // Branch: a tree that keeps splitting; every new room hangs off one earlier room, so there are no loops.
+  branch(G,o,r,int){
+    const K=G.kind,w0=int(o.minSize,o.maxSize),h0=int(o.minSize,o.maxSize);G.rect(2,(G.H-h0)>>1,w0,h0);
+    const kids=[0],c=k=>{const m=G.rooms[k];return[m.x+m.w/2,m.y+m.h/2];},root=c(0);
+    for(let t=0;t<3000&&G.rooms.length<o.rooms;t++){
+      const open=[...G.rooms.keys()].filter(k=>kids[k]<3),p=r()<0.6?open[open.length-1-int(0,Math.min(2,open.length-1))]:open[int(0,open.length-1)];
+      const[px,py]=c(p),base=p===0?0:Math.atan2(py-root[1],px-root[0]),a=base+(r()-0.5)*2.6,w=int(o.minSize,o.maxSize),h=int(o.minSize,o.maxSize),d=int(4,9)+Math.max(w,h)/2+Math.max(G.rooms[p].w,G.rooms[p].h)/2;
+      const x=Math.round(px+Math.cos(a)*d-w/2),y=Math.round(py+Math.sin(a)*d-h/2);
+      if(x<1||y<1||x+w>G.W-1||y+h>G.H-1||G.overlaps(x,y,w,h,1))continue;
+      const k=G.rect(x,y,w,h);if(G.route(k,new Set([p]),{join:true,r,wind:1.2})){kids[p]++;kids.push(0);}else{for(const[i,j]of G.rooms[k].cells){K[j][i]='#';G.owner[j][i]=-1;}G.rooms.pop();}}
+    return {first:0};
+  },
+  // Cluster: several small hubs (a chamber with rooms around it), linked to each other by long tunnels.
+  cluster(G,o,r,int){
+    const K=G.kind,groups=Math.max(2,Math.round(o.rooms/4)),hubs=[],cs=[];
+    for(let g=0;g<groups;g++){let best=null,bd=-1;for(let t=0;t<30;t++){const x=int(7,G.W-8),y=int(6,G.H-7),d=cs.length?Math.min(...cs.map(([a,b])=>Math.hypot(a-x,b-y))):99;if(d>bd){bd=d;best=[x,y];}}
+      const s=int(Math.max(o.minSize,o.maxSize-2),o.maxSize),hx=best[0]-(s>>1),hy=best[1]-(s>>1);if(!G.overlaps(hx,hy,s,s,2)&&hx>0&&hy>0&&hx+s<G.W-1&&hy+s<G.H-1){hubs.push(G.rect(hx,hy,s,s));cs.push(best);}}
+    let left=o.rooms-hubs.length;
+    hubs.forEach((hk,gi)=>{let n=Math.ceil(left/(hubs.length-gi));left-=n;const m=G.rooms[hk],[hx,hy]=[m.x+m.w/2,m.y+m.h/2];
+      for(let t=0;t<200&&n>0;t++){const a=r()*Math.PI*2,w=int(o.minSize,Math.max(o.minSize,o.maxSize-2)),h=int(o.minSize,Math.max(o.minSize,o.maxSize-2)),d=m.w/2+int(3,5)+Math.max(w,h)/2;
+        const x=Math.round(hx+Math.cos(a)*d-w/2),y=Math.round(hy+Math.sin(a)*d-h/2);if(x<1||y<1||x+w>G.W-1||y+h>G.H-1||G.overlaps(x,y,w,h,1))continue;
+        const k=G.rect(x,y,w,h);if(G.route(k,new Set([hk]),{join:false,r,wind:0.3}))n--;else{for(const[i,j]of G.rooms[k].cells){K[j][i]='#';G.owner[j][i]=-1;}G.rooms.pop();}}});
+    // long tunnels: a minimum spanning tree over the hubs
+    const inT=new Set([0]);while(inT.size<hubs.length){let best=null;for(const a of inT)for(let b=0;b<hubs.length;b++)if(!inT.has(b)){const d=Math.hypot(cs[a][0]-cs[b][0],cs[a][1]-cs[b][1]);if(!best||d<best[2])best=[a,b,d];}
+      if(!G.route(hubs[best[1]],new Set([hubs[best[0]]]),{join:false,r,wind:1.5})&&!G.route(hubs[best[1]],new Set([hubs[best[0]]]),{join:true,r,wind:1.5}))return 'hub '+best[1];inT.add(best[1]);}
+    return {first:hubs[0]};
+  },
+
+  // ---- Overground forms (level 0 in the open air). Cells: 'o' open ground, 'p' path, 'T' tree/bush, 'g' grave,
+  // 's' standing stone, 'a' altar, 'k' deck, 'm' mast, 'w' deep water; '#' is a wall or fence; '.' a roofed floor.
+  // Yard: an enclosure (wall, fence or hedge) with a gate, paths, rows of graves and a few small buildings.
+  yard(G,o,r,int){
+    const K=G.kind,chaos=o.chaos??0.5;fillGround(G);const E=enclosure(G,r,int(2,3));const gate=makeGate(G,E,r,int,2);
+    const paths=new Set(),key=(x,y)=>x+','+y;
+    const drawPath=(pts)=>{for(let i=1;i<pts.length;i++)line4(...pts[i-1],...pts[i],(x,y)=>{if(E.in(x,y)&&K[y][x]==='o'){K[y][x]='p';paths.add(key(x,y));}});};
+    const[gx,gy]=gate.inner,far=[gate.dx?G.W-1-gx:gx,gate.dy?G.H-1-gy:gy];
+    const mid=(a,b)=>[Math.round((a[0]+b[0])/2+(G_natural?int(-4,4):0)),Math.round((a[1]+b[1])/2+(G_natural?int(-3,3):0))];
+    drawPath([[gx,gy],mid([gx,gy],far),far]);
+    const c=[G.W>>1,G.H>>1];if(r()<0.8){const a=gate.dx?[c[0],2]:[2,c[1]],b=gate.dx?[c[0],G.H-3]:[G.W-3,c[1]];drawPath([a,mid(a,b),b]);}
+    const nb=Math.max(1,Math.min(4,Math.round(o.rooms/3)));
+    for(let i=0,t=0;i<nb&&t<400;t++){const w=int(3,i===0?6:4)+2,h=int(3,i===0?5:4)+2,x=int(2,G.W-w-2),y=int(2,G.H-h-2);
+      let ok=true;for(let j=y-1;j<=y+h;j++)for(let q=x-1;q<=x+w;q++)if(!E.in(q,j)||K[j][q]!=='o')ok=false;if(!ok)continue;
+      let near=false;for(let j=y-3;j<=y+h+2;j++)for(let q=x-3;q<=x+w+2;q++)if(paths.has(key(q,j)))near=true;if(!near)continue;
+      building(G,x,y,w,h,1,int,r);i++;}
+    connectDoors(G,gate.inner,'p');
+    // graves
+    for(let y=1;y<G.H-1;y++)for(let x=1;x<G.W-1;x++){if(K[y][x]!=='o'||!E.in(x,y))continue;
+      let clear=true;for(let q=-1;q<=1;q++)for(let p=-1;p<=1;p++){const t=K[y+q][x+p];if(t==='#'||t==='.'||t===','||(t==='p'&&(p&&q)))clear=false;}if(!clear)continue;
+      if(N4.some(([a,b])=>K[y+b][x+a]==='p'&&b!==0&&!G_natural))continue;
+      if(G_natural){const dens=0.3*(0.5+0.5*Math.sin(x*0.35+gate.inner[0])*Math.cos(y*0.4));if(!N4.some(([a,b])=>K[y+b][x+a]==='g')&&r()<dens)K[y][x]='g';else if(r()<0.03)K[y][x]='T';}
+      else{const row=(y-E.y0)%2===0,gap=(x+(Math.floor((y-E.y0)/2)*(r()<chaos?int(0,3):0)))%7===0;if(row&&!gap&&r()>chaos*0.25)K[y][x]='g';}}
+    scatterOutside(G,E,r,G_natural?0.08:0.03);
+    return {entrance:gate.outer,overgroundForm:true};
+  },
+  // Compound: an enclosure with free-standing or wall-backed buildings (each one to a few rooms) around open ground.
+  compound(G,o,r,int){
+    const K=G.kind;fillGround(G);const E=enclosure(G,r,int(2,3));const gate=makeGate(G,E,r,int,2);if(r()<0.4)makeGate(G,E,r,int,1,gate.side);
+    let left=o.rooms;const sizes=[Math.max(1,Math.round(o.rooms*0.4))];left-=sizes[0];while(left>0){const n=Math.min(left,int(1,3));sizes.push(n);left-=n;}
+    const free=(x,y,w,h)=>{for(let j=y-2;j<y+h+2;j++)for(let q=x-2;q<x+w+2;q++){const t=K[j]?.[q];if(t===undefined)return false;const onBox=q>=x&&q<x+w&&j>=y&&j<y+h;
+        if(onBox&&!(E.in(q,j)||E.wall(q,j)))return false;if(t!=='o'&&!(onBox&&E.wall(q,j)))return false;}
+      const g=gate.inner;if(Math.abs(g[0]-(x+w/2))<w/2+3&&Math.abs(g[1]-(y+h/2))<h/2+3)return false;return true;};
+    sizes.forEach((n,i)=>{for(let t=0;t<600;t++){const cw=Math.max(3,Math.round(Math.sqrt(n)*int(o.minSize,o.maxSize-1)))+(n>1?n:0),w=Math.min(cw+2,G.W-8),h=Math.min(int(o.minSize+2,o.maxSize+1)+(n>2?2:0),G.H-8);
+      let x,y;if(i===0){x=(G.W-w>>1)+int(-3,3);y=(G.H-h>>1)+int(-2,2);}else{x=int(E.x0,E.x1-w+1);y=int(E.y0,E.y1-h+1);}
+      if(free(x,y,w,h)){building(G,x,y,w,h,n,int,r);break;}}});
+    connectDoors(G,gate.inner,'p');
+    scatterOutside(G,E,r,G_natural?0.07:0.02);
+    return {entrance:gate.outer,overgroundForm:true};
+  },
+  // Circle: standing stones in a ring around an altar, an avenue of stone pairs from the edge; no rooms.
+  circle(G,o,r,int){
+    const K=G.kind;fillGround(G);const cx=G.W>>1,cy=G.H>>1,R=Math.round(Math.min(G.W,G.H)*0.3),n=Math.max(10,Math.round(2*Math.PI*R/int(3,4)));
+    for(let i=0;i<n;i++){const a=i/n*Math.PI*2+(G_natural?(r()-0.5)*0.25:0),rr=R+(G_natural?int(-1,1):0),x=Math.round(cx+Math.cos(a)*rr),y=Math.round(cy+Math.sin(a)*rr);
+      if(G_natural&&r()<0.15)continue;K[y][x]=G_natural&&r()<0.2?'r':'s';}
+    K[cy][cx]='a';if(!G_natural)K[cy][cx+1]='a';
+    // avenue from the bottom edge
+    const ax=cx+(G_natural?int(-2,2):0);for(let y=G.H-1;y>cy+R;y--){K[y][ax]='p';if((G.H-1-y)%3===1&&!(G_natural&&r()<0.3)){K[y][ax-2]='s';K[y][ax+2]='s';}}
+    for(let y=cy+R;y>cy+1;y--)if(K[y][ax]==='o')K[y][ax]='p';
+    for(let y=0;y<G.H;y++)for(let x=0;x<G.W;x++)if(K[y][x]==='o'&&Math.hypot(x-cx,y-cy)>R+3&&r()<(G_natural?0.07:0.02))K[y][x]=r()<0.8?'T':'r';
+    return {entrance:[ax,G.H-1],overgroundForm:true};
+  },
+  // Hull: a wreck on a beach: deck in the open air ('k'), cabins at the stern (and bow when there are more rooms),
+  // masts, water on the far side; a breach in the hull on the beach side.
+  hull(G,o,r,int){
+    const K=G.kind;fillGround(G);const shore=Math.round(G.H*0.3),ph=r()*6.3;
+    for(let x=0;x<G.W;x++){const s=shore+Math.round(Math.sin(x*0.2+ph)*1.5);for(let y=0;y<=s;y++)K[y][x]='w';}
+    const L=Math.round(G.W*0.66),B=Math.min(Math.round(G.H*int(28,36)/100)|1,G.H-shore-6),x0=(G.W-L)>>1,cy=shore+(B>>1)+2+(G_natural?0:1);
+    const hb=x=>{const t=(x-x0)/L;return B/2*(t<0.1?0.8+2*t:t>0.6?Math.max(0,1-((t-0.6)/0.4)**1.6):1);};
+    const deck=(x,y)=>x>=x0&&x<x0+L&&Math.abs(y-cy)<hb(x);
+    for(let y=0;y<G.H;y++)for(let x=0;x<G.W;x++)if(deck(x,y))K[y][x]=N4.some(([a,b])=>!deck(x+a,y+b))?'#':'k';
+    const cab=(cx0,w)=>{const h=Math.min(B-4,int(3,5))+2,y=cy-(h>>1);return building(G,cx0,y,w,h,1,int,r,'e');};
+    cab(x0+2,int(4,6));if(o.rooms>3)building(G,x0+Math.round(L*0.5),cy-2,int(4,5),5,1,int,r,'w');
+    const masts=Math.min(3,1+Math.floor(o.rooms/4));for(let i=0;i<masts;i++){const x=x0+Math.round(L*(0.35+i*0.15));if(K[cy][x]==='k')K[cy][x]='m';}
+    // breach on the beach side
+    const bx=x0+Math.round(L*int(30,55)/100);let by=cy;while(K[by+1]?.[bx]!=='o')by++;for(let i=0;i<2;i++)if(K[by]?.[bx+i]==='#')K[by][bx+i]='b';
+    for(let y=0;y<G.H;y++)for(let x=0;x<G.W;x++)if(K[y][x]==='o'&&r()<0.03)K[y][x]='r';
+    return {entrance:[bx,G.H-1],overgroundForm:true};
+  }
+
+};
+
+
+// Traversal tiles: a list, each entry placed by its own rule and carrying its own information.
+// Entry: {id, kind ('stairs-down','stairs-up','shaft','ladder','way-out',...), place ('far','center','side','near','random'),
+//         where ('room','corridor'; default: corridor for Floor, room otherwise), to (free data, e.g. {level:2, id:'a'})}.
+// Tiles are marked '1', '2', ... in list order. They keep at least 5 cells from each other and from the entrance,
+// and never sit in front of a doorway.
+function placeTraversals(G,start,list,form,r){
+  const out=[];if(!Array.isArray(list)||!list.length)return out;
+  const N4=[[1,0],[-1,0],[0,1],[0,-1]],W=G.W,H=G.H,dist=Array.from({length:H},()=>Array(W).fill(-1)),q=[start];dist[start[1]][start[0]]=0;
+  while(q.length){const[x,y]=q.shift();for(const[a,b]of N4){const nx=x+a,ny=y+b;if(WALK(G.kind[ny]?.[nx])&&dist[ny][nx]<0){dist[ny][nx]=dist[y][x]+1;q.push([nx,ny]);}}}
+  const floor=(x,y)=>'.opkb'.includes(G.kind[y]?.[x]??'#');
+  const door=(x,y)=>G.kind[y]?.[x]===','&&N4.some(([a,b])=>floor(x+a,y+b));          // corridor cell that opens into a room
+  const hallCell=(x,y)=>G.kind[y][x]===','&&!door(x,y);
+  const free=(x,y)=>dist[y][x]>0&&N4.every(([a,b])=>!door(x+a,y+b)&&G.kind[y+b][x+a]!=='E'&&!/[0-9]/.test(G.kind[y+b][x+a]));
+  // side rooms: one opening, not the far end, not the entrance room
+  const open=new Map();for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(door(x,y))for(const[a,b]of N4){const k=G.owner[y+b][x+a];if(k>=0&&floor(x+a,y+b))(open.get(k)??open.set(k,new Set()).get(k)).add(x+','+y);}
+  list.forEach((t,n)=>{
+    const where=t.where??(form==='floor'?'corridor':'room');
+    const cand=[];for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const ok=where==='corridor'?hallCell(x,y):where==='indoor'?G.kind[y][x]==='.':floor(x,y);
+      if(ok&&free(x,y)&&[start,...out.map(o=>[o.x,o.y])].every(([px,py])=>Math.hypot(px-x,py-y)>=5))cand.push([x,y,dist[y][x],G.owner[y][x]]);}
+    if(!cand.length){out.push({...t,x:null,y:null,error:'no room'});return;}
+    const max=Math.max(...cand.map(c=>c[2])),any=l=>l[Math.floor(r()*l.length)];let pool;
+    const rule=t.place??'far';
+    if(rule==='far')pool=cand.filter(c=>c[2]>=max*0.9);
+    else if(rule==='near')pool=cand.filter(c=>c[2]>=max*0.15&&c[2]<=max*0.35);
+    else if(rule==='center'){const d=c=>Math.hypot(c[0]-W/2,c[1]-H/2),m=Math.min(...cand.map(d));pool=cand.filter(c=>d(c)<=m+2);}
+    else if(rule==='side'){
+      if(where==='room'){const far=cand.reduce((m,c)=>c[2]>m[2]?c:m)[3],leaf=[...open.entries()].filter(([k,s])=>s.size===1&&k!==far&&k!==G.owner[start[1]]?.[start[0]]).map(([k])=>k);pool=cand.filter(c=>leaf.includes(c[3])&&c[2]>=max*0.3);}
+      else{// corridor: a dead end, or a hallway cell away from the main route's middle band
+        pool=cand.filter(c=>N4.filter(([a,b])=>G.kind[c[1]+b][c[0]+a]!=='#').length===1);}
+      if(!pool.length)pool=cand.filter(c=>c[2]>=max*0.4&&c[2]<=max*0.75);}
+    else pool=cand;
+    if(!pool.length)pool=cand;
+    const[x,y]=any(pool);G.kind[y][x]=String(n+1);out.push({...t,x,y,where});
+  });
+  return out;
+}
+const ALIAS:Record<string,string>={sprawl:'scattered',chain:'long',rows:'ordered',hub:'round',labyrinth:'maze'};
+function generate(o){
+  o={form:'scattered',minSize:3,maxSize:8,width:48,height:32,...o};
+  // Concept names (Sprawl, Chain, Rows, Hub, Labyrinth) for the forms first sketched as scattered, long, ordered, round, maze.
+  o.form=ALIAS[o.form]??o.form;if(typeof FORMS[o.form]!=='function'||o.form==='mazeNatural')return {error:'unknown form '+o.form};
+  G_natural=!!o.natural;
+  const G=makeGrid(o.width,o.height),r=rng(o.seed),int=(a,b)=>a+Math.floor(r()*(b-a+1));
+  const res=FORMS[o.form](G,o,r,int);
+  // A form that cannot join a room tries again with a seed derived from this one (v0.3.0: any World seed must work).
+  if(typeof res==='string')return (o.retry??0)<8?generate({...o,seed:hash(o.seed+':retry'),retry:(o.retry??0)+1}):{error:res+' unreachable'};
+  const og=!!res?.overgroundForm;
+  if(!og&&!res?.noWiden&&o.form!=='floor'&&!(o.form==='maze'&&!o.natural))widen(G,o,rng(o.seed^0x7f4a7c15));
+  if(o.natural&&!og)naturalize(G,rng(o.seed^0x51ed270b));
+  let e=res?.entrance;
+  if(!e){const re=rng(o.seed^0x9e3779b9),k=res?.first??0,rm=G.rooms[k],cand=rm.cells.filter(([x,y])=>N4.some(([dx,dy])=>G.kind[y+dy][x+dx]==='#'));e=cand[Math.floor(re()*cand.length)];}
+  if(o.overground&&!og)e=openGround(G,e);
+  G.kind[e[1]][e[0]]='E';
+  decay(G,{...o,overground:o.overground||og},rng(o.seed^0x3c6ef372));
+  if(og||o.decay)ensureReach(G,e);
+  connectAll(G,e);
+  const traversals=placeTraversals(G,e,o.traversals??(o.exit&&o.exit!=='none'?[{id:'exit',kind:'stairs-down',place:o.exit}]:[]),o.form,rng(o.seed^0x2545f491));
+  return {grid:G.kind.map(l=>l.join('')),rooms:G.rooms.length,start:e,traversals};
+}
+
+// ---------- Tower storeys ----------
+function storey({towerSeed,storey,storeys,rooms=2,width=32,height=24,natural=false}){
+  const T=rng(towerSeed),int=(a,b)=>a+Math.floor(T()*(b-a+1));
+  const s=Math.min(width,height)-8,fw=natural?s|1:int(s-4,s),fh=natural?fw:int(s-6,s-2),x0=(width-fw)>>1,y0=(height-fh)>>1;
+  const cx=x0+(fw-1)/2,cy=y0+(fh-1)/2,R=(fw-1)/2;
+  const inT=(x:number,y:number)=>natural?Math.hypot(x-cx,y-cy)<=R+0.3:(x>=x0&&y>=y0&&x<x0+fw&&y<y0+fh);
+  const ground=storey===0,top=storey===storeys-1&&storeys>1,K:string[][]=Array.from({length:height},(_,y)=>Array.from({length:width},(_,x)=>{
+    if(!inT(x,y))return ground?'o':' ';
+    const edge=[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>!inT(x+a,y+b));return edge?'#':(top?'o':'.');}));
+  // stair cells: spiral stairs alternate between two fixed corners of the footprint
+  const inner=[];for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(K[y][x]==='.'||K[y][x]==='o'&&inT(x,y)&&!ground)inner.push([x,y]);
+  const corner=(dx,dy)=>inner.filter(([x,y])=>inT(x,y)).reduce((b,c)=>(c[0]-cx)*dx+(c[1]-cy)*dy>(b[0]-cx)*dx+(b[1]-cy)*dy?c:b);
+  const A=corner(-1,-1),B=corner(1,-1);const up=storey%2?A:B,down=storey%2?B:A;
+  const S=rng(towerSeed*31+storey),si=(a,b)=>a+Math.floor(S()*(b-a+1));
+  // split into two rooms with a wall and a door (not on the roof)
+  if(rooms>=2&&!top){const vert=S()<0.5,cut=vert?Math.round(cx)+si(-1,1):Math.round(cy)+si(-1,1);const wall=[];
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(K[y][x]==='.'&&(vert?x===cut:y===cut))wall.push([x,y]);
+    // keep both stair cells clear of the wall
+    if(!wall.some(([x,y])=>(x===up[0]&&y===up[1])||(x===down[0]&&y===down[1]))){for(const[x,y]of wall)K[y][x]='#';const d=wall[si(1,wall.length-2)];K[d[1]][d[0]]=',';}}
+  if(storey<storeys-1)K[up[1]][up[0]]='1';
+  if(storey>0)K[down[1]][down[0]]='2';
+  if(ground){// door in the south wall, path out to the edge
+    let dx=Math.round(cx),dy=height-1;while(K[dy][dx]!=='#')dy--;K[dy][dx]=',';for(let y=dy+1;y<height;y++)K[y][dx]='p';K[height-1][dx]='E';}
+  if(top){// battlements: every other wall cell is an opening (not walkable)
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(K[y][x]==='#'&&(x+y)%2)K[y][x]='s';}
+  return K.map(l=>l.join(''));
+}
+
+// ---------- Several levels ----------
+// A tower level: one storey of the tower's stack. The entry (stairs down from the storey above... below) shows as 'E',
+// stairs up as the digit of its tile in the level's list without the entry.
+function towerLevel(spec:any,l:any,n:number){
+  const list=l.traversals??[],entry=n>0?(l.entry??list.find((t:any)=>t.to?.level===spec.levels[n-1].id)?.id):null,rest=list.filter((t:any)=>t.id!==entry);
+  const storeys=spec.levels.filter((v:any)=>v.form==='tower').length,preset=SIZES[l.size??'small'];
+  const rows=storey({towerSeed:hash(spec.seed+':tower'),storey:n,storeys,rooms:l.rooms??2,width:l.width??preset.width,height:l.height??preset.height,natural:!!l.natural});
+  const up=rest.findIndex((t:any)=>t.kind!=='stairs-down');
+  let grid=rows.map((r:string)=>r.split('').map(c=>c==='1'?(up>=0?String(up+1):'.'):c==='2'?(n>0?'E':'.'):c).join(''));
+  let start:any=null;grid.forEach((r:string,y:number)=>{const x=r.indexOf('E');if(x>=0)start=[x,y];});
+  // (EFD-Dungeons 0.10.1) A ruined tower decays too: breaches, rubble, and above the ground storey a collapsed patch of
+  // floor (open to the storey below, not walkable) away from the stairs; crumbled battlements on the roof.
+  if(l.decay>0){const K=grid.map((r:string)=>r.split('')),D=rng(hash(spec.seed+':decay:'+n));
+    decay({kind:K,W:K[0].length,H:K.length,rooms:[]},{decay:l.decay},D);
+    if(n>0){const floor:number[][]=[];K.forEach((row:string[],y:number)=>row.forEach((c:string,x:number)=>{if((c==='.'||c==='o'||c==='b'||c==='r')&&![...N4,...DG].some(([a,b])=>/[0-9E]/.test(K[y+b]?.[x+a]??'')))floor.push([x,y]);}));
+      // The hole may never part the stairs: up to six tries, each a little smaller, else the floor holds.
+      const joined=()=>{const st:number[][]=[];K.forEach((row:string[],y:number)=>row.forEach((c:string,x:number)=>{if(/[0-9E]/.test(c))st.push([x,y]);}));if(st.length<2)return true;
+        const seen=new Set([st[0]+'']),q=[st[0]];while(q.length){const [x,y]=q.pop()!;for(const [a,b] of N4){const k=(x+a)+','+(y+b);if(!seen.has(k)&&WALK(K[y+b]?.[x+a])){seen.add(k);q.push([x+a,y+b]);}}}
+        return st.every(c=>seen.has(c+''));};
+      const ok=new Set(floor.map(c=>c+''));let want=Math.round(floor.length*l.decay*0.25);
+      for(let tries=0;tries<6&&want>2&&floor.length;tries++,want=Math.round(want*0.75)){const seed=floor[Math.floor(D()*floor.length)],hole=new Set([seed+'']),q=[seed];
+        while(q.length&&hole.size<want){const [x,y]=q.splice(Math.floor(D()*q.length),1)[0];for(const [a,b] of N4){const k=(x+a)+','+(y+b);if(ok.has(k)&&!hole.has(k)&&hole.size<want){hole.add(k);q.push([x+a,y+b]);}}}
+        const was=new Map<string,string>();for(const k of hole){const [x,y]=k.split(',').map(Number);was.set(k,K[y][x]);K[y][x]=' ';}
+        if(joined())break;for(const [k,c] of was){const [x,y]=k.split(',').map(Number);K[y][x]=c;}}}
+    for(const row of K)for(let x=0;x<row.length;x++)if(row[x]==='s'&&D()<l.decay*0.5)row[x]='r';
+    grid=K.map((r:string[])=>r.join(''));}
+  // A storey's gate or stair can meet a dividing wall: carve the shortest way so every tile is reachable (v0.3.0).
+  // An upper storey has no entrance tile: join everything from its first stair, so a collapse never parts the stairs.
+  let from=start;if(!from)grid.forEach((r:string,y:number)=>{const x=r.search(/[0-9]/);if(x>=0&&!from)from=[x,y];});
+  if(from){const K=grid.map((r:string)=>r.split(''));connectAll({kind:K,W:K[0].length,H:K.length},from);grid=K.map((r:string[])=>r.join(''));}
+  return {grid,rooms:l.rooms??2,start,traversals:[]};
+}
+const hash=(s)=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;};
+
+// Checks the links before anything is generated.
+function validate(spec){
+  const errors=[],levels=new Map<any,any>(spec.levels.map(l=>[l.id,l]));
+  if(levels.size!==spec.levels.length)errors.push('level ids must be unique');
+  const first=spec.levels[0];if(first&&first.entry)errors.push(first.id+': the first level starts at the map entrance, it has no entry tile');
+  for(const l of spec.levels){
+    const ids=new Set();for(const t of l.traversals??[]){if(ids.has(t.id))errors.push(l.id+': tile id '+t.id+' twice');ids.add(t.id);
+      if(t.to?.map)continue;const target=levels.get(t.to?.level);
+      if(!target){errors.push(l.id+'.'+t.id+': unknown level '+t.to?.level);continue;}
+      if(!(target.traversals??[]).some(u=>u.id===t.to.id))errors.push(l.id+'.'+t.id+': '+target.id+' has no tile '+t.to.id);}
+    if(l!==first&&l.entry&&!ids.has(l.entry))errors.push(l.id+': entry tile '+l.entry+' is not in its list');
+  }
+  // every level must be reachable from the first one through tiles
+  const seen=new Set([first?.id]),stack=[first?.id];
+  while(stack.length){const l=levels.get(stack.pop());for(const t of l?.traversals??[])if(t.to?.level&&!seen.has(t.to.level)){seen.add(t.to.level);stack.push(t.to.level);}}
+  for(const l of spec.levels)if(!seen.has(l.id))errors.push(l.id+': not connected to the first level');
+  return errors;
+}
+
+// Size presets (2 m tiles): the level's grid, and a room count used when the level names none.
+const SIZES={small:{width:32,height:24,rooms:[3,5]},medium:{width:48,height:32,rooms:[6,9]},large:{width:64,height:48,rooms:[10,14]}};
+// only: generate just that level (the others are null), so a deep dungeon builds one level at a time.
+function generateDungeon(spec,only?:number){
+  const errors=validate(spec);if(errors.length)return {errors};
+  const out=[];
+  spec.levels.forEach((l,n)=>{
+    if(only!==undefined&&n!==only){out.push(null);return;}
+    const list=l.traversals??[],entry=n>0?(l.entry??list.find(t=>t.to?.level===spec.levels[n-1].id)?.id):null;
+    const rest=list.filter(t=>t.id!==entry);
+    const {seed:_s,id,entry:_e,traversals:_t,size,name:_n,lighting:_l,difficulty:_d,encounters:_en,doors:_do,...settings}=l;
+    const preset=SIZES[size??'medium'],pick=preset.rooms[0]+hash(spec.seed+':'+l.id+':rooms')%(preset.rooms[1]-preset.rooms[0]+1);
+    settings.width??=preset.width;settings.height??=preset.height;settings.rooms??=pick;settings.hall??=(size==='small'?2:3);
+    const g:any=l.form==='tower'?towerLevel(spec,l,n):generate({...settings,seed:hash(spec.seed+':'+l.id),traversals:rest});
+    if(g.error){out.push({id,error:g.error});return;}
+    // tile marks: '1','2',... in the level's own list order; the entry tile sits where the form puts its entrance
+    const grid=g.grid.map(row=>row.split(''));
+    const tiles=[];
+    for(let y=0;y<grid.length;y++)for(let x=0;x<grid[0].length;x++){const c=grid[y][x];
+      if(/[0-9]/.test(c)){const t=rest[+c-1];const k=list.indexOf(t);grid[y][x]=String(k+1);tiles.push({...t,x,y});}
+      else if(c==='E'&&entry){const k=list.findIndex(t=>t.id===entry);grid[y][x]=String(k+1);tiles.push({...list[k],x,y,entry:true});}}
+    const missing=list.filter(t=>!tiles.some(u=>u.id===t.id)).map(t=>t.id);
+    out.push({id,name:l.name??id,form:l.form,natural:!!l.natural,overground:!!(l.overground||l.form==='tower'),lighting:l.lighting??0,decay:l.decay??0,grid:grid.map(r=>r.join('')),tiles,missing});
+  });
+  return {levels:out};
+}
+
+// ---------- Light sources ----------
+function light(grid,{lighting=0,seed=1,radius=4,natural=false}={}){
+  const H=grid.length,W=grid[0].length,g=grid.map(r=>r.split('')),r=rng(seed);
+  const open=(x,y)=>g[y]?.[x]!==undefined&&g[y][x]!=='#';
+  const N4=[[1,0],[-1,0],[0,1],[0,-1]];
+  // areas: connected room floor ('.' 'o' and tiles) and corridor stretches, so lights spread over the level
+  const area=Array.from({length:H},()=>Array(W).fill(-1)),areas=[];
+  const isRoom=c=>c==='.'||c==='o'||/[0-9E]/.test(c);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(area[y][x]>=0||!open(x,y))continue;const room=isRoom(g[y][x]),cells=[],st=[[x,y]];area[y][x]=areas.length;
+    while(st.length){const[a,b]=st.pop();cells.push([a,b]);for(const[dx,dy]of N4){const nx=a+dx,ny=b+dy;if(open(nx,ny)&&area[ny][nx]<0&&isRoom(g[ny][nx])===room){area[ny][nx]=areas.length;st.push([nx,ny]);}}}
+    // long corridors count as several stretches
+    const n=room?1:Math.max(1,Math.round(cells.length/12));for(let i=0;i<n;i++)areas.push({room,cells:cells.slice(Math.floor(i*cells.length/n),Math.floor((i+1)*cells.length/n))});}
+  const want=Math.round(areas.length*lighting/10);
+  const order=areas.map((a,i)=>i).sort((i,j)=>(areas[j].room-areas[i].room)||(r()-0.5));// rooms first
+  const sources=[];
+  for(const i of order.slice(0,want)){const a=areas[i];
+    // spot: a wall next to the area (artificial) or a floor cell at its edge (natural)
+    const spots=[];for(const[x,y]of a.cells)for(const[dx,dy]of N4){const nx=x+dx,ny=y+dy;if(g[ny]?.[nx]==='#'){if(!natural)spots.push([nx,ny]);else spots.push([x,y]);}}
+    const fine=spots.filter(([x,y])=>sources.every(([sx,sy])=>Math.hypot(sx-x,sy-y)>=3));
+    const pick=(fine.length?fine:spots);if(!pick.length)continue;const[x,y]=pick[Math.floor(r()*pick.length)];sources.push([x,y]);}
+  // lit cells: line of sight from each source within the radius
+  const lit=Array.from({length:H},()=>Array(W).fill(false));
+  const sees=(x0,y0,x1,y1)=>{let dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,e=dx+dy,x=x0,y=y0;
+    while(!(x===x1&&y===y1)){const e2=2*e;if(e2>=dy){e+=dy;x+=sx;}if(e2<=dx){e+=dx;y+=sy;}if((x!==x1||y!==y1)&&!open(x,y))return false;}return true;};
+  for(const[sx,sy]of sources)for(let y=sy-radius;y<=sy+radius;y++)for(let x=sx-radius;x<=sx+radius;x++){if(!g[y]||g[y][x]===undefined||Math.hypot(x-sx,y-sy)>radius+0.3)continue;
+    if(open(x,y)&&sees(sx,sy,x,y))lit[y][x]=true;}
+  const floorCells=g.flat().filter(c=>c!=='#').length,litCells=lit.flat().filter((v,i)=>v&&g.flat()[i]!=='#').length;
+  return {sources,lit,share:floorCells?litCells/floorCells:0};
+}
+
+
+// ---------- A place's dungeon ----------
+// The whole dungeon of a place follows from its key (map, tile and name) and its dungeon type, so it is the same every
+// visit and nothing but changes is stored. Form weights per type: concept/dungeon-types.md; new forms join their types.
+const TYPE_FORMS:Record<string,any>={
+  cavern:{natural:true,lighting:1,forms:{chain:3,hub:2,sprawl:2,warren:2,branch:2,cluster:1,labyrinth:1}},
+  crypt:{natural:false,lighting:2,forms:{rows:3,axis:2,catacomb:2,labyrinth:1,hub:1,chain:1,spiral:1}},
+  barrow:{natural:true,lighting:0,forms:{chain:2,hub:2,branch:1}},
+  vault:{natural:false,lighting:2,forms:{floor:3,rows:2,sprawl:2,court:1,labyrinth:1}},
+  temple:{natural:false,lighting:6,forms:{axis:3,court:2,hub:2,ring:2,spiral:1,labyrinth:1}},
+  mine:{natural:false,lighting:3,forms:{drift:3,warren:2,branch:2,chain:1}},
+  stronghold:{natural:false,lighting:6,forms:{compound:2,court:1,floor:1}},
+  cellar:{natural:false,lighting:2,forms:{floor:2,rows:2,sprawl:1}}
+};
+function specFor(place:any){
+  const seed=hash('efd-dungeon:'+place.key),R=rng(seed);
+  const pick=(weights:Record<string,number>)=>{const total=Object.values(weights).reduce((a,b)=>a+b,0);let v=R()*total;for(const[k,w]of Object.entries(weights)){v-=w;if(v<0)return k;}return Object.keys(weights)[0];};
+  const size=pick({small:35,medium:45,large:20});
+  const levels:any[]=[],add=(l:any)=>{levels.push({id:'l'+levels.length,...l});};
+  const type=place.type,natural=(t:any)=>t.natural?R()<0.85:R()<0.15;
+  const deeper=(base:number)=>size==='small'?base:size==='medium'?base+(R()<0.4?1:0):base+1+(R()<0.3?1:0);
+  if(type==='ruin'){
+    const form=place.form??'floor',decay=place.intact?0:0.5;
+    if(form==='tower'){const n=2+Math.floor(R()*3);for(let i=0;i<n;i++)add({form:'tower',size:'small',rooms:i===n-1?1:R()<0.5?1:2,natural:R()<0.4,name:i===0?'Ground':i===n-1?'Top':'Storey '+(i+1)});}
+    else{add({form,size:form==='hull'?(size==='large'?'medium':size):size,decay,overground:true,lighting:0,name:'Ground'});
+      if((form==='floor'||form==='compound')&&R()<0.4)add({...TYPE_FORMS.cellar,form:pick(TYPE_FORMS.cellar.forms),size:'small',decay:decay*0.6,name:'Cellar'});}
+  }else if(type==='cemetery'){
+    add({form:'yard',size,natural:R()<0.3,overground:true,lighting:0,name:'Grounds',downWhere:'indoor'});
+    add({form:pick(TYPE_FORMS.crypt.forms),size:'small',natural:false,lighting:2,name:'Crypt'});
+  }else if(type==='stronghold'){
+    const t=TYPE_FORMS.stronghold;add({form:pick(t.forms),size,overground:true,natural:false,lighting:t.lighting,name:'Ground',downWhere:'indoor'});
+    if(R()<0.6)add({form:pick(TYPE_FORMS.cellar.forms),size:'small',natural:false,lighting:3,name:'Cellar'});
+  }else{
+    const t=TYPE_FORMS[type==='crypt'&&place.natural?'barrow':type]??TYPE_FORMS.vault,n=Math.min(3,deeper(type==='mine'?2:1)-(type==='crypt'&&place.natural?1:0)||1);
+    const nat=natural(t),levelSize=type==='crypt'&&place.natural?'small':size;
+    for(let i=0;i<n;i++)add({form:pick(t.forms),size:levelSize,natural:nat,lighting:Math.max(0,t.lighting-i),name:'Level '+(i+1)});
+  }
+  // links: each level leads down to the next (up the tower), the first level's entrance leads out to the map
+  const tower=levels[0].form==='tower';
+  levels.forEach((l,i)=>{l.traversals=[];
+    if(i>0)l.traversals.push(tower?{id:'down',kind:'stairs-down',to:{level:levels[i-1].id,id:'up'}}:{id:'up',kind:'stairs-up',to:{level:levels[i-1].id,id:'down'}});
+    if(i<levels.length-1)l.traversals.push(tower?{id:'up',kind:'stairs-up',to:{level:levels[i+1].id,id:'down'}}:{id:'down',kind:'stairs-down',place:'far',...(l.downWhere?{where:l.downWhere}:{}),to:{level:levels[i+1].id,id:'up'}});
+    delete l.downWhere;});
+  return {seed,size,levels};
+}
+// Doors (EFD-Dungeons 0.7.0), from dungeon-doors-sketch.js (concept/dungeon-tiles.md "Doors per level"): sites are room
+// openings and some hallway spots, a passage lies on cell sides (edges 'x,y|x,y'), 1-3 cells wide, walled at both ends.
+function placeDoors(grid:any,{doors={unlocked:4,locked:2,hidden:1,trapped:0} as any,seed=1,keyByEncounter=0.4}:any={}){
+  const sum=(doors.unlocked??0)+(doors.locked??0)+(doors.hidden??0);if(sum>10)return {error:'door ratio above 10',sites:[],keys:[]};
+  const H=grid.length,W=grid[0].length,g=grid,r=rng(seed),at=(x,y)=>g[y]?.[x];
+  const solid=(x,y)=>at(x,y)===undefined||at(x,y)==='#',room=(x,y)=>{const c=at(x,y);return c==='.'||c==='o'||/[0-9]/.test(c)&&false;},corr=(x,y)=>at(x,y)===','||at(x,y)==='E'||at(x,y)==='p';
+  const walk=(x,y)=>WALK(at(x,y));
+  const sites:any[]=[],used=new Set(),key=(x,y,d)=>x+','+y+','+d;
+  const D={e:[1,0],w:[-1,0],s:[0,1],n:[0,-1]},perp=d=>d==='e'||d==='w'?[0,1]:[1,0];
+  // a run of edges across an opening: from cell (x,y) through side d, extended sideways along p while both sides are open
+  const run=(x,y,d,ok)=>{const[dx,dy]=D[d],[px,py]=perp(d);let a=0,b=0;
+    while(ok(x-(a+1)*px,y-(a+1)*py,x-(a+1)*px+dx,y-(a+1)*py+dy))a++;while(ok(x+(b+1)*px,y+(b+1)*py,x+(b+1)*px+dx,y+(b+1)*py+dy))b++;
+    const sx=x-a*px,sy=y-a*py,w=a+b+1;
+    // the cells holding the door (this side of the edge) are walled in at both ends
+    const closed=solid(sx-px,sy-py)&&solid(sx+w*px,sy+w*py);
+    return {x:sx,y:sy,side:d,width:w,ok:closed&&w<=3};};
+  // 1. room openings: a corridor cell next to a room cell
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!corr(x,y))continue;for(const d of 'ensw'){const[dx,dy]=D[d];if(!room(x+dx,y+dy))continue;
+    const s=run(x,y,d,(ax,ay,bx,by)=>corr(ax,ay)&&room(bx,by));const[px0,py0]=perp(d);
+    // one door per doorway: a doorway cell between two rooms (or a room and a court) gets only one
+    if(!s.ok||[...Array(s.width).keys()].some(i=>used.has((s.x+i*px0)+','+(s.y+i*py0))))continue;
+    for(let i=0;i<s.width;i++)used.add((s.x+i*px0)+','+(s.y+i*py0));sites.push({...s,at:'room'});}}
+  // 2. hallway spots: an edge inside a corridor whose cross-section (1-3 cells) is walled at both ends; about one per 10 corridor cells
+  const corrCells=g.join('').split('').filter(c=>c===',').length,hallSites:any[]=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!corr(x,y))continue;for(const d of 'es'){const[dx,dy]=D[d];if(!corr(x+dx,y+dy))continue;
+    const s=run(x,y,d,(ax,ay,bx,by)=>corr(ax,ay)&&corr(bx,by));if(!s.ok)continue;
+    // the corridor continues on both sides of the edge, and no other site within 3 cells
+    const[px,py]=perp(d);if(![...Array(s.width).keys()].every(i=>corr(s.x+i*px-dx,s.y+i*py-dy)&&corr(s.x+i*px+2*dx,s.y+i*py+2*dy)))continue;
+    hallSites.push({...s,at:'hall'});}}
+  const near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<4;
+  hallSites.sort(()=>r()-0.5);for(const s of hallSites){if(sites.filter(t=>t.at==='hall').length>=Math.round(corrCells/10))break;if(!sites.some(t=>near(t,s)))sites.push(s);}
+  // 3. kinds by ratio
+  for(let i=sites.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[sites[i],sites[j]]=[sites[j],sites[i]];}
+  const n=sites.length,cut=(k)=>Math.round(n*k/10);const nU=cut(doors.unlocked??0),nL=cut(doors.locked??0),nH=cut(doors.hidden??0);
+  sites.forEach((s,i)=>s.kind=i<nU?'door':i<nU+nL?'locked':i<nU+nL+nH?'hidden':'open');
+  // trapped (EFD-Dungeons 0.7.0): a share in tenths of the door sites that hold a door (not open passages)
+  for(const s of sites)if(s.kind!=='open'&&r()*10<(doors.trapped??0))s.trapped=true;
+  // movement over cells; a site blocks its edges when `blocked(site)`
+  sites.forEach((s,i)=>{s.id='d'+i;});
+  const edgeKey=(x,y,d)=>{const[dx,dy]=D[d];const a=x+','+y,b=(x+dx)+','+(y+dy);return a<b?a+'|'+b:b+'|'+a;};
+  const edgesOf=s=>{const[px,py]=perp(s.side);return[...Array(s.width).keys()].map(i=>edgeKey(s.x+i*px,s.y+i*py,s.side));};
+  // start: the map entrance, else the entry tile (the generator puts it where the form's entrance is)
+  const start:any=(()=>{for(const c of['E','1','2','3','4','5','6','7','8','9'])for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(at(x,y)===c)return[x,y];return [0,0];})();
+  const reach=(blocked)=>{const shut=new Set(sites.filter(blocked).flatMap(edgesOf)),seen=new Set([start+'']),q=[start];
+    while(q.length){const[x,y]=q.shift();for(const d of 'ensw'){const[dx,dy]=D[d],nx=x+dx,ny=y+dy,k=nx+','+ny;if(walk(nx,ny)&&!seen.has(k)&&!shut.has(edgeKey(x,y,d))){seen.add(k);q.push([nx,ny]);}}}return seen;};
+  const tiles:string[]=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(/[0-9]/.test(at(x,y)))tiles.push(x+','+y);
+  // hidden doors must not cut off a traversal tile: otherwise they become plain doors
+  for(const s of sites.filter(s=>s.kind==='hidden')){const seen=reach(t=>t.kind==='hidden'&&t!==s||t===s);if(!tiles.every(t=>seen.has(t)))s.kind='door';}
+  // keys: open locked doors one by one from the reachable side, putting each key on a reached room cell
+  const keys:any[]=[];let opened=new Set();
+  // (EFD-Dungeons 0.7.0) A locked door reached only through a hidden door gets its key there too; a locked door that no
+  // key can reach becomes a plain door, so every level stays solvable.
+  for(let guard=0;guard<sites.length;guard++){let seen=reach(t=>(t.kind==='locked'&&!opened.has(t))||t.kind==='hidden');
+    const touches=(set:Set<string>)=>sites.find(s=>s.kind==='locked'&&!opened.has(s)&&edgesOf(s).some(e=>e.split('|').some(c=>set.has(c))));
+    let next=touches(seen);if(!next){seen=reach(t=>t.kind==='locked'&&!opened.has(t));next=touches(seen);}if(!next)break;
+    const spots=[...seen].map(c=>c.split(',').map(Number)).filter(([x,y])=>room(x,y)&&!keys.some(k=>k.x===x&&k.y===y));
+    const[kx,ky]=spots.length?spots[Math.floor(r()*spots.length)]:[...seen][0].split(',').map(Number);
+    next.key='k'+(keys.length+1);keys.push({id:next.key,x:kx,y:ky,holder:r()<keyByEncounter?'encounter':'lootable'});opened.add(next);}
+  const count=k=>sites.filter(s=>s.kind===k).length;
+  for(const s of sites)if(s.kind==='locked'&&!s.key)s.kind='door';
+  for(const s of sites)s.edges=edgesOf(s);
+  return {sites,keys,counts:{sites:n,door:count('door'),locked:count('locked'),hidden:count('hidden'),open:count('open')}};
+}
+
+// ---------- Tile art (EFD-Dungeons 0.11.0, concept/dungeon-art.md) ----------
+// The art keys of every cell, bottom to top: ground, wall piece or feature, rims beside a drop or water, decor, light,
+// traversal. EFD-Dungeons adds doors, lootables, encounters and traps on top; EFD-Base draws the keys from the lists
+// EFD-Dungeons-Theme serves (a key is a list of interchangeable graphics, picked by position).
+// look: the place's look (stone, sandstone, barrow); natural levels use barrow or cave, built ones sandstone or stone.
+function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Record<string,string>,entry='way-out',form='',decor=0.08,decorKinds=['decor.bones','decor.dust'] as string[],lights=[] as number[][],lightKinds={torch:1} as Record<string,number>}:any={}){
+  const H=grid.length,W=grid[0]?.length??0,r=rng(hash(seed+':art')),at=(x:number,y:number)=>y<0||x<0||y>=H||x>=W?'#':grid[y][x];
+  const L=natural?(['barrow','limestone','seacave','ice'].includes(look)?look:look==='sandstone'?'limestone':'cave'):(['sandstone','marble','lacquer','brick','mine','overgrown','timber','hedge'].includes(look)?look:'stone');
+  const wallish=(c:string)=>c==='#'||c==='n'||c===' ';
+  const sand=look==='sandstone';
+  const GROUND:Record<string,string>={'.':'ground.floor.'+L,',':'ground.corridor.'+L,o:sand?'ground.open.sand':'ground.open',p:sand?'ground.path.sand':'ground.path',k:'ground.deck',m:'ground.deck',' ':'ground.void',w:'water.deep'};
+  const under=(x:number,y:number)=>{const n:Record<string,number>={};for(const [a,b] of N4){const g=GROUND[at(x+a,y+b)];if(g&&g!=='ground.void'&&g!=='water.deep')n[g]=(n[g]??0)+1;}
+    return Object.entries(n).sort((p,q)=>q[1]-p[1])[0]?.[0]??'ground.floor.'+L;};
+  const FEATURE:Record<string,string>={b:'feature.breach',r:'feature.rubble',T:'feature.tree',g:'feature.grave.'+(natural?'natural':'built'),s:form==='tower'?'feature.battlement':'feature.stone',a:'feature.altar',m:'feature.mast'};
+  const mask=(x:number,y:number,test:(c:string)=>boolean)=>[[0,-1],[1,0],[0,1],[-1,0]].map(([a,b])=>test(at(x+a,y+b))?'1':'0').join('');
+  const lightAt=new Map<string,string>();
+  const kinds=Object.entries(lightKinds).filter(([,w])=>(w as number)>0),total=kinds.reduce((t,[,w])=>t+(w as number),0);
+  // A built level's light hangs on a wall cell (engine light()): it is drawn on a floor cell beside it, facing that wall;
+  // a natural level's light stands on a floor cell. Wall kinds need a wall beside them, else a floor kind stands in.
+  const SIDES:[string,number,number][]=[['n',0,-1],['e',1,0],['s',0,1],['w',-1,0]];
+  for(const [x,y] of lights){let pick=kinds[0]?.[0]??'torch',roll=r()*total;for(const [k,w] of kinds){roll-=w as number;if(roll<0){pick=k;break;}}
+    const wallKind=pick==='torch'||pick==='oil-lamp',floorKind=natural?'glow':'brazier';
+    if(at(x,y)==='#'){const f=SIDES.map(([sd,a,b])=>[sd,x-a,y-b] as [string,number,number]).find(([,fx,fy])=>'.,'.includes(at(fx,fy))&&!lightAt.has(fx+','+fy));
+      if(f)lightAt.set(f[1]+','+f[2],wallKind?'light.'+pick+'.'+f[0]:'light.'+pick);continue;}
+    const side=wallKind?SIDES.find(([,a,b])=>at(x+a,y+b)==='#'):undefined;
+    lightAt.set(x+','+y,wallKind?(side?'light.'+pick+'.'+side[0]:'light.'+floorKind):'light.'+pick);}
+  const out:string[][][]=[];
+  for(let y=0;y<H;y++){const row:string[][]=[];for(let x=0;x<W;x++){
+    const c=grid[y][x],keys:string[]=[];
+    if(c==='#'){const g=under(x,y);if(natural||/^ground\.(open|path)/.test(g))keys.push(g==='ground.floor.'+L||g==='ground.corridor.'+L?'ground.floor.'+L:g);keys.push('wall.'+L+'.'+mask(x,y,wallish));row.push(keys);continue;}
+    if(c==='n'){keys.push('feature.niche');row.push(keys);continue;}
+    keys.push(GROUND[c]??under(x,y));
+    if(FEATURE[c])keys.push(FEATURE[c]);
+    if(c!==' '){const v=mask(x,y,t=>t===' ');if(v!=='0000')keys.push('edge.void.'+v);}
+    if(c!=='w'&&c!==' '){const v=mask(x,y,t=>t==='w');if(v!=='0000')keys.push('edge.water.'+v);}
+    const light=lightAt.get(x+','+y);
+    if((c==='.'||c===','||c==='o')&&!light){
+      const n=at(x,y-1)==='#',s=at(x,y+1)==='#',e=at(x+1,y)==='#',w=at(x-1,y)==='#';
+      const corner=c==='.'&&!natural?(n&&w?'nw':n&&e?'ne':s&&e?'se':s&&w?'sw':''):'';
+      if(corner&&r()<0.3)keys.push('decor.cobweb.'+corner);
+      else if(decorKinds.length&&r()<(c==='o'?decor*0.5:decor))keys.push(decorKinds[Math.floor(r()*decorKinds.length)]);
+    }
+    if(light)keys.push(light);
+    if(c==='E')keys.push('traversal.'+entry);
+    else if(/[0-9]/.test(c))keys.push('traversal.'+(tiles[c]??'stairs-down'));
+    row.push(keys);}
+    out.push(row);}
+  return out;
+}
+  return {specFor,TYPE_FORMS,generate,placeDoors,generateDungeon,validate,storey,light,artGrid,hash,rng,SIZES,WALK,FORMS:['sprawl','chain','rows','hub','labyrinth','warren','drift','axis','court','floor','catacomb','ring','spiral','branch','cluster','yard','compound','circle','hull','tower']};
+}
+// END DUNGEON ENGINE
+(async()=>{
+  const host=api.v1;
+  const CHARACTER_CHANNEL='efd-character-v1',INVENTORY_CHANNEL='efd-inventory-v1';
+  const VERSION='0.11.4',SETTINGS_KEY='efd-dungeons-settings-v1',STATE_KEY='efd-dungeons-v1',CHANNEL='efd-dungeons-v1',BASE_CHANNEL='efd-base-v1',PREFIX='efd-dungeons';
+  const DATA_CHANNEL='efd-dungeons-data-v1',DATA_CHUNK_SIZE=16384,DATA_MAX_PARTS=64;
+  const log=(message:string)=>host.log('EFD-Dungeons: '+message);
+  const plain=(v:any)=>!!v&&typeof v==='object'&&!Array.isArray(v);
+  const engine=createEfdDungeonEngine();
+
+  // ---------- Settings (story storage) ----------
+  // A cell is 2 m; every step takes Step time. Sight range: how far the protagonist sees in light. Light radius: how far
+  // a carried light reaches (v0.9.0: the Light checkbox on the Local Map, enabled when EFD-Inventory holds an item of type
+  // Light on the protagonist). Darkvision range: how far a darkvision race sees without light (v0.9.1: EFD-Character says whether the race has it). Restock: beaten
+  // foes (never the boss) return after that many days away. Cheats: leave from anywhere, show the whole level.
+  const FIELDS:any[]=[
+    {id:'stepSeconds',type:'numberInput',caption:'Step time (seconds)',description:'Time per 2 m cell',defaultValue:8,min:1,max:60,integer:true},
+    {id:'sightRange',type:'numberInput',caption:'Sight range (cells)',description:'How far the protagonist sees where there is light',defaultValue:8,min:2,max:30,integer:true},
+    {id:'lightRadius',type:'numberInput',caption:'Light radius (cells)',description:'How far a carried light reaches',defaultValue:3,min:1,max:10,integer:true},
+    {id:'darkvisionRange',type:'numberInput',caption:'Darkvision range (cells)',description:'How far a protagonist of a darkvision race (Deep Dwarf, Drow, Night Goblin; from EFD-Character) sees without light',defaultValue:4,min:1,max:20,integer:true},
+    {id:'restockDays',type:'numberInput',caption:'Restock (days)',description:'Beaten foes, never the boss, return after this many days away from the place; 0 for never',defaultValue:7,min:0,max:365,integer:true},
+    {id:'worldSeed',type:'textInput',caption:'World seed',description:'Every dungeon map follows from this text and the place. Each story starts with a random one; change it for new layouts (not while inside a dungeon).',defaultValue:'',placeholder:'any text'},
+    {id:'cheatLeave',type:'checkbox',caption:'Cheat: Leave from anywhere',defaultValue:[],options:[{title:'active',value:'active'}]},
+    {id:'cheatReveal',type:'checkbox',caption:'Cheat: Show the whole level',defaultValue:[],options:[{title:'active',value:'active'}]},
+    {id:'cheatReset',type:'checkbox',caption:'Cheat: Reset button',description:'A Reset dungeon button on the Local Map: the place forgets everything (map, beaten foes, opened chests) and you stand at the entrance again',defaultValue:[],options:[{title:'active',value:'active'}]},
+    {id:'about',type:'text',text:'Enter an explorable place (a cave, tomb, ruin, cemetery, fort, temple, mine or vault) with Enter on the EFD-Base map. The dungeon shows in the EFD-Base map dialog as the Local Map: click a neighbouring tile with a green border to step there. Red marks foes (crimson the boss), gold marks chests; stepping onto a foe opens the encounter in the story, then choose Defeated or Avoided. Leave at the entrance, or Flee from anywhere (the place forgets your map and beaten foes return); the time spent passes on the map clock.'}
+  ];
+  const isFlag=(v:any)=>Array.isArray(v)&&(v.length===0||v.length===1&&typeof v[0]==='string');
+  const validSetting:Record<string,(v:any)=>boolean>={
+    stepSeconds:v=>Number.isInteger(v)&&v>=1&&v<=60,sightRange:v=>Number.isInteger(v)&&v>=2&&v<=30,lightRadius:v=>Number.isInteger(v)&&v>=1&&v<=10,
+    darkvisionRange:v=>Number.isInteger(v)&&v>=1&&v<=20,restockDays:v=>Number.isInteger(v)&&v>=0&&v<=365,cheatLeave:isFlag,cheatReveal:isFlag,cheatReset:isFlag,
+    worldSeed:v=>typeof v==='string'&&v.trim().length>=1&&v.length<=64
+  };
+  const savedSettings=await host.storyStorage.get(SETTINGS_KEY);
+  let settings:any={};
+  for(const f of FIELDS)if(validSetting[f.id])settings[f.id]=validSetting[f.id](savedSettings?.[f.id])?savedSettings[f.id]:f.defaultValue;
+  // World seed (v0.3.0, Christian 2026-12-08): a story without one gets a random seed, so every story has its own maps.
+  if(!validSetting.worldSeed(settings.worldSeed))settings.worldSeed=String(host.uuid()).replace(/-/g,'').slice(0,12);
+  if(JSON.stringify(savedSettings)!==JSON.stringify(settings))await host.storyStorage.set(SETTINGS_KEY,settings);
+  const flag=(id:string)=>Array.isArray(settings[id])&&settings[id].length>0;
+  // Light (v0.9.0, Christian 2026-12-08): the Light checkbox on the Local Map (EFD-Base keeps its state and sends it) works
+  // only while EFD-Inventory reports an item of type Light on the protagonist (worn or in something worn).
+  let lightOn=false,lightItem=false;
+  const carrying=()=>lightOn&&lightItem;
+  // Darkvision (v0.9.1, Christian 2026-12-08): Deep Dwarfs, Drow and Night Goblins, as EFD-Character reports in its status.
+  let raceDarkvision=false;
+  const darkRange=()=>raceDarkvision?settings.darkvisionRange:0;
+  const settingsSpec=()=>({elements:FIELDS.map(f=>validSetting[f.id]?{...f,currentValue:settings[f.id]}:f)});
+  let settingsTail=Promise.resolve();
+  function saveSettings(change:any){
+    const work=settingsTail.then(async()=>{
+      const check=validSetting[change.elementId];
+      if(!check)throw new Error('Unknown Dungeons setting.');
+      if(!check(change.currentValue))throw new Error(change.elementId==='worldSeed'?'The world seed needs 1 to 64 characters.':'Invalid value.');
+      if(change.elementId==='worldSeed'&&state.active&&change.currentValue!==settings.worldSeed)throw new Error('Leave the dungeon before you change the world seed.');
+      const next={...settings,[change.elementId]:change.currentValue};await host.storyStorage.set(SETTINGS_KEY,next);settings=next;
+      if(current){computeView();await paintAll();}
+      return {currentValue:change.currentValue};
+    });
+    settingsTail=work.then(()=>{},()=>{});return work;
+  }
+
+  // ---------- State (story storage) ----------
+  // Only changes are stored: the cells seen per place and level (run-length encoded), and the visit under way
+  // (place, level, position, steps). The maps themselves follow from the place's key every time.
+  let state:any={visits:{},active:null};
+  try{const saved=await host.storyStorage.get(STATE_KEY);if(plain(saved)&&plain(saved.visits))state={visits:saved.visits,active:plain(saved.active)?saved.active:null};}catch(error){log('State: '+String(error));}
+  let saveTail=Promise.resolve();
+  const save=()=>{const work=saveTail.then(()=>host.storyStorage.set(STATE_KEY,state));saveTail=work.then(()=>{},()=>{});return work;};
+  const encode=(bits:Uint8Array)=>{let out='',run=0,value=0;for(let i=0;i<bits.length;i++){if(bits[i]===value)run++;else{out+=run.toString(36)+'.';value=bits[i];run=1;}}return out+run.toString(36);};
+  const decode=(text:any,size:number)=>{const bits=new Uint8Array(size);if(typeof text!=='string')return bits;let i=0,value=0;for(const part of text.split('.')){const n=parseInt(part,36);if(!Number.isFinite(n))break;if(value)bits.fill(1,i,Math.min(size,i+n));i+=n;value=1-value;}return bits;};
+
+  // ---------- The dungeon under way ----------
+  type Level={id:string;name:string;form:string;natural:boolean;overground:boolean;lighting:number;grid:string[];tiles:any[];W:number;H:number;lit:boolean[][];sources:number[][];seen:Uint8Array;art?:string[][][]};
+  let current:{key:string;place:any;spec:any;levels:(Level|null)[];daylight:boolean;enteredAt?:number|null}|null=null;
+  let visible=new Set<number>();
+  const OPAQUE=new Set(['#','T','m',' ','n']);
+  // ---------- Dungeon table from EFD-Dungeons-Data (v0.2.0) ----------
+  // One request on efd-dungeons-data-v1, answered in parts of 16 KiB; loaded once per session, never stored. Every place,
+  // its difficulty and its levels come from the table; the engine only builds the maps.
+  let table:any,tableWork:Promise<any>|undefined;
+  type DataRequest={id:string;sender?:string;total?:number;chunks:Map<number,string>;resolve:(t:string)=>void;reject:(e:Error)=>void};
+  let dataRequest:DataRequest|undefined;
+  function dataMessage(message:any){
+    const data=message.data,pending=dataRequest;
+    if(!pending||data?.requestId!==pending.id)return;
+    if(pending.sender&&pending.sender!==message.fromScriptId)return;
+    if(data.type==='efd-dungeons-data/empty'){pending.reject(new Error('EFD-Dungeons-Data has no dungeon data. Import the built dist/EFD-Dungeons-Data.naiscript (npm run dungeon-data:build).'));return;}
+    if(data.type!=='efd-dungeons-data/chunk'||!Number.isInteger(data.total)||data.total<1||!Number.isInteger(data.part)||data.part<0||data.part>=data.total||typeof data.data!=='string'||data.data.length>DATA_CHUNK_SIZE)return;
+    if(data.total>DATA_MAX_PARTS){pending.reject(new Error('EFD-Dungeons-Data sent more than 1 MiB.'));return;}
+    if(pending.total!==undefined&&pending.total!==data.total)return;
+    pending.sender=message.fromScriptId;pending.total=data.total;pending.chunks.set(data.part,data.data);
+    if(pending.chunks.size===pending.total)pending.resolve(Array.from({length:pending.total},(_,i)=>pending.chunks.get(i)).join(''));
+  }
+  async function requestTable(){
+    let resolve!:(t:string)=>void,reject!:(e:Error)=>void;
+    const result=new Promise<string>((yes,no)=>{resolve=yes;reject=no;});
+    const pending:DataRequest={id:host.uuid(),chunks:new Map(),resolve,reject};dataRequest=pending;
+    let timer:any,received=0;
+    const arm=async()=>{timer=await host.timers.setTimeout(()=>{
+      if(dataRequest!==pending)return;
+      if(pending.chunks.size>received){received=pending.chunks.size;void arm().catch(reject);return;}
+      reject(new Error(pending.chunks.size?'EFD-Dungeons-Data stopped sending.':'No response from EFD-Dungeons-Data. Enable EFD-Dungeons-Data.'));
+    },8000);};
+    await arm();
+    try{
+      const [,text]=await Promise.all([host.messaging.broadcast({type:'efd-dungeons-data/request',protocol:1,requestId:pending.id},DATA_CHANNEL),result]);
+      const value=JSON.parse(text);
+      if(value?.schemaVersion!==1||!plain(value.dungeons))throw new Error('Invalid dungeon data from EFD-Dungeons-Data.');
+      log('Loaded '+Object.keys(value.dungeons).length+' dungeons (EFD-Dungeons-Data v'+value.version+').');
+      return value;
+    }finally{dataRequest=undefined;if(timer!==undefined)await host.timers.clearTimeout(timer);}
+  }
+  async function loadTable(){
+    if(table)return table;
+    tableWork??=requestTable().then(value=>{table=value;return value;}).finally(()=>{tableWork=undefined;});
+    return tableWork;
+  }
+  const placeOf=(name:string)=>table?.dungeons?.[String(name??'').trim().toLowerCase()];
+  // The map seed: the world seed of the story and the place name, unless the table pins the place to a seed of its own.
+  const seedOf=(found:any)=>Number.isSafeInteger(found.seed)?found.seed:engine.hash('efd-dungeon:'+settings.worldSeed+':'+String(found.name).toLowerCase());
+  const specOf=(found:any)=>({seed:seedOf(found),difficulty:found.difficulty,levels:found.levels});
+  function loadLevel(index:number):Level{
+    if(!current)throw new Error('No dungeon.');
+    const have=current.levels[index];if(have)return have;
+    const generated=engine.generateDungeon(current.spec,index);
+    if(generated.errors)throw new Error('Dungeon links: '+generated.errors.join('; '));
+    const l=generated.levels[index];if(!l||l.error)throw new Error('Level '+(index+1)+' could not be generated: '+(l?.error??'unknown'));
+    const W=l.grid[0].length,H=l.grid.length;
+    const {lit,sources}=engine.light(l.grid,{lighting:l.lighting,seed:engine.hash(current.key+':light:'+l.id),radius:4,natural:l.natural});
+    const visit=state.visits[current.key],same=visit?.seed===current.spec.seed;
+    const level:Level={...l,W,H,lit,sources,seen:decode(same?visit?.seen?.[l.id]:undefined,W*H)};
+    current.levels[index]=level;return level;
+  }
+  const cell=(l:Level,x:number,y:number)=>l.grid[y]?.[x]??'#';
+  const walkable=(c:string)=>engine.WALK(c);
+  // Light: overground levels are lit everywhere by day; otherwise only the cells the level's light sources reach.
+  const litAt=(l:Level,x:number,y:number)=>{
+    if(l.overground&&current?.daylight)return true;
+    if(l.lit[y]?.[x])return true;
+    if(OPAQUE.has(cell(l,x,y)))return [[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>l.lit[y+b]?.[x+a]&&!OPAQUE.has(cell(l,x+a,y+b)));
+    return false;
+  };
+  // v0.7.0: closed doors (shut edges) block sight across their edge; a diagonal step is blocked when both ways round are.
+  const sees=(l:Level,x0:number,y0:number,x1:number,y1:number,shut?:Map<string,any>)=>{let dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,e=dx+dy,x=x0,y=y0;
+    while(!(x===x1&&y===y1)){const e2=2*e,px=x,py=y;if(e2>=dy){e+=dy;x+=sx;}if(e2<=dx){e+=dx;y+=sy;}
+      if(shut?.size){if(px!==x&&py!==y){
+        // v0.7.1: a way round is blocked by a shut edge or by a wall on its corner cell, so a closed door next to a
+        // wall no longer lets sight slip past diagonally (without a door involved, corners stay as before).
+        const a1=shut.has(edgeKey(px,py,x,py)),a2=shut.has(edgeKey(x,py,x,y)),b1=shut.has(edgeKey(px,py,px,y)),b2=shut.has(edgeKey(px,y,x,y));
+        if((a1||a2||b1||b2)&&(a1||a2||OPAQUE.has(cell(l,x,py)))&&(b1||b2||OPAQUE.has(cell(l,px,y))))return false;}
+        else if(shut.has(edgeKey(px,py,x,y)))return false;}
+      if((x!==x1||y!==y1)&&OPAQUE.has(cell(l,x,y)))return false;}return true;};
+  // Sight is always limited: lit cells up to Sight range, a carried light's radius, darkvision, and the cells next to you.
+  function computeView(){
+    visible=new Set();if(!current||!state.active)return;
+    const l=loadLevel(state.active.level),px=state.active.x,py=state.active.y;
+    const light=carrying()?settings.lightRadius:0,dark=darkRange(),range=Math.max(settings.sightRange,light,dark,1),shut=shutEdges(state.active.level);
+    for(let y=Math.max(0,py-range);y<=Math.min(l.H-1,py+range);y++)for(let x=Math.max(0,px-range);x<=Math.min(l.W-1,px+range);x++){
+      const d=Math.hypot(x-px,y-py);if(d>range+0.3)continue;
+      const ok=d<=1.5||(d<=light+0.3)||(dark>0&&d<=dark+0.3)||(d<=settings.sightRange+0.3&&litAt(l,x,y));
+      if(ok&&sees(l,px,py,x,y,shut)){visible.add(y*l.W+x);l.seen[y*l.W+x]=1;}
+    }
+  }
+  function remember(){
+    if(!current||!state.active)return;
+    // Seen cells belong to the map they were seen on: another seed (a new world seed) starts the memory afresh.
+    if(!plain(state.visits[current.key])||state.visits[current.key].seed!==current.spec.seed)state.visits[current.key]={seed:current.spec.seed,seen:{}};
+    const visit=state.visits[current.key];if(!plain(visit.seen))visit.seen={};
+    for(const l of current.levels)if(l)visit.seen[l.id]=encode(l.seen);
+  }
+
+  // ---------- The Local Map frame (v0.4.0) ----------
+  // EFD-Dungeons opens no window: EFD-Base shows the dungeon in its map dialog as the Local Map (Christian 2026-12-08).
+  // After every change Dungeons sends Base a frame: the 11 x 11 window around the protagonist (one colour per cell, black
+  // unseen, dim remembered, full colour in sight), the neighbours that can be stepped on, the stairs here, whether Leave
+  // is open, and the info lines. Base sends back step, stairs, leave and frame requests.
+  const VIEW=11;
+  const COLORS:Record<string,string>={'#':'#2a282e','.':'#c4b496',',':'#968770','o':'#76965c','p':'#cdbe8c','T':'#285c30','g':'#aaaaaf','s':'#e1e1d7','a':'#aa5ac8','k':'#96693c','m':'#503219','w':'#325aa0','b':'#b98c69','r':'#695f55','n':'#ebe1be',' ':'#0e0e12','E':'#3cdc5a'};
+  const dim=(hex:string)=>{const n=parseInt(hex.slice(1),16),f=0.42;return 'rgb('+[(n>>16)&255,(n>>8)&255,n&255].map(v=>Math.round(v*f)).join(',')+')';};
+  const FRIEND_COLOR='#38b6d8',NEUTRAL_COLOR='#b48cff',FOE_COLOR='#d23c3c',BOSS_COLOR='#ff1f6a',CHEST_COLOR='#e8b830',TRAP_COLOR='#ff8c1a';
+  const colorOf=(c:string)=>/[0-9]/.test(c)?'#4678e6':COLORS[c]??'#c4b496';
+  let baseId:string|undefined;
+  const tileAt=(l:Level,x:number,y:number)=>l.tiles.find((t:any)=>t.x===x&&t.y===y);
+  const atEntrance=()=>!!(current&&state.active&&state.active.level===0&&cell(loadLevel(0),state.active.x,state.active.y)==='E');
+  const minutesSpent=()=>Math.round(((state.active?.steps??0)*settings.stepSeconds+(state.active?.extra??0))/60);
+  function infoText(){
+    if(!current||!state.active)return '';
+    const l=loadLevel(state.active.level),t=tileAt(l,state.active.x,state.active.y);
+    const darkHere=!litAt(l,state.active.x,state.active.y);
+    const lines=[current.place.name,l.name+(current.levels.length>1?' ('+(state.active.level+1)+' of '+current.spec.levels.length+')':''),
+      (l.overground?(current.daylight?'Open sky, daylight':'Open sky, night'):darkHere?'Dark here':'Lit here')+(carrying()?', you carry a light':'')+(darkRange()?', darkvision '+darkRange()*2+' m':''),
+      'Time inside: '+minutesSpent()+' min ('+state.active.steps+' steps of '+settings.stepSeconds+' s)'];
+    if(t)lines.push(t.kind==='stairs-down'?'Stairs lead down here.':t.kind==='stairs-up'?'Stairs lead up here.':'A way on: '+t.kind+'.');
+    else if(atEntrance())lines.push('The way out is here.');
+    const p=pendingSpot(),s=spotHere();
+    if(p)lines.push('Encounter: '+p.name+' ('+gradeOf(p)+(p.boss?', the master of this place':'')+(p.stance?', '+p.stance:'')+'). Resolve it in the story, then choose '+(p.stance?'Parted ways or Defeated.':'Defeated or Avoided.'));
+    const dr=!p?doorHere():undefined;
+    if(dr)lines.push((dr.kind==='hidden'?'A hidden door':'A door')+(dr.kind==='locked'&&!has('unlocked',dr.uid)?', locked'+(dr.key&&hasKey(dr.key)?' (you have its key)':''):'')+(dr.trapped&&has('found',dr.uid+':trap')&&!has('disarmed',dr.uid)?', trapped':'')+'.');
+    const keys=visitRecord().keys?.length??0;if(keys)lines.push('Keys: '+keys+'.');
+    if(visitRecord().cleared)lines.push('Cleared.');
+    if(p){}
+    else if(s?.kind==='chest')lines.push(article(s.name)+(lootOf(s)&&!has('looted',s.uid)?', opened':'')+(s.locked&&!has('unlocked',s.uid)?', locked'+(s.lockKey&&hasKey(s.lockKey)?' (you have its key)':''):'')+(s.trapped&&has('found',s.uid)&&!has('disarmed',s.uid)?', trapped':'')+'.');
+    return lines.join('\n');
+  }
+  // ---------- Encounters and chests (v0.6.0, Christian 2026-12-08) ----------
+  // Every level holds encounters and chests that follow from its seed, so a place always holds the same ones; only what
+  // happened to them is stored per visit: defeated, looted, found (hidden ones seen, traps spotted), unlocked, disarmed
+  // and tried (passive Perception rolled once). Encounters come from the place's pool (EFD-Dungeons-Data: its Lairs
+  // first, then rows that fit the type and region), within one grade of the level; the boss is bossStep above and
+  // waits in the room farthest from the way in. Ambushers stand hidden in corridors, hazards are always hidden. Stepping
+  // onto an encounter hands it to EFD-Base, which opens a new chapter through EFD-Encounter; the Local Map then waits
+  // until it is resolved (Defeated or Avoided) or the protagonist flees. Chests can be locked (pick with Thievery,
+  // force with Athletics) and trapped (spotted with Perception, disarmed with Thievery; a sprung trap wounds or poisons).
+  // The checks go to EFD-Character at the level's grade, shifted by the Core Difficulty preference; no model request.
+  const GRADE_NAMES=['Easy','Routine','Challenging','Hard','Very hard','Extreme','Extraordinary'];
+  const DIFFICULTY_STEP:Record<string,number>={forgiving:-1,balanced:0,unforgiving:1};
+  type Spot={uid:string;kind:string;id?:string;name:string;tier:number;boss?:boolean;hidden?:boolean;x:number;y:number;locked?:boolean;trapped?:boolean;poison?:boolean;key?:string;loot?:string;lockKey?:string;stance?:'friendly'|'neutral'};
+  const ROOM_CELLS='.ok',HALL_CELLS=',pb';
+  const levelGrade=(index:number)=>Math.max(0,GRADE_NAMES.indexOf(current?.spec.levels[index]?.difficulty??current?.place.difficulty??'Routine'));
+  function visitRecord(){
+    if(!current)return {} as any;
+    if(!plain(state.visits[current.key])||state.visits[current.key].seed!==current.spec.seed)state.visits[current.key]={seed:current.spec.seed,seen:{}};
+    const v=state.visits[current.key];for(const k of ['defeated','looted','found','unlocked','disarmed','tried','opened','keys'])if(!Array.isArray(v[k]))v[k]=[];
+    if(!plain(v.loot))v.loot={};
+    return v;
+  }
+  const has=(list:string,uid:string)=>visitRecord()[list].includes(uid);
+  const mark=(list:string,uid:string)=>{const v=visitRecord();if(!v[list].includes(uid))v[list]=[...v[list],uid];};
+  // ---------- Doors, keys and floor traps (v0.7.0, Christian 2026-12-08) ----------
+  // Artificial levels get doors on cell sides (engine.placeDoors, concept/dungeon-tiles.md): open passages, doors,
+  // locked doors, hidden doors, some trapped; the shares in tenths come from the level's `doors` or the dungeon type's.
+  // A closed door blocks steps and sight across its edge. Locked doors have a key on the side you can reach, held in a
+  // chest or by a foe (four in ten); Pick lock (Thievery) and Force (Athletics, loud) always work too, so no door ever
+  // traps you. Hidden doors look like wall until found (passive Perception next to them, or Search). Floor traps are a
+  // kind of their own in the mix: hidden in corridors, spotted like ambushers; an unspotted trap springs when stepped on,
+  // a spotted one blocks its cell until disarmed (a failed disarm springs it and spends it).
+  const edgeKey=(ax:number,ay:number,bx:number,by:number)=>{const a=ax+','+ay,b=bx+','+by;return a<b?a+'|'+b:b+'|'+a;};
+  const TRAP_NAMES:[string,boolean][]=[['Pit trap',false],['Dart trap',true],['Needle plate',true],['Falling block',false],['Scything blade',false],['Spike pit',false]];
+  function doorsOf(index:number):any{
+    const l:any=loadLevel(index);if(l.doorData)return l.doorData;
+    const spec=current!.spec.levels[index]??{},type=table?.encounterRules?.types?.[current!.place.type]??{};
+    const ratio=plain(spec.doors)?spec.doors:plain(type.doors)?type.doors:null;
+    const none={sites:[],keys:[]};
+    if(l.natural||!ratio||!((ratio.unlocked??0)+(ratio.locked??0)+(ratio.hidden??0)>0)){l.doorData=none;return none;}
+    const placed=engine.placeDoors(l.grid,{doors:ratio,seed:engine.hash(current!.spec.seed+':doors:'+l.id),keyByEncounter:0.4});
+    l.doorData=placed.error?none:{sites:placed.sites.map((s:any)=>({...s,uid:l.id+':'+s.id,...(s.key?{key:l.id+':'+s.key}:{})})),keys:placed.keys.map((k:any)=>({...k,uid:l.id+':'+k.id}))};
+    return l.doorData;
+  }
+  const doorClosed=(s:any)=>s.kind!=='open'&&!has('opened',s.uid);
+  const doorKnown=(s:any)=>s.kind!=='hidden'||has('found',s.uid);
+  function shutEdges(index:number){const out=new Map<string,any>();for(const s of doorsOf(index).sites)if(doorClosed(s))for(const e of s.edges)out.set(e,s);return out;}
+  // Doors next to the protagonist: closed ones whose edge touches the current cell (known ones only).
+  function doorHere(){
+    if(!current||!state.active)return undefined;
+    const me=state.active.x+','+state.active.y;
+    return doorsOf(state.active.level).sites.find((s:any)=>doorClosed(s)&&doorKnown(s)&&s.edges.some((e:string)=>e.split('|').includes(me)));
+  }
+  const hasKey=(uid:string)=>visitRecord().keys.includes(uid);
+  function gainKey(uid:string){const v=visitRecord();if(!v.keys.includes(uid))v.keys=[...v.keys,uid];}
+  function spotsOf(index:number):Spot[]{
+    const l:any=loadLevel(index);if(l.spots)return l.spots;
+    const spec=current!.spec.levels[index]??{},place=current!.place,rules=table?.encounterRules,roster=table?.roster??{};
+    const spots:Spot[]=[];l.spots=spots;if(!rules)return spots;
+    const r=engine.rng(engine.hash(current!.spec.seed+':spots:'+l.id)),between=(a:number,b:number)=>a+Math.floor(r()*(b-a+1));
+    const pick=<T,>(items:[T,number][])=>{const total=items.reduce((s,[,w])=>s+w,0);if(!(total>0))return undefined;let x=r()*total;for(const [v,w] of items){x-=w;if(x<0)return v;}return items[items.length-1][0];};
+    const enc=plain(spec.encounters)?spec.encounters:{},type=rules.types?.[place.type]??{},size=spec.size??(spec.form==='tower'?'small':'medium');
+    // Distances from the way in (the entrance, or the stairs on lower levels): nothing within four steps of it.
+    const dist=new Map<number,number>(),queue:number[]=[];
+    l.grid.forEach((row:string,y:number)=>{for(let x=0;x<row.length;x++)if(row[x]==='E'||/[0-9]/.test(row[x])){dist.set(y*l.W+x,0);queue.push(y*l.W+x);}});
+    for(let i=0;i<queue.length;i++){const id=queue[i],x=id%l.W,y=(id-x)/l.W;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const n=(y+dy)*l.W+x+dx;if(!dist.has(n)&&walkable(cell(l,x+dx,y+dy))){dist.set(n,dist.get(id)!+1);queue.push(n);}}}
+    // Door cells (both sides of every door edge) stay free.
+    const doorData=doorsOf(index),doorCells=new Set<string>();for(const d of doorData.sites)for(const e of d.edges)for(const c of e.split('|'))doorCells.add(c);
+    const free=(x:number,y:number)=>!doorCells.has(x+','+y)&&spots.every(s=>Math.max(Math.abs(s.x-x),Math.abs(s.y-y))>=3);
+    const cells=(kinds:string)=>[...dist].filter(([id,d])=>{const x=id%l.W,y=(id-x)/l.W;return d>=4&&kinds.includes(cell(l,x,y))&&free(x,y);}).map(([id])=>[id%l.W,Math.floor(id/l.W)]);
+    const spotAt=(kinds:string,fallback:string)=>{let c=cells(kinds);if(!c.length)c=cells(fallback);return c.length?c[Math.floor(r()*c.length)]:undefined;};
+    const grade=levelGrade(index),bossStep=table?.difficultyRule?.bossStep??1;
+    const pool:[string,number][]=(Array.isArray(enc.pool)?enc.pool.map((id:string)=>[id,1]):place.pool??[]).filter(([id]:[string,number])=>roster[id]);
+    const ofKind=(kind:string)=>pool.filter(([id])=>roster[id][1]===kind);
+    const fit=(tier:number)=>tier>grade+1?Math.pow(0.4,tier-grade-1):tier<grade-1?0.5:1;
+    let n=0;const add=(s:any)=>{spots.push({uid:l.id+':'+(n++),...s});};
+    // Keys first (v0.7.0): a key held by a lootable is a plain chest on its spot; one held by an encounter goes to the
+    // nearest foe within six cells once the foes are placed, else to a chest there.
+    const foeKeys:any[]=[];
+    // Lootable kinds (v0.8.0) from the type's weights, on their own random stream so placements stay as they were.
+    const rk=engine.rng(engine.hash(current!.spec.seed+':loot:'+l.id)),kinds=rules.lootables??{};
+    const lootKind=()=>{const items=Object.entries(type.lootables??{}).filter(([k,w])=>kinds[k]&&(w as number)>0) as [string,number][];if(!items.length)return 'chest';let x=rk()*items.reduce((a,[,w])=>a+w,0);for(const [k,w] of items){x-=w;if(x<0)return k;}return items[items.length-1][0];};
+    const lootSpot=(extra:any)=>{const loot=lootKind();return {kind:'chest',name:loot.charAt(0).toUpperCase()+loot.slice(1),loot,tier:grade,...extra};};
+    for(const k of doorData.keys){if(k.holder==='encounter')foeKeys.push(k);else add(lootSpot({x:k.x,y:k.y,key:k.uid}));}
+    // The boss first: the row nearest bossStep above the level's grade, in the room farthest from the way in.
+    if(enc.boss){
+      const foes=pool.filter(([id])=>roster[id][1]!=='hazard');
+      const best=foes.map(([id,w])=>[id,w/(1+Math.abs(roster[id][2]-(grade+bossStep))*4)] as [string,number]).sort((a,b)=>b[1]-a[1]);
+      const id=best.length?pick(best.slice(0,3)):undefined;
+      const far=[...dist].filter(([cid])=>{const x=cid%l.W,y=(cid-x)/l.W;return ROOM_CELLS.includes(cell(l,x,y));}).sort((a,b)=>b[1]-a[1])[0];
+      if(id&&far&&far[1]>=4){
+        const bx=far[0]%l.W,by=Math.floor(far[0]/l.W),treasureKey=l.id+':treasure';
+        add({kind:roster[id][1],id,name:roster[id][0],tier:roster[id][2],boss:true,x:bx,y:by,key:treasureKey});
+        // The boss's treasure (v0.8.1, Christian 2026-12-08): a locked treasure chest in its room, the nearest free room
+        // cell one to three steps away; the boss always carries its key.
+        const near=[...dist].map(([cid])=>[cid%l.W,Math.floor(cid/l.W)]).filter(([x,y])=>ROOM_CELLS.includes(cell(l,x,y))&&!doorCells.has(x+','+y)&&!(x===bx&&y===by)&&Math.max(Math.abs(x-bx),Math.abs(y-by))<=3)
+          .sort((a,b)=>Math.abs(Math.hypot(a[0]-bx,a[1]-by)-2)-Math.abs(Math.hypot(b[0]-bx,b[1]-by)-2)||a[1]-b[1]||a[0]-b[0])[0];
+        if(near)add({kind:'chest',name:'Treasure chest',loot:'treasure chest',tier:grade,x:near[0],y:near[1],locked:true,lockKey:treasureKey});
+      }
+    }
+    const density=enc.density??'normal';
+    const count=density==='none'?0:Math.round(between(...(rules.counts[size] as [number,number]))*(rules.density[density]??1));
+    const mix=plain(enc.mix)?enc.mix:type.mix??{};
+    // Rare friendly or neutral ones (v0.10.0, Christian 2026-12-08): a vampire who wants no killing, other adventurers;
+    // never the boss, hazards or ambushers. Their own random stream keeps the placements as they were.
+    const rs=engine.rng(engine.hash(current!.spec.seed+':stance:'+l.id)),stances=rules.stances??{friendly:0.04,neutral:0.06};
+    for(let i=0;i<count;i++){
+      const kinds=Object.entries(mix).filter(([k,w])=>(w as number)>0&&(k==='trap'||ofKind(k).length)&&!(k==='hazard'&&l.overground)).map(([k,w])=>[k,w as number] as [string,number]);
+      const kind=pick(kinds);if(!kind)break;
+      if(kind==='trap'){const at=spotAt(HALL_CELLS,ROOM_CELLS);if(!at)break;const [name,poison]=TRAP_NAMES[Math.floor(r()*TRAP_NAMES.length)];add({kind:'trap',name,tier:grade,hidden:true,...(poison?{poison:true}:{}),x:at[0],y:at[1]});continue;}
+      const id=pick(ofKind(kind).map(([id,w])=>[id,w*fit(roster[id][2])] as [string,number]));if(!id)continue;
+      const hidden=kind==='hazard'||r()<(rules.ambush??0.3);
+      const at=hidden?spotAt(HALL_CELLS,ROOM_CELLS):spotAt(ROOM_CELLS,HALL_CELLS);if(!at)break;
+      const roll=rs(),stance=hidden||kind==='hazard'?undefined:roll<(stances.friendly??0)?'friendly':roll<(stances.friendly??0)+(stances.neutral??0)?'neutral':undefined;
+      add({kind,id,name:roster[id][0],tier:roster[id][2],...(hidden?{hidden:true}:{}),...(stance?{stance}:{}),x:at[0],y:at[1]});
+    }
+    // A foe holding a key stands within eight steps of the key's spot without crossing a locked or hidden door, so the
+    // key is never behind the door it opens.
+    const barred=new Set<string>();for(const d of doorData.sites)if(d.kind==='locked'||d.kind==='hidden')for(const e of d.edges)barred.add(e);
+    const stepsFrom=(sx:number,sy:number)=>{const out=new Map<string,number>([[sx+','+sy,0]]),q:[number,number][]=[[sx,sy]];
+      for(let i=0;i<q.length;i++){const [x,y]=q[i],d=out.get(x+','+y)!;if(d>=8)continue;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=nx+','+ny;if(out.has(k)||!walkable(cell(l,nx,ny))||barred.has(edgeKey(x,y,nx,ny)))continue;out.set(k,d+1);q.push([nx,ny]);}}
+      return out;};
+    for(const k of foeKeys){
+      const near=stepsFrom(k.x,k.y);
+      const foe=spots.filter(t=>t.kind!=='chest'&&t.kind!=='trap'&&t.kind!=='hazard'&&!t.key&&near.has(t.x+','+t.y)).sort((a,b)=>near.get(a.x+','+a.y)!-near.get(b.x+','+b.y)!)[0];
+      if(foe)foe.key=k.uid;else add(lootSpot({x:k.x,y:k.y,key:k.uid}));
+    }
+    // Chests in rooms: locked and trapped by the type's shares in tenths, or the level's.
+    const shares={...(type.chests??{}),...(plain(enc.chests)?enc.chests:{})};
+    const chests=Number.isInteger(shares.count)?shares.count:between(...(rules.chests[size] as [number,number]));
+    for(let i=0;i<chests;i++){
+      const at=spotAt(ROOM_CELLS,HALL_CELLS);if(!at)break;
+      const spot=lootSpot({x:at[0],y:at[1]}),lockable=kinds[spot.loot]?.lock!==false;
+      const locked=r()*10<(shares.locked??0)&&lockable,trapped=r()*10<(shares.trapped??0)&&lockable,poison=r()<1/3;
+      add({...spot,...(locked?{locked:true}:{}),...(trapped?{trapped:true,...(poison?{poison:true}:{})}:{})});
+    }
+    return spots;
+  }
+  // An avoided encounter lets the protagonist by for the rest of this visit (state.active.avoided, gone on leaving).
+  const armedTrap=(s:Spot)=>s.kind==='trap'&&!has('disarmed',s.uid);
+  const liveFoe=(s:Spot)=>s.kind!=='chest'&&s.kind!=='trap'&&!has('defeated',s.uid)&&!(state.active?.avoided??[]).includes(s.uid);
+  const shown=(s:Spot)=>s.kind==='chest'?!has('looted',s.uid):s.kind==='trap'?armedTrap(s)&&has('found',s.uid):liveFoe(s)&&(!s.hidden||has('found',s.uid));
+  function spotHere(x=state.active?.x,y=state.active?.y){if(!current||!state.active)return undefined;return spotsOf(state.active.level).find(s=>s.x===x&&s.y===y&&(s.kind==='chest'?!has('looted',s.uid):liveFoe(s)));}
+  const pendingSpot=()=>state.active?.pending?spotsOf(state.active.level).find(s=>s.uid===state.active.pending.uid):undefined;
+  const gradeOf=(s:Spot)=>GRADE_NAMES[Math.max(0,Math.min(6,s.tier))];
+  // A check through EFD-Character: the level's grade shifted by the Core Difficulty preference. Quiet checks (passive
+  // Perception) show no toast. Without EFD-Character the check fails (and passive ones simply see nothing).
+  const checkWaiters=new Map<string,(data:any)=>void>();
+  // After a check went unanswered, passive checks are skipped (no waiting on every step) until EFD-Character answers again.
+  let characterSilent=false;
+  async function check(skill:string,reason:string,quiet=false){
+    if(quiet&&characterSilent)return false;
+    let step=0;try{step=DIFFICULTY_STEP[(await core.preferences())?.difficulty]??0;}catch{}
+    const grade=GRADE_NAMES[Math.max(0,Math.min(6,levelGrade(state.active.level)+step))],requestId=host.uuid();
+    const answer:any=await new Promise(resolve=>{
+      checkWaiters.set(requestId,resolve);
+      void host.timers.setTimeout(()=>resolve({ok:false,silent:true,error:'EFD-Character did not answer.'}),5000);
+      void Promise.resolve(host.messaging.broadcast({type:'efd-character/check',protocol:1,requestId,skill,grade,reason,...(quiet?{quiet:true}:{})},CHARACTER_CHANNEL)).catch(()=>resolve({ok:false}));
+    });
+    checkWaiters.delete(requestId);
+    characterSilent=answer?.silent===true;
+    if(!answer?.ok){if(!quiet)log('Check: '+(answer?.error??'no answer'));return false;}
+    return answer.outcome==='Success'||answer.outcome==='Critical success';
+  }
+  async function harm(effect:'wounded'|'poisoned',reason:string){
+    try{await host.messaging.broadcast({type:'efd-character/harm',protocol:1,effect,reason},CHARACTER_CHANNEL);}catch(error){log('Harm: '+String(error));}
+  }
+  const toast=async(text:string,type:'info'|'warning'='info')=>{try{await host.ui.toast(text,{type});}catch{}};
+  // Passive Perception: once per hidden encounter within two cells in sight, and per trapped chest next to you.
+  async function passive(){
+    if(!current||!state.active)return;
+    const l=loadLevel(state.active.level),px=state.active.x,py=state.active.y;
+    for(const s of spotsOf(state.active.level)){
+      const d=Math.max(Math.abs(s.x-px),Math.abs(s.y-py)),trap=s.kind==='chest'&&s.trapped&&!has('looted',s.uid)&&!has('disarmed',s.uid);
+      if(has('tried',s.uid)||has('found',s.uid))continue;
+      const floor=armedTrap(s)&&d<=2&&d>0&&visible.has(s.y*l.W+s.x);
+      if(!(trap&&d<=1||floor||s.kind!=='chest'&&liveFoe(s)&&s.hidden&&d<=2&&d>0&&visible.has(s.y*l.W+s.x)))continue;
+      mark('tried',s.uid);
+      if(await check('perception',trap||floor?'Perception (passive): a trap.':'Perception (passive): something lies in wait.',true)){
+        mark('found',s.uid);await toast(trap?'You spot a trap on the chest.':floor?'You spot a '+s.name.toLowerCase()+' ahead.':s.kind==='hazard'?'You notice danger ahead: '+s.name+'.':'You spot '+s.name+' lying in wait.','warning');
+      }
+    }
+    // Doors next to you: a hidden door, or a trap on a door.
+    const me=px+','+py;
+    for(const dr of doorsOf(state.active.level).sites){
+      if(!doorClosed(dr)||!dr.edges.some((e:string)=>e.split('|').includes(me)))continue;
+      const hidden=dr.kind==='hidden'&&!has('found',dr.uid),trapUid=dr.uid+':trap',trapped=dr.trapped&&!has('disarmed',dr.uid)&&!has('found',trapUid);
+      if(hidden&&!has('tried',dr.uid)){mark('tried',dr.uid);if(await check('perception','Perception (passive): a hidden door.',true)){mark('found',dr.uid);await toast('You find a hidden door.','warning');}}
+      if(trapped&&doorKnown(dr)&&!has('tried',trapUid)){mark('tried',trapUid);if(await check('perception','Perception (passive): a trap on a door.',true)){mark('found',trapUid);await toast('You spot a trap on the door.','warning');}}
+    }
+  }
+  // Stepping onto an encounter: the visit waits, and EFD-Base hands the encounter to the narrative.
+  async function trigger(s:Spot,ambush:boolean){
+    state.active={...state.active,pending:{uid:s.uid}};
+    if(ambush)mark('found',s.uid);
+    await save();
+    const l=loadLevel(state.active.level);
+    try{await host.messaging.broadcast({type:'efd-dungeons/encounter',protocol:1,uid:s.uid,id:s.id,name:s.name,kind:s.kind,grade:gradeOf(s),boss:!!s.boss,ambush,...(s.stance?{stance:s.stance}:{}),
+      place:current!.place.name,level:l.name,dark:!litAt(l,state.active.x,state.active.y)&&!carrying()&&!darkRange()},BASE_CHANNEL);}catch(error){log('Encounter hand-off: '+String(error));}
+    log('Encounter: '+s.name+' ('+gradeOf(s)+(s.boss?', boss':'')+(ambush?', ambush':'')+(s.stance?', '+s.stance:'')+').');
+  }
+  const spend=(seconds:number)=>{state.active={...state.active,extra:(state.active.extra??0)+seconds};};
+  // The buttons of the dungeon panel: the open encounter, the chest here, and Search.
+  function actions(){
+    if(!current||!state.active)return [];
+    const reset=flag('cheatReset')?[{id:'reset',text:'Reset dungeon'}]:[];
+    if(state.active.pending)return pendingSpot()?.stance?[{id:'avoided',text:'Parted ways'},{id:'defeated',text:'Defeated'},...reset]:[{id:'defeated',text:'Defeated'},{id:'avoided',text:'Avoided'},...reset];
+    const out:any[]=[],s=spotHere(),dr=doorHere();
+    if(dr){
+      const locked=dr.kind==='locked'&&!has('unlocked',dr.uid),spotted=dr.trapped&&has('found',dr.uid+':trap')&&!has('disarmed',dr.uid);
+      if(spotted)out.push({id:'door-disarm',text:'Disarm door trap'});
+      if(locked){if(dr.key&&hasKey(dr.key))out.push({id:'door-key',text:'Use key'});out.push({id:'door-pick',text:'Pick door lock'},{id:'door-force',text:'Force door'});}
+      else out.push({id:'door-open',text:'Open door'});
+    }
+    if(trapNext())out.push({id:'trap-disarm',text:'Disarm trap'});
+    if(s?.kind==='chest'){
+      const locked=s.locked&&!has('unlocked',s.uid),spotted=s.trapped&&has('found',s.uid)&&!has('disarmed',s.uid);
+      if(spotted)out.push({id:'disarm',text:'Disarm trap'});
+      if(locked){if(s.lockKey&&hasKey(s.lockKey))out.push({id:'chest-key',text:'Use key'});out.push({id:'pick',text:'Pick lock'},{id:'force',text:'Force'});}
+      else out.push({id:'open',text:'Loot'});
+    }
+    out.push({id:'search',text:'Search'});
+    return [...out,...reset].slice(0,5);
+  }
+  // ---------- Cleared and restocking (v0.9.0, Christian 2026-12-08) ----------
+  // A place is cleared once its boss is beaten (a place without a boss: once every foe on its last level is beaten or
+  // avoided). Cleared stays; EFD-Base and later Journal or Relationships hear of it (efd-base-v1 efd-dungeons/cleared).
+  // Beaten foes return after Restock days away (or at once when fleeing); the boss never does.
+  async function checkCleared(beaten:Spot){
+    const v=visitRecord();if(v.cleared||!current||!state.active)return;
+    const last=current.spec.levels.length-1,index=state.active.level;
+    const bossless=index===last&&!spotsOf(last).some(t=>t.boss);
+    const done=beaten.boss||bossless&&!spotsOf(last).some(t=>liveFoe(t)&&t.kind!=='hazard'&&!(state.active!.avoided??[]).includes(t.uid));
+    if(!done)return;
+    v.cleared=true;v.clearedAt=state.active.steps;
+    log('Cleared '+current.place.name+'.');await toast(current.place.name+' is cleared.');
+    try{await host.messaging.broadcast({type:'efd-dungeons/cleared',protocol:1,place:current.place.name,mapId:state.active.mapId??null,tileId:state.active.tileId??null,boss:beaten.boss?beaten.name:null},BASE_CHANNEL);}catch(error){log('Cleared report: '+String(error));}
+  }
+  // The uids of bosses on every level (their defeat is never undone).
+  const bossUids=()=>current?current.spec.levels.flatMap((_:any,i:number)=>spotsOf(i).filter(t=>t.boss).map(t=>t.uid)):[];
+  function restock(){
+    const v=visitRecord(),bosses=new Set(bossUids()),back=v.defeated.filter((u:string)=>!bosses.has(u));
+    if(!back.length)return 0;
+    v.defeated=v.defeated.filter((u:string)=>bosses.has(u));
+    // Returning foes hide again: forget that hidden ones were found.
+    const gone=new Set(back);v.found=v.found.filter((u:string)=>!gone.has(u));v.tried=v.tried.filter((u:string)=>!gone.has(u));
+    return back.length;
+  }
+  const clockOf=(date:any,time:any)=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date??'')),t=/^(\d{2}):(\d{2})$/.exec(String(time??''));if(!m||!t)return null;return Math.round(Date.UTC(+m[1],+m[2]-1,+m[3])/60000)+(+t[1])*60+(+t[2]);};
+  // ---------- Loot (v0.8.0, Christian 2026-12-08) ----------
+  // A lootable's contents: one on-demand request with the container kind, the place and the value tier; the level's
+  // grade picks the tier (encounterRules.loot.byGrade), locked, trapped or in the boss's room add `step`. Some kinds are
+  // found empty by the seed (no request). The result is kept in the visit (loot[uid]), so it is asked for only once.
+  const article=(name:string)=>(/^[aeiou]/i.test(name)?'An ':'A ')+name.toLowerCase();
+  const coinTotal=(c:any)=>(c?.gold??0)+(c?.silver??0)+(c?.copper??0);
+  const lootOf=(s:Spot)=>visitRecord().loot?.[s.uid] as {items:any[];coins:any}|undefined;
+  const ITEM_TYPES=['clothing','armor','accessory','bag','weapon','survival','tool','consumable','material','valuable','document','other'];
+  const LOOT_INSTRUCTIONS=[
+    'Fill one container found while exploring a dungeon of the fantasy world Iskara.',
+    'data.container is what holds the loot, data.place the place (its name, kind, type and region), data.level its level, data.value the value tier with a hint, data.items how many kinds of items to put in.',
+    'Return a JSON object: {"items":[{"name":"","type":"other","count":1,"description":""}],"coins":{"gold":0,"silver":0,"copper":0}}.',
+    'items: exactly data.items entries (fewer only when the container could not hold more), each a different kind of thing with its count. type is one of: '+ITEM_TYPES.join(', ')+'.',
+    'What lies there fits the container, the place and its people or creatures, and how long it has been abandoned: a crypt holds grave goods, a mine tools and ore, a stronghold arms and supplies. Food left long is spoiled unless sealed.',
+    'The value tier sets worth, not number: mundane and useful are everyday things; fine adds one uncommon piece; rare and remarkable one piece of real worth. Magic only at rare or above, and then subtle.',
+    'coins: only when they fit the container and the tier (mundane a few copper, useful some silver, fine a little gold, rare and remarkable more gold); otherwise 0. 1 gold = 10 silver = 100 copper.',
+    'description: what it is and its condition, at most 120 characters. No keys (keys are handled elsewhere), no living things, no quest items.'
+  ].join(' ');
+  const pretty=(slug:string)=>String(slug??'').split(/[.\-]/).filter(Boolean).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+  async function fillLoot(s:Spot){
+    const rules=table?.encounterRules??{},kind=rules.lootables?.[s.loot??'chest']??{items:[1,3],empty:0},lootRule=rules.loot??{byGrade:[0,0,1,2,3,4,4],step:1,tiers:[['mundane',''],['useful',''],['fine',''],['rare',''],['remarkable','']]};
+    const r=engine.rng(engine.hash(current!.spec.seed+':contents:'+s.uid));
+    const index=state.active!.level,boss=spotsOf(index).find(t=>t.boss);
+    const why:string[]=[];if(s.locked)why.push('locked');if(s.trapped)why.push('trapped');if(boss&&Math.max(Math.abs(boss.x-s.x),Math.abs(boss.y-s.y))<=6)why.push('in the lair of the master of this place');
+    const tier=Math.min(lootRule.tiers.length-1,(lootRule.byGrade[levelGrade(index)]??0)+(why.length?lootRule.step:0));
+    const count=kind.items[0]+Math.floor(r()*(kind.items[1]-kind.items[0]+1));
+    let loot:{items:any[];coins:any};
+    if(r()<(kind.empty??0))loot={items:[],coins:{gold:0,silver:0,copper:0}};
+    else{
+      const l=loadLevel(index),place=current!.place;
+      const result:any=await core.analyze(LOOT_INSTRUCTIONS,{
+        container:{kind:s.loot??'chest',...(why.length?{notes:why.join(', ')}:{})},
+        place:{name:place.name,kind:place.kind,type:place.type,region:pretty(place.region)},
+        level:{name:l.name,depth:index,of:current!.spec.levels.length,difficulty:GRADE_NAMES[levelGrade(index)]},
+        value:{tier:lootRule.tiers[tier][0],hint:lootRule.tiers[tier][1]},items:count
+      },{waiting:true,maxTokens:480});
+      if(!plain(result)||!Array.isArray(result.items))throw new Error('The AI did not list the contents. Try Loot again.');
+      const whole=(v:any,max:number)=>{const n=Math.floor(Number(v));return Number.isFinite(n)?Math.max(0,Math.min(max,n)):0;};
+      const items=result.items.slice(0,8).map((it:any)=>({name:String(it?.name??'').trim().slice(0,80),type:ITEM_TYPES.includes(it?.type)?it.type:'other',count:Math.max(1,whole(it?.count,999)),description:String(it?.description??'').trim().slice(0,200)})).filter((it:any)=>it.name);
+      loot={items,coins:{gold:whole(result.coins?.gold,999),silver:whole(result.coins?.silver,999),copper:whole(result.coins?.copper,999)}};
+    }
+    visitRecord().loot={...visitRecord().loot,[s.uid]:loot};await save();
+    log('Loot for '+s.uid+' ('+lootRule.tiers[tier][0]+'): '+loot.items.length+' item(s).');
+    return loot;
+  }
+  const coinLine=(c:any)=>['gold','silver','copper'].filter(k=>c?.[k]>0).map(k=>c[k]+' '+k).join(', ');
+  // The review: what lies in the lootable, read only, with Take all (into EFD-Inventory, Unassigned) and Leave.
+  let lootDialog:any;
+  const inventoryWaiters=new Map<string,(data:any)=>void>();
+  async function openReview(s:Spot,loot:{items:any[];coins:any}){
+    try{await lootDialog?.close();}catch{}
+    const id=PREFIX+'-loot',uid=s.uid,place=current!.place.name;
+    const rows:any[]=loot.items.map((it:any,i:number)=>({type:'column',id:id+'-item-'+i,style:{gap:'2px',padding:'6px 0',borderBottom:'1px solid rgba(255,255,255,.08)'},content:[
+      {type:'text',text:it.name+(it.count>1?' ×'+it.count:'')+' ('+it.type+')',style:{fontWeight:'bold'}},
+      ...(it.description?[{type:'text',text:it.description,style:{opacity:0.75,fontSize:'0.9em'}}]:[])]}));
+    if(coinTotal(loot.coins))rows.push({type:'text',id:id+'-coins',text:'Coins: '+coinLine(loot.coins),style:{padding:'6px 0',fontWeight:'bold'}});
+    let taking=false;
+    const take=async()=>{
+      if(taking)return;taking=true;
+      try{await host.ui.updateParts([{type:'button',id:id+'-take',text:'Taking…',disabled:true}]);}catch{}
+      const requestId=host.uuid();
+      const answer:any=await new Promise(resolve=>{
+        inventoryWaiters.set(requestId,resolve);
+        void host.timers.setTimeout(()=>resolve({ok:false,error:'EFD-Inventory did not answer. Is it enabled?'}),5000);
+        void Promise.resolve(host.messaging.broadcast({type:'efd-inventory/receive',protocol:1,requestId,items:loot.items,coins:loot.coins,source:s.name.toLowerCase()+' in '+place},INVENTORY_CHANNEL)).catch(()=>resolve({ok:false,error:'EFD-Inventory could not be reached.'}));
+      });
+      inventoryWaiters.delete(requestId);
+      if(!answer?.ok){taking=false;try{await host.ui.updateParts([{type:'text',id:id+'-error',text:String(answer?.error??'Taking failed.')},{type:'button',id:id+'-take',text:'Take all',disabled:false}]);}catch{}return;}
+      void run(async()=>{
+        if(current&&current.place.name===place){mark('looted',uid);await save();await paintAll();}
+        try{await lootDialog?.close();}catch{}
+        const got=[...loot.items.map((it:any)=>it.name+(it.count>1?' ×'+it.count:'')),...(coinTotal(answer.coins)?[coinLine(answer.coins)]:[])];
+        await toast('You take '+got.join(', ')+'. Assign the items in the Inventory.');
+        for(const w of answer.warnings??[])await toast(w,'warning');
+      });
+    };
+    lootDialog=await host.ui.modal.open({id,title:s.name+' – '+place,size:'small',content:[
+      {type:'column',id:id+'-list',style:{gap:'0',maxHeight:'420px',overflowY:'auto'},content:rows},
+      {type:'text',id:id+'-error',text:'',style:{color:'#f87171'}},
+      {type:'row',spacing:'end',style:{width:'100%',gap:'12px'},content:[
+        {type:'button',id:id+'-take',text:'Take all',callback:()=>{void take();}},
+        {type:'button',id:id+'-leave',text:'Leave',callback:async()=>{try{await lootDialog?.close();}catch{}}}]}
+    ]});
+  }
+  // A spotted, armed floor trap next to the protagonist.
+  function trapNext(){
+    if(!current||!state.active)return undefined;const px=state.active.x,py=state.active.y;
+    return spotsOf(state.active.level).find(t=>armedTrap(t)&&has('found',t.uid)&&Math.abs(t.x-px)+Math.abs(t.y-py)===1);
+  }
+  async function springDoorTrap(dr:any){
+    mark('disarmed',dr.uid);
+    const poison=engine.rng(engine.hash(dr.uid+':poison'))()<1/3;
+    await toast(poison?'A needle in the door pricks you: poisoned.':'A trap on the door springs: you are wounded.','warning');
+    await harm(poison?'poisoned':'wounded',poison?'A poison needle on a door.':'A trap on a door.');
+  }
+  async function noise(from:string){
+    const px=state.active.x,py=state.active.y,foe=spotsOf(state.active.level).filter(t=>liveFoe(t)&&t.kind!=='hazard'&&Math.max(Math.abs(t.x-px),Math.abs(t.y-py))<=10).sort((a,b)=>Math.hypot(a.x-px,a.y-py)-Math.hypot(b.x-px,b.y-py))[0];
+    const r=engine.rng(engine.hash(from+':noise:'+state.active.steps+':'+(state.active.extra??0)));
+    if(foe&&r()<1/3){await toast('The noise draws '+foe.name+'.','warning');await trigger(foe,false);}
+  }
+  async function springTrap(s:Spot){
+    mark('disarmed',s.uid);
+    await toast(s.poison?'A needle trap pricks you: poisoned.':'A trap springs: you are wounded.','warning');
+    await harm(s.poison?'poisoned':'wounded',s.poison?'A poison needle trap on a chest.':'A trap on a chest.');
+  }
+  async function act(id:string){
+    if(!current||!state.active){await paintAll();return;}
+    // Reset (v0.6.1, cheat): the place forgets everything and the visit starts again at the entrance; the time stays.
+    if(id==='reset'&&flag('cheatReset')){
+      delete state.visits[current.key];current.levels=current.levels.map(()=>null);
+      const first=loadLevel(0);let start:any=null;first.grid.forEach((r:string,y:number)=>{const x=r.indexOf('E');if(x>=0&&!start)start=[x,y];});
+      state.active={...state.active,level:0,x:start[0],y:start[1],pending:null,avoided:[]};
+      computeView();remember();await save();await paintAll();log('Reset '+current.place.name+' (cheat).');await toast(current.place.name+' is reset.');return;
+    }
+    const pending=pendingSpot();
+    if(state.active.pending){
+      if(id==='defeated'&&pending){mark('defeated',pending.uid);log('Defeated '+pending.name+'.');if(pending.key&&!hasKey(pending.key)){gainKey(pending.key);await toast(pending.name+' carried a key. You take it.');}await checkCleared(pending);}
+      else if(id==='avoided'&&pending){mark('found',pending.uid);state.active={...state.active,avoided:[...(state.active.avoided??[]),pending.uid]};}
+      else if(!pending&&(id==='defeated'||id==='avoided')){}
+      else{await paintAll();return;}
+      state.active={...state.active,pending:null};
+      computeView();remember();await save();await paintAll();return;
+    }
+    const s=spotHere(),dr=doorHere();
+    if(dr&&id.startsWith('door-')){
+      const locked=dr.kind==='locked'&&!has('unlocked',dr.uid),armed=dr.trapped&&!has('disarmed',dr.uid);
+      if(id==='door-open'&&!locked){spend(5);if(armed)await springDoorTrap(dr);mark('opened',dr.uid);}
+      else if(id==='door-key'&&locked&&dr.key&&hasKey(dr.key)){spend(10);mark('unlocked',dr.uid);if(armed)await springDoorTrap(dr);mark('opened',dr.uid);await toast('The key turns. The door opens.');}
+      else if(id==='door-pick'&&locked){spend(60);if(await check('thievery','Pick the lock of a door.')){mark('unlocked',dr.uid);await toast('The lock gives.');}else await toast('The lock holds.');}
+      else if(id==='door-force'&&locked){spend(30);if(await check('athletics','Force a locked door.')){mark('unlocked',dr.uid);if(armed)await springDoorTrap(dr);mark('opened',dr.uid);await toast('The door bursts open.');}else await toast('The door holds.');await noise(dr.uid);}
+      else if(id==='door-disarm'&&armed){spend(60);if(await check('thievery','Disarm a trap on a door.')){mark('disarmed',dr.uid);await toast('You disarm the trap.');}else await springDoorTrap(dr);}
+      else{await paintAll();return;}
+      computeView();await passive();remember();await save();await paintAll();return;
+    }
+    if(id==='trap-disarm'){
+      const t=trapNext();if(!t){await paintAll();return;}
+      spend(60);
+      if(await check('thievery','Disarm a '+t.name.toLowerCase()+'.')){mark('disarmed',t.uid);await toast('You disarm the '+t.name.toLowerCase()+'.');}
+      else{mark('disarmed',t.uid);await toast('The '+t.name.toLowerCase()+' goes off!','warning');await harm(t.poison?'poisoned':'wounded','A '+t.name.toLowerCase()+' in '+current.place.name+'.');}
+      computeView();remember();await save();await paintAll();return;
+    }
+    if(id==='search'){
+      spend(60);
+      const l=loadLevel(state.active.level),px=state.active.x,py=state.active.y;
+      const shut=shutEdges(state.active.level);
+      const near=spotsOf(state.active.level).filter(t=>!has('found',t.uid)&&Math.max(Math.abs(t.x-px),Math.abs(t.y-py))<=4&&(t.kind==='chest'?t.trapped&&!has('looted',t.uid)&&!has('disarmed',t.uid):t.kind==='trap'?armedTrap(t):liveFoe(t)&&t.hidden)&&sees(l,px,py,t.x,t.y,shut));
+      // Doors within four cells whose near side is in sight: hidden doors and traps on doors.
+      const doors=doorsOf(state.active.level).sites.filter((d:any)=>doorClosed(d)&&d.edges.some((e:string)=>e.split('|').some((c:string)=>{const [x,y]=c.split(',').map(Number);return Math.max(Math.abs(x-px),Math.abs(y-py))<=4&&(x===px&&y===py||visible.has(y*l.W+x));})));
+      const hiddenDoors=doors.filter((d:any)=>d.kind==='hidden'&&!has('found',d.uid)),doorTraps=doors.filter((d:any)=>d.trapped&&!has('disarmed',d.uid)&&!has('found',d.uid+':trap'));
+      if(await check('perception','Search the surroundings.')){
+        for(const t of near)mark('found',t.uid);for(const d of hiddenDoors)mark('found',d.uid);for(const d of doorTraps)if(doorKnown(d)||hiddenDoors.includes(d))mark('found',d.uid+':trap');
+        const what=[...near.map(t=>t.kind==='chest'?'a trap on the '+t.name.toLowerCase():t.kind==='trap'?'a '+t.name.toLowerCase():t.name),...hiddenDoors.map(()=>'a hidden door'),...doorTraps.map(()=>'a trap on a door')];
+        await toast(what.length?'Your search turns up: '+what.join(', ')+'.':'Your search turns up nothing.');
+      }
+      else await toast('Your search turns up nothing.');
+    }else if(s?.kind==='chest'){
+      const locked=s.locked&&!has('unlocked',s.uid),armed=s.trapped&&!has('disarmed',s.uid);
+      if(id==='chest-key'&&locked&&s.lockKey&&hasKey(s.lockKey)){spend(10);mark('unlocked',s.uid);await toast('The key turns. The '+s.name.toLowerCase()+' is unlocked.');}
+      else if(id==='pick'&&locked){spend(60);if(await check('thievery','Pick the lock of a chest.')){mark('unlocked',s.uid);await toast('The lock gives.');}else await toast('The lock holds.');}
+      else if(id==='force'&&locked){
+        spend(30);
+        if(await check('athletics','Force a locked chest open.')){mark('unlocked',s.uid);if(armed)await springTrap(s);else await toast('You break the chest open.');}
+        else await toast('The chest holds.');
+        // Forcing is loud: one time in three the nearest foe within ten cells comes to see.
+        const px=state.active.x,py=state.active.y,foe=spotsOf(state.active.level).filter(t=>liveFoe(t)&&t.kind!=='hazard'&&Math.max(Math.abs(t.x-px),Math.abs(t.y-py))<=10).sort((a,b)=>Math.hypot(a.x-px,a.y-py)-Math.hypot(b.x-px,b.y-py))[0];
+        const r=engine.rng(engine.hash(s.uid+':noise:'+state.active.steps+':'+(state.active.extra??0)));
+        if(foe&&r()<1/3){await toast('The noise draws '+foe.name+'.','warning');await trigger(foe,false);}
+      }
+      else if(id==='disarm'&&armed){spend(60);if(await check('thievery','Disarm a trap on a chest.')){mark('disarmed',s.uid);await toast('You disarm the trap.');}else await springTrap(s);}
+      else if(id==='open'&&!locked){
+        // Loot (v0.8.0): the first time opens it (springing an armed trap, taking a key); the contents come from one
+        // on-demand request, or none when the seed says it is empty, and are kept for the visit. A review shows them
+        // with Take all; leaving them there keeps them for the next Loot.
+        if(!has('opened',s.uid)){spend(10);if(armed)await springTrap(s);mark('opened',s.uid);if(s.key&&!hasKey(s.key)){gainKey(s.key);await toast('You find a key in the '+s.name.toLowerCase()+'.');}log('Opened '+s.name.toLowerCase()+' ('+s.uid+').');}
+        computeView();remember();await save();await paintAll();
+        let loot=lootOf(s);
+        if(!loot){try{loot=await fillLoot(s);}catch(error){await toast('The '+s.name.toLowerCase()+' could not be searched: '+String((error as any)?.message??error).replace(/^Error:\s*/,''),'warning');return;}}
+        if(!loot.items.length&&!coinTotal(loot.coins)){mark('looted',s.uid);await toast(s.key?'Apart from the key, the '+s.name.toLowerCase()+' is empty.':'The '+s.name.toLowerCase()+' is empty.');}
+        else await openReview(s,loot);
+      }
+      else{await paintAll();return;}
+    }else{await paintAll();return;}
+    computeView();remember();await save();await paintAll();
+  }
+  // The way out (v0.5.0): the fewest steps from here back to the entrance, across levels by their stairs. Flee runs it.
+  function wayOut(){
+    if(!current||!state.active)return 0;
+    const start={level:state.active.level,x:state.active.x,y:state.active.y,d:0},seen=new Set([start.level+':'+start.x+':'+start.y]),queue=[start];
+    for(let i=0;i<queue.length;i++){
+      const n=queue[i],l=loadLevel(n.level);
+      if(n.level===0&&cell(l,n.x,n.y)==='E')return n.d;
+      const next:any[]=[[0,-1],[1,0],[0,1],[-1,0]].filter(([dx,dy])=>walkable(cell(l,n.x+dx,n.y+dy))).map(([dx,dy])=>({level:n.level,x:n.x+dx,y:n.y+dy}));
+      const t=tileAt(l,n.x,n.y),index=t?.to?.level!==undefined?current.spec.levels.findIndex((v:any)=>v.id===t.to.level):-1;
+      if(index>=0){const there=loadLevel(index).tiles.find((u:any)=>u.id===t.to.id);if(there)next.push({level:index,x:there.x,y:there.y});}
+      for(const m of next){const k=m.level+':'+m.x+':'+m.y;if(seen.has(k))continue;seen.add(k);queue.push({...m,d:n.d+1});}
+    }
+    return state.active.steps;
+  }
+  // Leave on the way out (or anywhere with the Leave cheat); Flee everywhere else, so nobody is ever stuck inside.
+  const exitOf=()=>atEntrance()||flag('cheatLeave')?{kind:'leave',text:'Leave'}:{kind:'flee',text:'Flee'};
+  function traversalHere(){if(!current||!state.active)return undefined;const l=loadLevel(state.active.level);return tileAt(l,state.active.x,state.active.y);}
+  // Tile art (v0.11.0, concept/dungeon-art.md): the keys of every cell come from the engine's artGrid (ground, walls,
+  // features, rims, decor, lights, traversals) by the place's look; lootables, encounters, traps and doors go on top.
+  // EFD-Base draws them from EFD-Dungeons-Theme and keeps the colours when that script is missing.
+  const LOOT_ART:Record<string,string>={chest:'chest',strongbox:'chest',footlocker:'chest','treasure chest':'treasure-chest',barrel:'barrel',crate:'crate','tool crate':'crate',shelf:'shelf','weapon rack':'weapon-rack',
+    sarcophagus:'sarcophagus',urn:'urn','offering bowl':'offering-bowl',reliquary:'reliquary','offering box':'reliquary',altar:'altar','ore cart':'ore-cart',"dead miner's pack":'remains',"fallen explorer's remains":'remains',nest:'nest','rubble cache':'cache','grave goods':'cache','burial niche':'niche'};
+  const LIGHT_KINDS:Record<string,Record<string,number>>={crypt:{'oil-lamp':2,torch:1},cavern:{glow:2,crystal:1,'dropped-torch':1},temple:{brazier:2,'oil-lamp':1},stronghold:{torch:2,brazier:1},mine:{'oil-lamp':2,'dropped-torch':1},vault:{'oil-lamp':2,crystal:1},ruin:{torch:1,'dropped-torch':1},cemetery:{brazier:1,'oil-lamp':1}};
+  const DECOR:Record<string,string[]>={crypt:['decor.bones','decor.skulls','decor.dust'],cavern:['decor.bones'],mine:['decor.dust'],vault:['decor.dust'],temple:['decor.dust'],stronghold:['decor.bones','decor.dust'],ruin:['decor.bones','decor.dust'],cemetery:['decor.bones']};
+  function artOf(l:Level){
+    if(l.art)return l.art;
+    const place=current!.place,type=table?.encounterRules?.types?.[place.type]??{},tiles:Record<string,string>={};
+    for(const t of l.tiles){const c=l.grid[t.y]?.[t.x];if(c&&/[0-9]/.test(c))tiles[c]=t.kind;}
+    l.art=engine.artGrid(l.grid,{look:typeof place.look==='string'?place.look:'stone',natural:l.natural,seed:engine.hash(current!.key+':art:'+l.id),tiles,form:l.form,
+      decorKinds:Array.isArray(place.decor)?place.decor:Array.isArray(type.decor)?type.decor:DECOR[place.type]??['decor.dust'],lights:l.overground?[]:l.sources,lightKinds:place.lights??type.lights??LIGHT_KINDS[place.type]??{torch:1}});
+    return l.art;
+  }
+  const builtLook=()=>current?.place?.look==='sandstone'?'sandstone':'stone';
+  function spotArt(s:Spot){
+    if(s.kind==='chest')return 'loot.'+(LOOT_ART[s.loot??'chest']??'chest')+(has('looted',s.uid)?'~':'');
+    if(s.kind==='trap')return armedTrap(s)?'trap.spotted':'trap.spent';
+    if(s.kind==='hazard')return 'encounter.hazard';
+    if(s.boss)return 'encounter.boss';
+    return s.stance==='friendly'?'encounter.friendly':s.stance==='neutral'?'encounter.neutral':s.kind==='people'?'encounter.group':'encounter.foe';
+  }
+  function frame(){
+    if(!current||!state.active)return {type:'efd-dungeons/frame',protocol:1,active:false};
+    const l=loadLevel(state.active.level),px=state.active.x,py=state.active.y,minX=px-(VIEW>>1),minY=py-(VIEW>>1),reveal=flag('cheatReveal'),cells:string[]=[];
+    // Encounters red (the boss crimson), chests gold; hidden ones only once found (or with the reveal cheat).
+    const overlay=new Map<number,string>();
+    for(const s of spotsOf(state.active.level))if(shown(s)||reveal&&(s.kind==='chest'?!has('looted',s.uid):s.kind==='trap'?armedTrap(s):liveFoe(s)))overlay.set(s.y*l.W+s.x,s.kind==='chest'?CHEST_COLOR:s.kind==='trap'?TRAP_COLOR:s.boss?BOSS_COLOR:s.stance==='friendly'?FRIEND_COLOR:s.stance==='neutral'?NEUTRAL_COLOR:FOE_COLOR);
+    for(let y=minY;y<minY+VIEW;y++)for(let x=minX;x<minX+VIEW;x++){
+      const inside=x>=0&&y>=0&&x<l.W&&y<l.H,idx=y*l.W+x,c=inside?cell(l,x,y):' ';
+      const spot=inside?overlay.get(idx):undefined;
+      cells.push(inside&&(visible.has(idx)||reveal)?(spot??colorOf(c)):inside&&l.seen[idx]?dim(spot&&spot===CHEST_COLOR?spot:colorOf(c)):'#000000');
+    }
+    const shut=shutEdges(state.active.level),spotList=spotsOf(state.active.level);
+    const moves=state.active.pending?[]:[[0,-1],[1,0],[0,1],[-1,0]].filter(([dx,dy])=>walkable(cell(l,px+dx,py+dy))&&!shut.has(edgeKey(px,py,px+dx,py+dy))&&!spotList.some(s=>s.x===px+dx&&s.y===py+dy&&armedTrap(s)&&has('found',s.uid)));
+    // Door edges for EFD-Base: per window cell index the sides with a bar colour (wall colour while a hidden door is unfound).
+    const sides:Record<number,[string,string][]>={};
+    for(const dr of doorsOf(state.active.level).sites){
+      if(!doorClosed(dr))continue;
+      const color=!doorKnown(dr)?'#2a282e':dr.trapped&&has('found',dr.uid+':trap')&&!has('disarmed',dr.uid)?'#ff8c1a':dr.kind==='locked'&&!has('unlocked',dr.uid)?'#c0392b':'#a0703c';
+      for(const e of dr.edges){
+        const [a,b]=e.split('|').map((c:string)=>c.split(',').map(Number));
+        for(const [[ax,ay],[bx,by]] of [[a,b],[b,a]]){
+          const ix=ax-minX,iy=ay-minY,idx=ay*l.W+ax;if(ix<0||iy<0||ix>=VIEW||iy>=VIEW)continue;
+          if(!(visible.has(idx)||l.seen[idx]||reveal))continue;
+          const side=bx>ax?'e':bx<ax?'w':by>ay?'s':'n';(sides[iy*VIEW+ix]??=[]).push([side,color]);
+        }
+      }
+    }
+    // v0.11.0: art = {keys, cells}: per window cell the indices of its keys, bottom to top ('~' after a key fades it);
+    // vis: per window cell 'v' in sight, 's' seen before, '-' unknown.
+    const art=artOf(l),keyList:string[]=[],keyIndex=new Map<string,number>(),artCells:number[][]=[];let vis='';
+    const idOf=(k:string)=>{let i=keyIndex.get(k);if(i===undefined){i=keyList.length;keyList.push(k);keyIndex.set(k,i);}return i;};
+    const objects=new Map<number,string[]>(),addObject=(idx:number,k:string)=>{const list=objects.get(idx);if(list)list.push(k);else objects.set(idx,[k]);};
+    for(const s of spotList){const idx=s.y*l.W+s.x;
+      if(s.kind==='chest'?(shown(s)||has('looted',s.uid)||reveal):s.kind==='trap'?has('found',s.uid)||reveal&&armedTrap(s):shown(s)||reveal&&liveFoe(s))addObject(idx,spotArt(s));}
+    for(const dr of doorsOf(state.active.level).sites){
+      if(!doorClosed(dr))continue;
+      const k=!doorKnown(dr)?'door.wall.'+builtLook():dr.kind==='hidden'?'door.secret':dr.trapped&&has('found',dr.uid+':trap')&&!has('disarmed',dr.uid)?'door.trapped':dr.kind==='locked'&&!has('unlocked',dr.uid)?'door.locked':'door.closed';
+      for(const e of dr.edges){const [a,b]=e.split('|').map((c:string)=>c.split(',').map(Number));
+        for(const [[ax,ay],[bx,by]] of [[a,b],[b,a]])addObject(ay*l.W+ax,k+'.'+(bx>ax?'e':bx<ax?'w':by>ay?'s':'n'));}
+    }
+    for(let y=minY;y<minY+VIEW;y++)for(let x=minX;x<minX+VIEW;x++){
+      const inside=x>=0&&y>=0&&x<l.W&&y<l.H,idx=y*l.W+x,v=inside&&(visible.has(idx)||reveal)?'v':inside&&l.seen[idx]?'s':'-';vis+=v;
+      if(v==='-'){artCells.push([]);continue;}
+      const keys=[...art[y][x]];for(const k of objects.get(idx)??[])if(v==='v'||k.startsWith('door.')||k.startsWith('loot.'))keys.push(k);
+      artCells.push(keys.map(idOf));
+    }
+    const t=traversalHere();
+    return {type:'efd-dungeons/frame',protocol:1,active:true,art:{keys:keyList,cells:artCells},vis,place:current.place.name,level:state.active.level,levelKey:current.key+':'+current.spec.seed+':'+state.active.level,
+      x:px,y:py,minX,minY,size:VIEW,cells,moves,stairs:t&&!state.active.pending?{kind:t.kind,text:t.kind==='stairs-up'?'Go up':'Go down'}:null,sides,keys:visitRecord().keys.length,light:{available:lightItem,on:lightOn},cleared:visitRecord().cleared===true,actions:actions(),pending:state.active.pending?{name:pendingSpot()?.name??''}:null,canLeave:atEntrance()||flag('cheatLeave'),exit:exitOf(),info:infoText(),minutes:minutesSpent()};
+  }
+  async function sendFrame(target=baseId){
+    if(!target)return;
+    try{await host.messaging.send(target,frame(),CHANNEL);}catch(error){log('Frame: '+String(error));}
+  }
+  async function paintAll(){await sendFrame();}
+  let busy=false;
+  async function run(work:()=>Promise<any>){
+    if(busy)return;busy=true;
+    try{await work();}catch(error){log(String(error));try{await host.ui.toast('Dungeon: '+String((error as any)?.message??error),{type:'warning'});}catch{}}
+    finally{busy=false;}
+  }
+
+  // ---------- Walking ----------
+  async function step(dx:number,dy:number){
+    if(!current||!state.active){await paintAll();return;}
+    if(Math.abs(dx)+Math.abs(dy)!==1){await paintAll();return;}
+    if(state.active.pending){await paintAll();return;}
+    const l=loadLevel(state.active.level),x=state.active.x+dx,y=state.active.y+dy;
+    if(!walkable(cell(l,x,y))){await paintAll();return;}
+    // v0.7.0: a closed door blocks the step (open it from the panel); a spotted trap blocks its cell until disarmed.
+    if(shutEdges(state.active.level).has(edgeKey(state.active.x,state.active.y,x,y))){await paintAll();return;}
+    const trap=spotsOf(state.active.level).find(s=>s.x===x&&s.y===y&&armedTrap(s));
+    if(trap&&has('found',trap.uid)){await paintAll();return;}
+    if(trap){
+      state.active={...state.active,x,y,steps:state.active.steps+1};mark('found',trap.uid);mark('disarmed',trap.uid);
+      await toast('You set off a '+trap.name.toLowerCase()+'!','warning');await harm(trap.poison?'poisoned':'wounded','A '+trap.name.toLowerCase()+' in '+current.place.name+'.');
+      computeView();await passive();remember();await save();await paintAll();return;
+    }
+    // An encounter on the next cell: the step meets it there (hidden and not found: an ambush) and the visit waits.
+    const foe=spotsOf(state.active.level).find(s=>s.x===x&&s.y===y&&liveFoe(s));
+    if(foe){state.active={...state.active,steps:state.active.steps+1};await trigger(foe,!!foe.hidden&&!has('found',foe.uid));computeView();remember();await save();await paintAll();return;}
+    state.active={...state.active,x,y,steps:state.active.steps+1};
+    computeView();await passive();remember();await save();await paintAll();
+  }
+  async function takeTraversal(){
+    if(!current||!state.active){await paintAll();return;}
+    if(state.active.pending){await paintAll();return;}
+    const t=traversalHere();if(!t){await paintAll();return;}
+    if(t.to?.map){await leave();return;}
+    const index=current.spec.levels.findIndex((l:any)=>l.id===t.to?.level);if(index<0)throw new Error('These stairs lead nowhere.');
+    const target=loadLevel(index),there=target.tiles.find((u:any)=>u.id===t.to.id);if(!there)throw new Error('The other end of these stairs is missing.');
+    state.active={...state.active,level:index,x:there.x,y:there.y,steps:state.active.steps+1};
+    computeView();remember();await save();await paintAll();
+  }
+  async function leave(fled?:{steps:number}){
+    if(!current||!state.active){await paintAll();return;}
+    if(!fled&&!atEntrance()&&!flag('cheatLeave')){await paintAll();return;}
+    if(fled)state.active={...state.active,steps:state.active.steps+fled.steps,pending:null};
+    const minutes=minutesSpent(),place=current.place.name;
+    remember();
+    // Fleeing costs the progress (Christian 2026-12-08): the place forgets what was mapped, and foes beaten there come
+    // back (defeated is cleared; the encounters use it from a later version). What was looted stays looted (looted is
+    // kept), so fleeing never resets a place for another round of loot.
+    // (v0.9.0) Beaten bosses stay beaten; the time of leaving starts the restock wait.
+    const visit=visitRecord();
+    if(fled){visit.seen={};restock();visit.fled=(Number.isInteger(visit.fled)?visit.fled:0)+1;}
+    if(Number.isFinite(current.enteredAt))visit.leftAt=current.enteredAt+minutes;
+    state.active=null;await save();current=null;visible=new Set();
+    await sendFrame();
+    try{await host.messaging.broadcast({type:'efd-dungeons/left',protocol:1,place,minutes,...(fled?{fled:true,wayOut:fled.steps}:{})},BASE_CHANNEL);}catch(error){log('Leave report: '+String(error));}
+    log((fled?'Fled ':'Left ')+place+' after '+minutes+' minutes'+(fled?' ('+fled.steps+' steps back to the way out)':'')+'.');
+  }
+  // Flee (v0.5.0, Christian 2026-12-08): leave from anywhere; the run back along the way out takes its steps, and the
+  // place forgets what was mapped (see leave).
+  async function flee(){
+    if(!current||!state.active){await paintAll();return;}
+    if(exitOf().kind==='leave'){await leave();return;}
+    await leave({steps:wayOut()});
+  }
+  // Enter (from EFD-Base): the place by name, the tile it is on and whether the sun is up. A visit under way at the same
+  // place goes on where it stopped; another place starts at its entrance.
+  async function enter(data:any){
+    await loadTable();
+    const found=placeOf(data?.place?.name);if(!found)throw new Error((data?.place?.name??'This place')+' cannot be explored.');
+    const key=[String(data.place.mapId??''),String(data.place.tileId??''),found.name.toLowerCase()].join(':');
+    const spec=specOf(found);
+    current={key,place:found,spec,levels:spec.levels.map(()=>null),daylight:data.daylight!==false,enteredAt:clockOf(data.date,data.time)};
+    if(typeof data.light==='boolean')lightOn=data.light;
+    void requestInventory();void requestCharacter();
+    // A visit whose stored spot is no longer walkable (the place's map changed in EFD-Dungeons-Data) starts over at the entrance.
+    const stale=state.active&&state.active.key===key&&(!spec.levels[state.active.level]||!walkable(cell(loadLevel(state.active.level),state.active.x,state.active.y)));
+    if(!state.active||state.active.key!==key||stale){
+      const first=loadLevel(0);let start:any=null;first.grid.forEach((r:string,y:number)=>{const x=r.indexOf('E');if(x>=0&&!start)start=[x,y];});
+      if(!start)throw new Error('This place has no entrance.');
+      state.active={key,name:found.name,level:0,x:start[0],y:start[1],steps:0,mapId:data.place.mapId??null,tileId:data.place.tileId??null};
+    }
+    // Restock (v0.9.0): back after Restock days or more, beaten foes (not the boss) are there again.
+    const v=visitRecord(),now=current.enteredAt;
+    if(settings.restockDays>0&&Number.isFinite(v.leftAt)&&Number.isFinite(now)&&now-v.leftAt>=settings.restockDays*1440&&state.active.steps===0){const n=restock();if(n)log('Restocked '+found.name+': '+n+' foe(s) returned.');}
+    computeView();remember();await save();
+    log('Entered '+found.name+' ('+found.type+(found.form?', '+found.form:'')+'): '+spec.levels.map((l:any)=>l.form+' '+l.size).join(', ')+'.');
+  }
+  // After a reload the visit under way is rebuilt from storage when Base asks for a frame.
+  async function restore(daylight?:boolean){
+    if(!state.active)return;
+    if(!current||current.key!==state.active.key){
+      await loadTable();
+      const found=placeOf(state.active.name);if(!found)throw new Error('The place of this visit is no longer explorable.');
+      const spec=specOf(found);
+      current={key:state.active.key,place:found,spec,levels:spec.levels.map(()=>null),daylight:daylight!==false,enteredAt:null};
+    }else if(typeof daylight==='boolean')current.daylight=daylight;
+    computeView();
+  }
+
+  // ---------- Messages ----------
+  // efd-dungeons/status-request -> efd-dungeons/status {places (lower-case names), active}; efd-dungeons/enter ->
+  // efd-dungeons/entered {ok, error}; Leave and Flee broadcast efd-base-v1 efd-dungeons/left {place, minutes, fled?, wayOut?} for EFD-Base.
+  const requestInventory=()=>Promise.resolve(host.messaging.broadcast({type:'efd-inventory/status-request',protocol:1},INVENTORY_CHANNEL)).catch((error:any)=>log('Inventory status request: '+String(error)));
+  const requestCharacter=()=>Promise.resolve(host.messaging.broadcast({type:'efd-character/status-request',protocol:1},CHARACTER_CHANNEL)).catch((error:any)=>log('Character status request: '+String(error)));
+  // v0.10.0: cleared lists the places (lower-case names) whose visit is cleared, for the tile info in EFD-Base.
+  const clearedPlaces=()=>[...new Set(Object.entries(state.visits).filter(([,v]:any)=>v?.cleared===true).map(([k]:any)=>String(k).split(':').slice(2).join(':')))];
+  const statusPacket=()=>({type:'efd-dungeons/status',protocol:1,version:VERSION,places:Object.keys(table?.dungeons??{}),cleared:clearedPlaces(),active:state.active?{name:state.active.name,tileId:state.active.tileId}:null});
+  host.messaging.onMessage((message:any)=>{
+    if(message?.channel===DATA_CHANNEL){dataMessage(message);return;}
+    if(message?.channel===INVENTORY_CHANNEL){const d=message.data;if(d?.type==='efd-inventory/received'&&typeof d.requestId==='string')inventoryWaiters.get(d.requestId)?.(d);
+      // EFD-Inventory status (v0.9.0): whether the protagonist has a light.
+      if(d?.type==='efd-inventory/status'){const has=d.light===true;if(has!==lightItem){lightItem=has;if(current&&state.active)void run(async()=>{computeView();remember();await paintAll();});}}
+      return;}
+    if(message?.channel===CHARACTER_CHANNEL){const d=message.data;if(d?.type==='efd-character/check-result'&&typeof d.requestId==='string')checkWaiters.get(d.requestId)?.(d);
+      if(d?.type==='efd-character/status'){const has=d.darkvision===true;if(has!==raceDarkvision){raceDarkvision=has;if(current&&state.active)void run(async()=>{computeView();remember();await paintAll();});}}
+      return;}
+    const data=message?.data;if(message?.channel!==CHANNEL||data?.protocol!==1||typeof message.fromScriptId!=='string')return;
+    const sender=message.fromScriptId;
+    // The status lists the places of the table, so it waits for EFD-Dungeons-Data (an empty list if it cannot be loaded).
+    if(data.type==='efd-dungeons/status-request'){baseId=sender;void loadTable().catch((error:any)=>log('Dungeon data: '+String(error))).then(()=>host.messaging.send(sender,statusPacket(),CHANNEL)).catch((error:any)=>log('Status reply: '+String(error)));return;}
+    if(data.type==='efd-dungeons/enter'&&typeof data.requestId==='string'&&data.requestId.length<=100){
+      baseId=sender;
+      const reply=(packet:any)=>Promise.resolve(host.messaging.send(sender,{type:'efd-dungeons/entered',protocol:1,requestId:data.requestId,...packet},CHANNEL)).catch((error:any)=>log('Enter reply: '+String(error)));
+      void (async()=>{if(busy)throw new Error('The dungeon is busy.');busy=true;try{await enter(data);}finally{busy=false;}})().then(async()=>{await reply({ok:true});await sendFrame(sender);},error=>{log('Enter: '+String(error));return reply({ok:false,error:String((error as any)?.message??error)});});
+      return;
+    }
+    // The Local Map in EFD-Base (v0.4.0): a frame on request, a step to a neighbour, the stairs here, Leave.
+    if(data.type==='efd-dungeons/frame-request'){baseId=sender;void run(async()=>{await restore(typeof data.daylight==='boolean'?data.daylight:undefined);await sendFrame(sender);});return;}
+    if(data.type==='efd-dungeons/step'&&Number.isInteger(data.dx)&&Number.isInteger(data.dy)){baseId=sender;void run(()=>step(data.dx,data.dy));return;}
+    if(data.type==='efd-dungeons/stairs'){baseId=sender;void run(takeTraversal);return;}
+    if(data.type==='efd-dungeons/leave'){baseId=sender;void run(()=>leave());return;}
+    if(data.type==='efd-dungeons/flee'){baseId=sender;void run(flee);return;}
+    if(data.type==='efd-dungeons/light'&&typeof data.on==='boolean'){baseId=sender;lightOn=data.on;void run(async()=>{if(current&&state.active){computeView();remember();}await paintAll();});return;}
+    // Inspect (for tests and debugging): the encounters and chests of the active level with what happened to them.
+    if(data.type==='efd-dungeons/inspect'){void run(async()=>{await restore();const spots=current&&state.active?spotsOf(state.active.level).map(t=>({...t,defeated:has('defeated',t.uid),looted:has('looted',t.uid),found:has('found',t.uid),disarmed:has('disarmed',t.uid)})):[];const doors=current&&state.active?doorsOf(state.active.level).sites.map((d:any)=>({uid:d.uid,kind:d.kind,edges:d.edges,trapped:!!d.trapped,keyUid:d.key,opened:has('opened',d.uid),unlocked:has('unlocked',d.uid),found:has('found',d.uid),trapFound:has('found',d.uid+':trap'),disarmed:has('disarmed',d.uid)})):[];await host.messaging.send(sender,{type:'efd-dungeons/inspected',protocol:1,spots,doors,keys:current?visitRecord().keys:[],at:state.active?{level:state.active.level,x:state.active.x,y:state.active.y}:null},CHANNEL);});return;}
+    if(data.type==='efd-dungeons/action'&&typeof data.id==='string'&&data.id.length<=20){baseId=sender;void run(()=>act(data.id));return;}
+  });
+
+  const core=createEfdCoreClient(host,{onError:error=>log(String(error))});
+  await host.hooks.register('onScriptsLoaded',async()=>{
+    try{
+      await core.registerScript({schemaVersion:1,scriptId:'efd-dungeons',name:'Dungeons',settings:settingsSpec(),buttons:[]},{saveSettings});
+      log('v'+VERSION+' ready.');
+    }catch(error){log('registration failed: '+String(error));}
+    try{await loadTable();}catch(error){log('Dungeon data: '+String(error));}
+    void requestInventory();void requestCharacter();
+    try{await host.messaging.broadcast(statusPacket(),CHANNEL);}catch(error){log('Status broadcast: '+String(error));}
+  });
+})().catch(error=>api.v1.log('EFD-Dungeons initialization failed: '+String(error)));

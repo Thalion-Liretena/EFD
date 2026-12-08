@@ -1,0 +1,1256 @@
+{
+  "sites": [
+    {
+      "region": "blackfir-basin",
+      "target": [
+        53,
+        25
+      ],
+      "radius": [
+        3.2,
+        2.1
+      ],
+      "terrain": "fresh-water",
+      "setting": "Peaty glacial basin",
+      "center": [
+        53,
+        25
+      ],
+      "cellCount": 19,
+      "cells": [
+        [
+          53,
+          23
+        ],
+        [
+          51,
+          24
+        ],
+        [
+          52,
+          24
+        ],
+        [
+          53,
+          24
+        ],
+        [
+          54,
+          24
+        ],
+        [
+          55,
+          24
+        ],
+        [
+          50,
+          25
+        ],
+        [
+          51,
+          25
+        ],
+        [
+          52,
+          25
+        ],
+        [
+          53,
+          25
+        ],
+        [
+          54,
+          25
+        ],
+        [
+          55,
+          25
+        ],
+        [
+          56,
+          25
+        ],
+        [
+          51,
+          26
+        ],
+        [
+          52,
+          26
+        ],
+        [
+          53,
+          26
+        ],
+        [
+          54,
+          26
+        ],
+        [
+          55,
+          26
+        ],
+        [
+          53,
+          27
+        ]
+      ]
+    },
+    {
+      "region": "hearthrange",
+      "target": [
+        68,
+        23
+      ],
+      "radius": [
+        1.5,
+        3
+      ],
+      "terrain": "fresh-water",
+      "setting": "Elongated glacial valley lake",
+      "center": [
+        68,
+        23
+      ],
+      "cellCount": 17,
+      "cells": [
+        [
+          68,
+          20
+        ],
+        [
+          67,
+          21
+        ],
+        [
+          68,
+          21
+        ],
+        [
+          69,
+          21
+        ],
+        [
+          67,
+          22
+        ],
+        [
+          68,
+          22
+        ],
+        [
+          69,
+          22
+        ],
+        [
+          67,
+          23
+        ],
+        [
+          68,
+          23
+        ],
+        [
+          69,
+          23
+        ],
+        [
+          67,
+          24
+        ],
+        [
+          68,
+          24
+        ],
+        [
+          69,
+          24
+        ],
+        [
+          67,
+          25
+        ],
+        [
+          68,
+          25
+        ],
+        [
+          69,
+          25
+        ],
+        [
+          68,
+          26
+        ]
+      ]
+    },
+    {
+      "region": "splitpine-valleys",
+      "target": [
+        108,
+        24
+      ],
+      "radius": [
+        2,
+        3
+      ],
+      "terrain": "fresh-water",
+      "setting": "Glacial valley lake",
+      "center": [
+        109,
+        24
+      ],
+      "cellCount": 19,
+      "cells": [
+        [
+          109,
+          21
+        ],
+        [
+          108,
+          22
+        ],
+        [
+          109,
+          22
+        ],
+        [
+          110,
+          22
+        ],
+        [
+          108,
+          23
+        ],
+        [
+          109,
+          23
+        ],
+        [
+          110,
+          23
+        ],
+        [
+          107,
+          24
+        ],
+        [
+          108,
+          24
+        ],
+        [
+          109,
+          24
+        ],
+        [
+          110,
+          24
+        ],
+        [
+          111,
+          24
+        ],
+        [
+          108,
+          25
+        ],
+        [
+          109,
+          25
+        ],
+        [
+          110,
+          25
+        ],
+        [
+          108,
+          26
+        ],
+        [
+          109,
+          26
+        ],
+        [
+          110,
+          26
+        ],
+        [
+          109,
+          27
+        ]
+      ]
+    },
+    {
+      "region": "crown-basin",
+      "target": [
+        44,
+        43
+      ],
+      "radius": [
+        2.7,
+        1.9
+      ],
+      "terrain": "fresh-water",
+      "setting": "Low basin lake",
+      "center": [
+        44,
+        43
+      ],
+      "cellCount": 15,
+      "cells": [
+        [
+          42,
+          42
+        ],
+        [
+          43,
+          42
+        ],
+        [
+          44,
+          42
+        ],
+        [
+          45,
+          42
+        ],
+        [
+          46,
+          42
+        ],
+        [
+          42,
+          43
+        ],
+        [
+          43,
+          43
+        ],
+        [
+          44,
+          43
+        ],
+        [
+          45,
+          43
+        ],
+        [
+          46,
+          43
+        ],
+        [
+          42,
+          44
+        ],
+        [
+          43,
+          44
+        ],
+        [
+          44,
+          44
+        ],
+        [
+          45,
+          44
+        ],
+        [
+          46,
+          44
+        ]
+      ]
+    },
+    {
+      "region": "venn-basin",
+      "target": [
+        65,
+        41
+      ],
+      "radius": [
+        3.5,
+        2.3
+      ],
+      "terrain": "fresh-water",
+      "setting": "Broad inland basin lake",
+      "center": [
+        65,
+        41
+      ],
+      "cellCount": 27,
+      "cells": [
+        [
+          64,
+          39
+        ],
+        [
+          65,
+          39
+        ],
+        [
+          66,
+          39
+        ],
+        [
+          62,
+          40
+        ],
+        [
+          63,
+          40
+        ],
+        [
+          64,
+          40
+        ],
+        [
+          65,
+          40
+        ],
+        [
+          66,
+          40
+        ],
+        [
+          67,
+          40
+        ],
+        [
+          68,
+          40
+        ],
+        [
+          62,
+          41
+        ],
+        [
+          63,
+          41
+        ],
+        [
+          64,
+          41
+        ],
+        [
+          65,
+          41
+        ],
+        [
+          66,
+          41
+        ],
+        [
+          67,
+          41
+        ],
+        [
+          68,
+          41
+        ],
+        [
+          62,
+          42
+        ],
+        [
+          63,
+          42
+        ],
+        [
+          64,
+          42
+        ],
+        [
+          65,
+          42
+        ],
+        [
+          66,
+          42
+        ],
+        [
+          67,
+          42
+        ],
+        [
+          68,
+          42
+        ],
+        [
+          64,
+          43
+        ],
+        [
+          65,
+          43
+        ],
+        [
+          66,
+          43
+        ]
+      ]
+    },
+    {
+      "region": "eastreach-prairie",
+      "target": [
+        83,
+        45
+      ],
+      "radius": [
+        2.3,
+        1.8
+      ],
+      "terrain": "fresh-water",
+      "setting": "Prairie lake",
+      "center": [
+        83,
+        45
+      ],
+      "cellCount": 11,
+      "cells": [
+        [
+          82,
+          44
+        ],
+        [
+          83,
+          44
+        ],
+        [
+          84,
+          44
+        ],
+        [
+          81,
+          45
+        ],
+        [
+          82,
+          45
+        ],
+        [
+          83,
+          45
+        ],
+        [
+          84,
+          45
+        ],
+        [
+          85,
+          45
+        ],
+        [
+          82,
+          46
+        ],
+        [
+          83,
+          46
+        ],
+        [
+          84,
+          46
+        ]
+      ]
+    },
+    {
+      "region": "westgrass",
+      "target": [
+        99,
+        42
+      ],
+      "radius": [
+        1.7,
+        2.2
+      ],
+      "terrain": "fresh-water",
+      "setting": "Sheltered prairie lake",
+      "center": [
+        99,
+        42
+      ],
+      "cellCount": 11,
+      "cells": [
+        [
+          99,
+          40
+        ],
+        [
+          98,
+          41
+        ],
+        [
+          99,
+          41
+        ],
+        [
+          100,
+          41
+        ],
+        [
+          98,
+          42
+        ],
+        [
+          99,
+          42
+        ],
+        [
+          100,
+          42
+        ],
+        [
+          98,
+          43
+        ],
+        [
+          99,
+          43
+        ],
+        [
+          100,
+          43
+        ],
+        [
+          99,
+          44
+        ]
+      ]
+    },
+    {
+      "region": "reedbank-reach",
+      "target": [
+        113,
+        46
+      ],
+      "radius": [
+        2.1,
+        1.5
+      ],
+      "terrain": "fresh-water",
+      "setting": "Valley lake near the river corridor",
+      "center": [
+        113,
+        46
+      ],
+      "cellCount": 11,
+      "cells": [
+        [
+          112,
+          45
+        ],
+        [
+          113,
+          45
+        ],
+        [
+          114,
+          45
+        ],
+        [
+          111,
+          46
+        ],
+        [
+          112,
+          46
+        ],
+        [
+          113,
+          46
+        ],
+        [
+          114,
+          46
+        ],
+        [
+          115,
+          46
+        ],
+        [
+          112,
+          47
+        ],
+        [
+          113,
+          47
+        ],
+        [
+          114,
+          47
+        ]
+      ]
+    },
+    {
+      "region": "alderbelt",
+      "target": [
+        76,
+        37
+      ],
+      "radius": [
+        1.8,
+        2.3
+      ],
+      "terrain": "fresh-water",
+      "setting": "Woodland headwater lake",
+      "center": [
+        76,
+        37
+      ],
+      "cellCount": 11,
+      "cells": [
+        [
+          76,
+          35
+        ],
+        [
+          75,
+          36
+        ],
+        [
+          76,
+          36
+        ],
+        [
+          77,
+          36
+        ],
+        [
+          75,
+          37
+        ],
+        [
+          76,
+          37
+        ],
+        [
+          77,
+          37
+        ],
+        [
+          75,
+          38
+        ],
+        [
+          76,
+          38
+        ],
+        [
+          77,
+          38
+        ],
+        [
+          76,
+          39
+        ]
+      ]
+    },
+    {
+      "region": "embergrass",
+      "target": [
+        56,
+        92
+      ],
+      "radius": [
+        2.4,
+        1.5
+      ],
+      "terrain": "fresh-water",
+      "setting": "Larger seasonal-pan depression retaining permanent water",
+      "center": [
+        56,
+        92
+      ],
+      "cellCount": 11,
+      "cells": [
+        [
+          55,
+          91
+        ],
+        [
+          56,
+          91
+        ],
+        [
+          57,
+          91
+        ],
+        [
+          54,
+          92
+        ],
+        [
+          55,
+          92
+        ],
+        [
+          56,
+          92
+        ],
+        [
+          57,
+          92
+        ],
+        [
+          58,
+          92
+        ],
+        [
+          55,
+          93
+        ],
+        [
+          56,
+          93
+        ],
+        [
+          57,
+          93
+        ]
+      ]
+    },
+    {
+      "region": "mossvault",
+      "target": [
+        105,
+        92
+      ],
+      "radius": [
+        2.1,
+        1.6
+      ],
+      "terrain": "fresh-water",
+      "setting": "Rainforest low-ground lake",
+      "center": [
+        105,
+        94
+      ],
+      "cellCount": 11,
+      "cells": [
+        [
+          104,
+          93
+        ],
+        [
+          105,
+          93
+        ],
+        [
+          106,
+          93
+        ],
+        [
+          103,
+          94
+        ],
+        [
+          104,
+          94
+        ],
+        [
+          105,
+          94
+        ],
+        [
+          106,
+          94
+        ],
+        [
+          107,
+          94
+        ],
+        [
+          104,
+          95
+        ],
+        [
+          105,
+          95
+        ],
+        [
+          106,
+          95
+        ]
+      ]
+    },
+    {
+      "region": "dryward",
+      "target": [
+        117,
+        62
+      ],
+      "radius": [
+        1.15,
+        1.4
+      ],
+      "terrain": "salt-water",
+      "setting": "Salt Mirror inland saline lake, surrounded by salt crust",
+      "center": [
+        117,
+        62
+      ],
+      "cellCount": 5,
+      "cells": [
+        [
+          117,
+          61
+        ],
+        [
+          116,
+          62
+        ],
+        [
+          117,
+          62
+        ],
+        [
+          118,
+          62
+        ],
+        [
+          117,
+          63
+        ]
+      ]
+    },
+    {
+      "region": "sallow-moors",
+      "target": [
+        37,
+        32
+      ],
+      "size": "small",
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ],
+      "terrain": "fresh-water",
+      "setting": "Small peatland pool",
+      "center": [
+        37,
+        32
+      ],
+      "cellCount": 1,
+      "cells": [
+        [
+          37,
+          32
+        ]
+      ]
+    },
+    {
+      "region": "blackreed-heath",
+      "target": [
+        25,
+        31
+      ],
+      "size": "small",
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "terrain": "fresh-water",
+      "setting": "Small heath lake",
+      "center": [
+        25,
+        31
+      ],
+      "cellCount": 2,
+      "cells": [
+        [
+          25,
+          31
+        ],
+        [
+          26,
+          31
+        ]
+      ]
+    },
+    {
+      "region": "blackfir-basin",
+      "target": [
+        59,
+        28
+      ],
+      "size": "small",
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "terrain": "fresh-water",
+      "setting": "Small glacial-basin lake",
+      "center": [
+        59,
+        28
+      ],
+      "cellCount": 3,
+      "cells": [
+        [
+          59,
+          28
+        ],
+        [
+          60,
+          28
+        ],
+        [
+          60,
+          29
+        ]
+      ]
+    },
+    {
+      "region": "splitpine-valleys",
+      "target": [
+        122,
+        28
+      ],
+      "size": "small",
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "terrain": "fresh-water",
+      "setting": "Small valley lake",
+      "center": [
+        114,
+        26
+      ],
+      "cellCount": 4,
+      "cells": [
+        [
+          114,
+          26
+        ],
+        [
+          115,
+          26
+        ],
+        [
+          114,
+          27
+        ],
+        [
+          115,
+          27
+        ]
+      ]
+    },
+    {
+      "region": "alderbelt",
+      "target": [
+        82,
+        38
+      ],
+      "size": "small",
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ],
+      "terrain": "fresh-water",
+      "setting": "Small woodland lake",
+      "center": [
+        82,
+        38
+      ],
+      "cellCount": 1,
+      "cells": [
+        [
+          82,
+          38
+        ]
+      ]
+    },
+    {
+      "region": "venn-basin",
+      "target": [
+        59,
+        45
+      ],
+      "size": "small",
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "terrain": "fresh-water",
+      "setting": "Small lowland lake",
+      "center": [
+        59,
+        45
+      ],
+      "cellCount": 2,
+      "cells": [
+        [
+          59,
+          45
+        ],
+        [
+          60,
+          45
+        ]
+      ]
+    },
+    {
+      "region": "crown-basin",
+      "target": [
+        48,
+        46
+      ],
+      "size": "small",
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "terrain": "fresh-water",
+      "setting": "Small meadow lake",
+      "center": [
+        48,
+        46
+      ],
+      "cellCount": 3,
+      "cells": [
+        [
+          48,
+          46
+        ],
+        [
+          49,
+          46
+        ],
+        [
+          49,
+          47
+        ]
+      ]
+    },
+    {
+      "region": "lacquer-hills",
+      "target": [
+        146,
+        39
+      ],
+      "size": "small",
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "terrain": "fresh-water",
+      "setting": "Small sheltered woodland lake",
+      "center": [
+        145,
+        43
+      ],
+      "cellCount": 4,
+      "cells": [
+        [
+          145,
+          43
+        ],
+        [
+          146,
+          43
+        ],
+        [
+          145,
+          44
+        ],
+        [
+          146,
+          44
+        ]
+      ]
+    },
+    {
+      "region": "rainward-march",
+      "target": [
+        128,
+        94
+      ],
+      "size": "small",
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ],
+      "terrain": "fresh-water",
+      "setting": "Small rainforest lake",
+      "center": [
+        128,
+        92
+      ],
+      "cellCount": 1,
+      "cells": [
+        [
+          128,
+          92
+        ]
+      ]
+    }
+  ],
+  "lakeCells": 189
+}

@@ -1,0 +1,358 @@
+{
+  "schemaVersion": 1,
+  "cultivatedCells": 1643,
+  "byType": {
+    "orchard": 349,
+    "farmland": 1251,
+    "plantation": 36,
+    "vineyard": 7
+  },
+  "byRegion": {
+    "crownward-march": {
+      "orchard": 6,
+      "farmland": 11
+    },
+    "ashbarrow-hills": {
+      "orchard": 22,
+      "farmland": 17
+    },
+    "reedwash": {
+      "farmland": 91,
+      "orchard": 11,
+      "plantation": 5
+    },
+    "redwater-vale": {
+      "farmland": 80,
+      "orchard": 20
+    },
+    "lower-redwater": {
+      "farmland": 43,
+      "orchard": 8
+    },
+    "cinder-hills": {
+      "orchard": 22,
+      "vineyard": 1
+    },
+    "confluence-reach": {
+      "farmland": 41,
+      "plantation": 4,
+      "orchard": 3
+    },
+    "drowned-verge": {
+      "farmland": 30,
+      "orchard": 2
+    },
+    "embergrass": {
+      "farmland": 86,
+      "orchard": 10
+    },
+    "blackwater-basin": {},
+    "siltmouth": {
+      "farmland": 11,
+      "orchard": 3
+    },
+    "mossvault": {},
+    "rainward-march": {},
+    "pearl-delta": {
+      "farmland": 179,
+      "orchard": 26,
+      "plantation": 11
+    },
+    "reed-coast": {
+      "farmland": 63
+    },
+    "lacquer-hills": {
+      "plantation": 16,
+      "farmland": 1,
+      "orchard": 4
+    },
+    "redgrass-steppe": {
+      "farmland": 119,
+      "orchard": 13
+    },
+    "reedbank-reach": {
+      "orchard": 21,
+      "farmland": 59
+    },
+    "westgrass": {
+      "farmland": 34,
+      "orchard": 15
+    },
+    "eastreach-prairie": {
+      "farmland": 59,
+      "orchard": 43
+    },
+    "alderbelt": {
+      "farmland": 28,
+      "orchard": 7
+    },
+    "venn-basin": {
+      "farmland": 114,
+      "orchard": 18
+    },
+    "crown-basin": {
+      "orchard": 8,
+      "farmland": 32
+    },
+    "sallow-moors": {
+      "farmland": 13,
+      "orchard": 2
+    },
+    "blackreed-heath": {
+      "orchard": 5,
+      "farmland": 21
+    },
+    "lantern-coast": {
+      "orchard": 27,
+      "farmland": 20,
+      "vineyard": 6
+    },
+    "breakwater-isles": {
+      "orchard": 3,
+      "farmland": 11
+    },
+    "hearthrange": {},
+    "splitpine-valleys": {
+      "orchard": 27,
+      "farmland": 13
+    },
+    "rime-verge": {},
+    "blackfir-basin": {},
+    "redstone-pass": {
+      "orchard": 6,
+      "farmland": 11
+    },
+    "serewater-vale": {
+      "farmland": 62,
+      "orchard": 11
+    },
+    "dryward": {},
+    "flint-heights": {},
+    "thorn-barrens": {
+      "orchard": 2
+    },
+    "scar-rim": {
+      "orchard": 1
+    },
+    "chain-of-wells": {
+      "orchard": 3,
+      "farmland": 2
+    }
+  },
+  "generatedRuralSites": [
+    "rural-pearl-delta-1",
+    "rural-reedwash-1",
+    "rural-eastreach-prairie-1",
+    "rural-lantern-coast-1",
+    "rural-ashbarrow-hills-1",
+    "rural-reed-coast-1",
+    "rural-embergrass-1",
+    "rural-splitpine-valleys-1",
+    "rural-redgrass-steppe-1",
+    "rural-pearl-delta-2",
+    "rural-serewater-vale-1",
+    "rural-venn-basin-1",
+    "rural-lantern-coast-2",
+    "rural-breakwater-isles-1",
+    "rural-venn-basin-2",
+    "rural-pearl-delta-3"
+  ],
+  "supportRadius": 6,
+  "largeDistrictCells": 12,
+  "districts": [
+    {
+      "center": [
+        136,
+        63
+      ],
+      "cells": 62,
+      "siteId": "rural-pearl-delta-1",
+      "status": "served"
+    },
+    {
+      "center": [
+        67,
+        61
+      ],
+      "cells": 39,
+      "siteId": "rural-reedwash-1",
+      "status": "served"
+    },
+    {
+      "center": [
+        75,
+        48
+      ],
+      "cells": 33,
+      "siteId": "rural-eastreach-prairie-1",
+      "status": "served"
+    },
+    {
+      "center": [
+        20,
+        47
+      ],
+      "cells": 30,
+      "siteId": "rural-lantern-coast-1",
+      "status": "served"
+    },
+    {
+      "center": [
+        31,
+        55
+      ],
+      "cells": 30,
+      "siteId": "rural-ashbarrow-hills-1",
+      "status": "served"
+    },
+    {
+      "center": [
+        141,
+        58
+      ],
+      "cells": 27,
+      "siteId": "rural-reed-coast-1",
+      "status": "served"
+    },
+    {
+      "center": [
+        57,
+        85
+      ],
+      "cells": 23,
+      "siteId": "rural-embergrass-1",
+      "status": "served"
+    },
+    {
+      "center": [
+        119,
+        26
+      ],
+      "cells": 23,
+      "siteId": "rural-splitpine-valleys-1",
+      "status": "served"
+    },
+    {
+      "center": [
+        109,
+        34
+      ],
+      "cells": 21,
+      "siteId": "rural-redgrass-steppe-1",
+      "status": "served"
+    },
+    {
+      "center": [
+        159,
+        59
+      ],
+      "cells": 21,
+      "siteId": "rural-pearl-delta-2",
+      "status": "served"
+    },
+    {
+      "center": [
+        82,
+        61
+      ],
+      "cells": 19,
+      "siteId": "rural-serewater-vale-1",
+      "status": "served"
+    },
+    {
+      "center": [
+        56,
+        43
+      ],
+      "cells": 15,
+      "siteId": "rural-venn-basin-1",
+      "status": "served"
+    },
+    {
+      "center": [
+        25,
+        62
+      ],
+      "cells": 14,
+      "siteId": "rural-lantern-coast-2",
+      "status": "served"
+    },
+    {
+      "center": [
+        14,
+        37
+      ],
+      "cells": 13,
+      "siteId": "rural-breakwater-isles-1",
+      "status": "served"
+    },
+    {
+      "center": [
+        67,
+        39
+      ],
+      "cells": 12,
+      "siteId": "rural-venn-basin-2",
+      "status": "served"
+    },
+    {
+      "center": [
+        144,
+        67
+      ],
+      "cells": 12,
+      "siteId": "rural-pearl-delta-3",
+      "status": "served"
+    }
+  ],
+  "visibility": [
+    "civilization"
+  ],
+  "locationFootprintAdjustments": [
+    {
+      "tileId": "weirlands.venn-basin.69.41",
+      "type": "orchard",
+      "siteId": "the-three-gates"
+    },
+    {
+      "tileId": "serathine-empire.pearl-delta.140.64",
+      "type": "farmland",
+      "siteId": "gilded-weir"
+    },
+    {
+      "tileId": "swordmark.serewater-vale.73.65",
+      "type": "farmland",
+      "siteId": "buried-weir"
+    },
+    {
+      "tileId": "old-veyrmark.crown-basin.40.42",
+      "type": "farmland",
+      "siteId": "the-empty-benches"
+    },
+    {
+      "tileId": "longroad-confederacy.reedbank-reach.115.47",
+      "type": "farmland",
+      "siteId": "split-chain"
+    },
+    {
+      "tileId": "old-veyrmark.sallow-moors.41.35",
+      "type": "orchard",
+      "siteId": "the-last-watch"
+    },
+    {
+      "tileId": "elder-holds.splitpine-valleys.114.24",
+      "type": "orchard",
+      "siteId": "two-faced-hall"
+    },
+    {
+      "tileId": "iron-dominion.redwater-vale.51.77",
+      "type": "farmland",
+      "siteId": "orchard-temple"
+    },
+    {
+      "tileId": "lantern-league.blackreed-heath.21.28",
+      "type": "farmland",
+      "siteId": "reed-lamps"
+    }
+  ]
+}
