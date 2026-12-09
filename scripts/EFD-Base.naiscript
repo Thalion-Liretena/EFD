@@ -1773,10 +1773,10 @@ function createEfdWeather(){
   // Mounts with the protagonist (EFD-Relationships animal companions, a later version): a caravan takes none along.
   let partyMounts=0;
   const partyData=()=>party.length?{party}:{};
-  function announceTime(start:any,segments:{kind:string,minutes:number}[],settlement:boolean,rationFree=false){
+  function announceTime(start:any,segments:{kind:string,minutes:number}[],settlement:boolean,rationFree=false,narrative=false){
     // movementCheat: while the Base Movement Cheat is active, EFD-Character uses no rations.
     // rationFree (Base v0.115.0): the time passed on settlement tiles, where the protagonist and party eat and drink in town.
-    const packet={type:'efd-base/time-passed',protocol:1,start:{date:start.currentDate,time:start.currentTime},segments:segments.filter(g=>g.minutes>0),settlement,rationFree,movementCheat:!!clock.movementCheat?.length};
+    const packet={type:'efd-base/time-passed',protocol:1,start:{date:start.currentDate,time:start.currentTime},segments:segments.filter(g=>g.minutes>0),settlement,rationFree,movementCheat:!!clock.movementCheat?.length,...(narrative?{narrative:true}:{})};
     if(packet.segments.length)void Promise.resolve(api.v1.messaging.broadcast(packet,BASE_CHANNEL)).catch(error=>log('Time report: '+String(error)));
   }
   // EFD-Journal (v0.11.0) fires story arcs, deadlines and news from the date and place (Base v0.101.0).
@@ -3972,7 +3972,8 @@ function createEfdWeather(){
       const gained=absoluteMinutes(next)-absoluteMinutes(before);
       // On an interrupted passage the time is spent on the way: no bed, and meals come with the fare (Base v0.127.0).
       const town=!passageOpen()&&!!currentTile()&&isSettlement(currentTile()!);
-      if(gained>0)announceTime(before,[{kind:sleeping?'sleep':'wait',minutes:gained}],sleeping&&town,town||passageOpen());
+      // narrative (v0.145.0): EFD-Character 0.20.0 asks the Meals decision for midnights that pass in the story.
+      if(gained>0)announceTime(before,[{kind:sleeping?'sleep':'wait',minutes:gained}],sleeping&&town,town||passageOpen(),true);
       if(gained>0)void narrativeEncounter(before,next,pending.nodeId,sleeping).catch(error=>log('Narrative encounter: '+String(error)));
       log('Narrative time: +'+Math.round(minutes)+' minutes'+(sleeping?' asleep':'')+(explicit?', stated time '+explicit:'')+(newDay?', new day ("'+dayEvidence+'")':'')+(morning?', morning':'')+(typeof value.basis==='string'&&value.basis.trim()?' ('+value.basis.trim().slice(0,160)+')':'')+', now '+next.currentDate+' '+next.currentTime+(gained!==Math.round(minutes)?' ('+gained+' minutes past the clock before)':'')+'.');
       try{await syncClockNote();}finally{try{await core.updateSettings(clockSettings());}finally{await status();}}

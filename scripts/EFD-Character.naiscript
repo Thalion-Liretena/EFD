@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 65cece1c-f654-4798-9be0-6dfc6bfdaf02
 name: EFD-Character
-version: 0.19.0
+version: 0.20.1
 author: EFD
-description: Character generation, protagonist sheet, status effects, Assess Healing, skill advancement through use, import/export, attributes, skills, Text Adventure skill checks and the Pop-out Skills window for EFD; requires EFD-Core v0.33.0.
+description: Character generation, protagonist sheet, status effects, the Meals decision for days that end in the story, Assess Healing, skill advancement through use, import/export, attributes, skills, Text Adventure skill checks and the Pop-out Skills window for EFD; requires EFD-Core v0.33.0.
 memoryLimit: 32
 ---*/
-/* EFD-Character v0.19.0 - character generation, protagonist sheet, status effects, Assess Healing, skill advancement, import/export, Protagonist lorebook entries, skill checks and the Pop-out Skills window. Requires EFD-Core v0.33.0. */
+/* EFD-Character v0.20.1 - character generation, protagonist sheet, status effects, Assess Healing, skill advancement, import/export, Protagonist lorebook entries, skill checks and the Pop-out Skills window. Requires EFD-Core v0.33.0 (v0.37.0 for the Meals decision). */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.19.0',STORAGE_KEY='efd-character-v1';
+  const VERSION='0.20.1',STORAGE_KEY='efd-character-v1';
 
   // Fixed EFD catalogue. Stable IDs let later systems reference attributes and skills.
   const ATTRIBUTES=[
@@ -380,7 +380,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // minutes awake since the last full sleep, and the recent post-response answers (so a retry can replace one).
   function defaultStatus(){
     return {levels:Object.fromEntries(STATUS_EFFECTS.map(e=>[e.id,0])) as Record<string,number>,wellRested:false,incapacitated:false,
-      today:{ate:false,drank:false,woundsTreated:false,poisonTreated:false},awake:0,sleeps:0,narrative:[] as any[],healed:[] as string[]};
+      today:{ate:false,drank:false,woundsTreated:false,poisonTreated:false},awake:0,sleeps:0,narrative:[] as any[],healed:[] as string[],meals:[] as {date:string;ate:boolean;drank:boolean;companions:number}[]};
   }
   function normalizeStatus(saved:any,constitution:number){
     const status=defaultStatus();if(!isObject(saved))return status;
@@ -391,6 +391,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(Number.isFinite(saved.awake)&&saved.awake>0)status.awake=Math.floor(saved.awake);
     if(Number.isInteger(saved.sleeps)&&saved.sleeps>0)status.sleeps=saved.sleeps;
     if(Array.isArray(saved.healed))status.healed=saved.healed.filter((x:any)=>typeof x==='string'&&x.length<=40).slice(-20);
+    if(Array.isArray(saved.meals))status.meals=saved.meals.filter((m:any)=>isObject(m)&&typeof m.date==='string'&&m.date.length<=20).slice(-30).map((m:any)=>({date:m.date,ate:m.ate===true,drank:m.drank===true,companions:Number.isInteger(m.companions)&&m.companions>=0&&m.companions<=20?m.companions:0}));
     if(Array.isArray(saved.narrative))status.narrative=saved.narrative.filter((n:any)=>isObject(n)&&Number.isFinite(n.nodeId)).slice(-16);
     return status;
   }
@@ -1240,18 +1241,11 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   function recoveryRoll(){const dice=[d6(),d6(),d6()],total=dice[0]+dice[1]+dice[2]+state.protagonist.attributes.constitution;return {dice,total,success:total>RECOVERY_TARGET};}
   const rollText=(r:any)=>r.dice.join(' + ')+' + '+state.protagonist.attributes.constitution+' = '+r.total;
   function lowerWounds(by:number){const s=state.status;s.levels.wounded=Math.max(0,s.levels.wounded-by);s.incapacitated=false;}
-  async function newDay(report:string[],cheatDay=false,inTown=false){
-    const s=state.status;
-    state.progress.day++;
-    if(s.wellRested){s.wellRested=false;report.push('Well Rested has worn off.');}
-    // With the Base Movement Cheat active no rations are used and hunger and thirst do not rise.
-    // On settlement tiles (v0.10.0) the protagonist and the party eat and drink in town: no rations, hunger and thirst end.
-    if(inTown&&!cheatDay)for(const id of ['thirsty','hungry'] as const){if(s.levels[id]){s.levels[id]=0;report.push(effectName(id)+' removed: fed in town.');}}
-    // Each companion with the protagonist (EFD-Relationships) eats one more day of food and water from the same pool;
-    // the protagonist is fed first.
-    const companions=relationships.party.length;
-    if(inventory&&!cheatDay&&!inTown)for(const[kind,flag,id,word]of [['water','drank','thirsty','water'],['food','ate','hungry','food']] as const){
-      const own=s.today[flag]?0:1;
+  // One day of meals from the rations: the protagonist (unless already fed that day) and each companion.
+  async function eatDay(report:string[],day:{ate:boolean;drank:boolean;companions:number}){
+    const s=state.status,companions=day.companions;
+    for(const[kind,flag,id,word]of [['water','drank','thirsty','water'],['food','ate','hungry','food']] as const){
+      const own=day[flag]?0:1;
       if(own+companions===0)continue;
       const used=await consume(kind,own+companions);
       if(used===null)continue;
@@ -1262,6 +1256,23 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       const fed=Math.max(0,Math.min(companions,used-own)),short=companions-fed;
       if(short>0)report.push(short===companions&&companions>1?'The companions had no '+word+' today.':short+' of '+companions+(companions===1?' companion':' companions')+' had no '+word+' today.');
     }
+  }
+  async function newDay(report:string[],cheatDay=false,inTown=false,narrative=false,date=''){
+    const s=state.status;
+    state.progress.day++;
+    if(s.wellRested){s.wellRested=false;report.push('Well Rested has worn off.');}
+    // With the Base Movement Cheat active no rations are used and hunger and thirst do not rise.
+    // On settlement tiles (v0.10.0) the protagonist and the party eat and drink in town: no rations, hunger and thirst end.
+    if(inTown&&!cheatDay)for(const id of ['thirsty','hungry'] as const){if(s.levels[id]){s.levels[id]=0;report.push(effectName(id)+' removed: fed in town.');}}
+    // Each companion with the protagonist (EFD-Relationships) eats one more day of food and water from the same pool;
+    // the protagonist is fed first.
+    const companions=relationships.party.length;
+    // v0.20.0 (Christian 2026-12-09): a midnight that passes in the story waits for the Meals decision, because the
+    // story may already have fed the party (a meal with hosts, an inn) without touching the rations.
+    if(inventory&&!cheatDay&&!inTown&&narrative){
+      s.meals=[...s.meals,{date,ate:s.today.ate,drank:s.today.drank,companions}].slice(-30);
+      report.push('Meals for '+(date||'the day')+': waiting for your answer (rations or food in the story).');
+    }else if(inventory&&!cheatDay&&!inTown)await eatDay(report,{ate:s.today.ate,drank:s.today.drank,companions});
     if(s.levels.sick>0){const r=recoveryRoll();if(r.success)s.levels.sick--;report.push('Sick recovery '+rollText(r)+(r.success?' ✓ Sick '+s.levels.sick:' ✗'));}
     if(s.levels.wounded>0){
       const r=recoveryRoll(),fester=!r.success&&!s.today.woundsTreated&&r.total<=FESTER_TOTAL&&s.levels.sick<3;
@@ -1279,7 +1290,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   async function timePassed(event:any){
     if(!state.protagonist.confirmed)return;
     const s=state.status,report:string[]=[],levels={...s.levels},[h,m]=event.start.time.split(':').map(Number);
-    let minute=h*60+m,run=0;
+    let minute=h*60+m,run=0,dayIndex=0;
+    const mealsBefore=s.meals.length;
     const closeRun=()=>{
       if(run>=FULL_SLEEP){
         s.awake=0;s.sleeps++;
@@ -1300,7 +1312,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
           if(crossed>0&&s.levels.exhausted<3){s.levels.exhausted=Math.min(3,s.levels.exhausted+crossed);report.push('Exhausted '+s.levels.exhausted+': a day without proper sleep.');}
         }
         minute=(minute+step)%1440;remaining-=step;
-        if(minute===0)await newDay(report,event.movementCheat===true,event.rationFree===true);
+        if(minute===0){dayIndex++;await newDay(report,event.movementCheat===true,event.rationFree===true,event.narrative===true,shiftDate(event.start.date,dayIndex-1));}
       }
     }
     closeRun();
@@ -1308,6 +1320,36 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     await statusChanged();
     if(report.length)await host.ui.toast(report.join('\n'),{id:'efd-character-day',type:'info',autoClose:15000});
     if(rises.length)await advanced(rises);
+    if(s.meals.length>mealsBefore)await askMeals();
+  }
+  // ---------- Meals decision (v0.20.0, Christian 2026-12-09) ----------
+  // Days that ended in the story wait in status.meals. An EFD-Core decision asks: Deduct rations (one day each, as on
+  // the map), Had food and drink (no rations, hunger and thirst end) or Postpone Decision (alert button on the panel).
+  // When Core drops it (a move, camp, Enter and other map actions), the rations are deducted as before v0.20.0.
+  const MEALS_DECISION='meals';
+  function shiftDate(date:any,days:number){
+    if(typeof date!=='string'||!/^\d{1,6}-\d{2}-\d{2}$/.test(date))return '';
+    const [y,mo,d]=date.split('-').map(Number),t=new Date(Date.UTC(y,mo-1,d+days));
+    return String(t.getUTCFullYear()).padStart(4,'0')+'-'+String(t.getUTCMonth()+1).padStart(2,'0')+'-'+String(t.getUTCDate()).padStart(2,'0');
+  }
+  async function askMeals(){
+    const days=state.status.meals;if(!days.length)return;
+    const who=state.protagonist.name.trim()||'the protagonist',party=days.some(d=>d.companions>0)?' and the companions':'';
+    const when=days.length===1?'The day '+(days[0].date||'')+' ended':days.length+' days ended';
+    try{
+      await core.openDecision({decisionId:MEALS_DECISION,title:'Meals',text:when.replace(/ +/g,' ')+' in the story. Did '+who+party+' have food and drink there, or should '+(days.length===1?'one day':days.length+' days')+' of rations be used?',
+        options:[{optionId:'deduct',text:'Deduct rations',iconId:'box'},{optionId:'fed',text:'Had food and drink',iconId:'coffee'},{optionId:'postpone',text:'Postpone Decision',postpone:true}],
+        window:{x:340,y:120},data:{days:days.length}});
+    }catch(error){log('Meals decision: '+String(error));}
+  }
+  async function settleMeals(fed:boolean,why:string){
+    const s=state.status,days=s.meals;if(!days.length)return;
+    s.meals=[];const report:string[]=[];
+    if(fed){for(const id of ['thirsty','hungry'] as const)if(s.levels[id]){s.levels[id]=0;report.push(effectName(id)+' removed: fed in the story.');}}
+    else for(const day of days)await eatDay(report,day);
+    await statusChanged();
+    report.unshift((fed?'Meals: food and drink came from the story':'Meals: rations used for '+days.length+(days.length===1?' day':' days'))+(why?' ('+why+')':'')+'.');
+    await host.ui.toast(report.join('\n'),{id:'efd-character-day',type:'info',autoClose:15000});
   }
   // Treat Wounds and Treat Poison are Medicine checks: 3d6 + Wisdom + Medicine + status modifier against Routine,
   // shifted by the Difficulty preference, with the luck die. One attempt per day each.
@@ -1728,6 +1770,10 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // ---------- Core connection ----------
   const core=createEfdCoreClient(host,{onError:error=>log(String(error))});
   core.on('generation.completed',completed);
+  core.onDecision({
+    choose:(event:any)=>event?.decisionId===MEALS_DECISION?statusTask(()=>settleMeals(event.optionId==='fed','')):undefined,
+    dropped:(event:any)=>event?.decisionId===MEALS_DECISION?statusTask(()=>settleMeals(false,'the decision was dropped by '+String(event.reason??'an action'))):undefined
+  });
   core.on('generation.cancelled',(data:any)=>{prepared.delete(data?.continuityId);});
   await host.hooks.register('onScriptsLoaded',async()=>{
     try{

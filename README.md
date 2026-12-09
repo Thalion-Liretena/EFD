@@ -231,7 +231,7 @@ Every level of a negative effect is −1 on all skill checks.
 
 Healing in the story counts when you select it and choose **Assess Healing** in the right-click menu (see [Right-click menu](#right-click-menu)). Healed wounds or poison count as that day's treatment, so they do not fester.
 
-At each midnight you eat and drink one day of rations, unless you already did. Nights in a settlement cost no rations.
+At each midnight you eat and drink one day of rations, unless you already did. Nights in a settlement cost no rations. When the midnight passes in the story itself, a **Meals** window asks first whether you had food and drink there (no rations used) or whether rations should be deducted; **Postpone Decision** parks it on the panel, and moving on the map or another map action deducts them.
 
 ### Character settings
 
