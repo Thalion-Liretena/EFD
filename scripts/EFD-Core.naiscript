@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 9e617238-9858-41ba-9d72-6f83a19a54d7
 name: EFD-Core
-version: 0.36.0
+version: 0.37.0
 author: EFD
 description: Central EFD panel buttons, shared AI cycles and queued Author's Note, Lorebook and document operations.
 memoryLimit: 128
 ---*/
-/* EFD-Core v0.36.0 - shared AI cycles and serialized story edits. */
+/* EFD-Core v0.37.0 - shared AI cycles and serialized story edits. */
 // BEGIN CORE TRANSPORT
 // Shared framed transport; included in Core and its client by core:build.
 function efdCoreTransport(api: any, receive: (sender: string, packet: any) => void) {
@@ -598,10 +598,10 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
   const invocations=new Map<string,any>();
   let panelTail=Promise.resolve();
   function panelQueue(work:()=>Promise<any>){const result=panelTail.then(work);panelTail=result.then(()=>{},()=>{});return result;}
-  async function invokeModule(owner:string,eventName:string,data:any){
+  async function invokeModule(owner:string,eventName:string,data:any,timeoutMs=90000){
     const invocationId=host.uuid();let resolve!:(value:any)=>void,reject!:(error:any)=>void;
     const done=new Promise<any>((yes,no)=>{resolve=yes;reject=no;});
-    const timer=await host.timers.setTimeout(()=>{invocations.delete(invocationId);reject(new Error('Script callback timed out.'));},90000);
+    const timer=await host.timers.setTimeout(()=>{invocations.delete(invocationId);reject(new Error('Script callback timed out.'));},timeoutMs);
     invocations.set(invocationId,{owner,resolve,reject});
     try{await event(owner,eventName,{...data,invocationId});return await done;}
     finally{invocations.delete(invocationId);await host.timers.clearTimeout(timer);}
@@ -775,7 +775,144 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
       // Icons only drops the text of buttons that have an icon; a text-only button keeps its text so it stays usable.
       ...(button.text!==undefined&&!(iconOnlyButtons&&button.iconId!==undefined)?{text:button.text}:{}),...(button.iconId!==undefined?{iconId:button.iconId}:{}),disabled:button.disabled??false,disabledWhileCallbackRunning:true,
       callback:button.owner===null?()=>openSettings():button.view!==undefined?()=>openViewButton(button):()=>invokeButton(button)}));
+    const alert=decisionButton();if(alert)extensions.push(alert);
     await host.ui.register(extensions);renderedButtonIds=extensions.map(button=>button.id);
+  }
+  // ---------- Decisions (Core 0.37.0, Christian 2026-12-09) ----------
+  // A decision is a movable window with a statement and the owner's buttons. One button may postpone: the window closes
+  // and Core adds an alert button to the panel that flashes briefly; a click reopens the decision, or with several
+  // postponed decisions a list of them. Closing the window with its X postpones too. Any other button resolves: the
+  // window closes, the decision is gone and the owner gets decision.choose. Pending decisions live in storyStorage, so
+  // they survive a reload (as postponed). decision.clear drops all of them (EFD-Base on a move, camp, Enter and other
+  // actions; any script may call it) and tells each owner decision.dropped, so it can settle its own state.
+  // What a choice means stays in the owning script; owners are found by their registered scriptId, which outlives a reload.
+  const decisionsKey='efd-core-decisions-v1',DECISION_BUTTON='EFD-Core-decisions',DECISION_LIST='EFD-Core-decision-list';
+  const savedDecisions=await host.storyStorage.get(decisionsKey);
+  let decisions:any[]=Array.isArray(savedDecisions?.decisions)?savedDecisions.decisions.filter((d:any)=>d&&typeof d.scriptId==='string'&&typeof d.decisionId==='string'&&Array.isArray(d.options)).map((d:any)=>({...d,postponed:true})):[];
+  const decisionWindows=new Map<string,any>();let decisionList:any,decisionDim=false,flashRun=0;
+  const decisionKey=(d:any)=>JSON.stringify([d.scriptId,d.decisionId]);
+  const decisionDomId=(d:any)=>'EFD-Core-decision-'+(d.scriptId+'-'+d.decisionId).replace(/[^a-zA-Z0-9_-]/g,'_');
+  const postponedDecisions=()=>decisions.filter(d=>d.postponed);
+  function decisionButton():UIExtensionToolbarButton|undefined{
+    const list=postponedDecisions();if(!list.length)return undefined;
+    const label=list.length===1?list[0].title:'Decisions ('+list.length+')';
+    return {type:'toolbarButton',id:DECISION_BUTTON,iconId:'alertTriangle',...(iconOnlyButtons?{}:{text:label}),disabled:decisionDim,callback:()=>{void decisionClick().catch(error=>host.log('EFD-Core decision: '+errorText(error)));}};
+  }
+  async function saveDecisions(){await host.storyStorage.set(decisionsKey,{schemaVersion:1,decisions});}
+  function decisionOwner(d:any){return settings.list().find((r:any)=>r.scriptId===d.scriptId)?.owner;}
+  // The flash: the new alert button dims and lights up three times, so it is clear which button the decision went to.
+  async function flashDecisionButton(){
+    const run=++flashRun;
+    try{
+      for(let i=0;i<6&&run===flashRun;i++){
+        decisionDim=i%2===0;
+        if(!renderedButtonIds.includes(DECISION_BUTTON))break;
+        await host.ui.update([{id:DECISION_BUTTON,type:'toolbarButton',disabled:decisionDim}]);
+        await host.timers.sleep(280);
+      }
+    }catch(error){host.log('EFD-Core decision flash: '+errorText(error));}
+    finally{
+      if(run===flashRun){decisionDim=false;if(renderedButtonIds.includes(DECISION_BUTTON))try{await host.ui.update([{id:DECISION_BUTTON,type:'toolbarButton',disabled:false}]);}catch{}}
+    }
+  }
+  async function closeDecisionWindow(key:string){
+    const win=decisionWindows.get(key);decisionWindows.delete(key);
+    if(win){win.coreClosing=true;try{if(!win.handle.isClosed())await win.handle.close();}catch(error){host.log('EFD-Core decision close: '+errorText(error));}}
+  }
+  async function closeDecisionList(){const list=decisionList;decisionList=undefined;try{if(list&&!list.isClosed())await list.close();}catch{}}
+  async function showDecision(d:any){
+    const key=decisionKey(d);await closeDecisionWindow(key);
+    const dom=decisionDomId(d),w=d.window??{};
+    const win:any={coreClosing:false};
+    win.handle=await host.ui.window.open({id:dom,title:d.title,defaultWidth:w.width??380,defaultHeight:w.height??200,...(w.x!==undefined?{defaultX:w.x}:{}),...(w.y!==undefined?{defaultY:w.y}:{}),resizable:true,content:[
+      {type:'text',id:dom+'-text',text:d.text,noTemplate:true},
+      {type:'row',id:dom+'-buttons',spacing:'start',style:{gap:'8px',flexWrap:'wrap',marginTop:'8px'},content:d.options.map((o:any)=>({type:'button',id:dom+'-'+o.optionId,text:o.text,...(o.iconId?{iconId:o.iconId}:{}),callback:()=>{void decisionChosen(key,o.optionId).catch(error=>host.log('EFD-Core decision: '+errorText(error)));}}))}]});
+    decisionWindows.set(key,win);
+    // Closed with the window's X: the decision is postponed, as with the postpone button.
+    void Promise.resolve(win.handle.closed).then(()=>{
+      if(win.coreClosing||decisionWindows.get(key)!==win)return;
+      decisionWindows.delete(key);void postponeDecision(key,true).catch(error=>host.log('EFD-Core decision: '+errorText(error)));
+    });
+  }
+  async function postponeDecision(key:string,flash:boolean){
+    const changed=await panelQueue(async()=>{
+      const d=decisions.find(d=>decisionKey(d)===key);if(!d)return false;
+      const was=d.postponed;d.postponed=true;await saveDecisions();await renderButtons();return !was||flash;
+    });
+    if(changed&&flash)void flashDecisionButton();
+  }
+  async function decisionChosen(key:string,optionId:string){
+    const d=decisions.find(d=>decisionKey(d)===key);
+    if(!d){await closeDecisionWindow(key);return;}
+    const option=d.options.find((o:any)=>o.optionId===optionId);if(!option)return;
+    await closeDecisionWindow(key);
+    if(option.postpone){await postponeDecision(key,true);return;}
+    const owner=decisionOwner(d);
+    if(!owner){await host.ui.toast('The script that asked this ('+d.scriptId+') is not loaded; the decision stays open.',{type:'warning'});await postponeDecision(key,false);return;}
+    // Gone before the owner hears of it: what the owner does next (open the map, end an encounter) finds no window left.
+    await panelQueue(async()=>{decisions=decisions.filter(x=>decisionKey(x)!==key);await saveDecisions();await renderButtons();});
+    try{await invokeModule(owner,'decision.choose',{decisionId:d.decisionId,optionId,...(d.data!==undefined?{data:d.data}:{})});}
+    catch(error){host.log('EFD-Core decision '+d.decisionId+': '+errorText(error));await host.ui.toast(errorText(error),{type:'error'});}
+  }
+  async function decisionClick(){
+    const list=postponedDecisions();
+    if(list.length===1){await closeDecisionList();await showDecision(list[0]);return;}
+    if(!list.length)return;
+    await closeDecisionList();
+    decisionList=await host.ui.window.open({id:DECISION_LIST,title:'Open decisions',defaultWidth:340,defaultHeight:Math.min(480,90+list.length*44),resizable:true,content:[
+      {type:'column',id:DECISION_LIST+'-items',style:{gap:'6px'},content:list.map(d=>({type:'button',id:decisionDomId(d)+'-open',text:d.title,iconId:'alertTriangle',callback:()=>{void (async()=>{await closeDecisionList();const now=decisions.find(x=>decisionKey(x)===decisionKey(d));if(now)await showDecision(now);})().catch(error=>host.log('EFD-Core decision: '+errorText(error)));}}))}]});
+  }
+  function decisionSpec(scriptId:string,p:any){
+    if(!safeKey(p.decisionId))fail('Invalid decision ID.');
+    if(!Array.isArray(p.options)||p.options.length<1||p.options.length>6)fail('A decision requires 1 to 6 options.');
+    const options=p.options.map((o:any)=>{object(o,'decision option');if(!safeKey(o.optionId))fail('Invalid decision option ID.');return {optionId:o.optionId,text:text(o.text,'decision option text').slice(0,60),...(o.iconId!==undefined?{iconId:text(o.iconId,'decision option icon').slice(0,40)}:{}),...(o.postpone===true?{postpone:true}:{})};});
+    if(new Set(options.map((o:any)=>o.optionId)).size!==options.length)fail('Duplicate decision option ID.');
+    if(options.filter((o:any)=>o.postpone).length>1)fail('A decision has at most one postpone option.');
+    let window:any;
+    if(p.window!==undefined){
+      object(p.window,'decision window');
+      const size=(v:any)=>{if(v===undefined)return undefined;if(!Number.isInteger(v)||v<120||v>1600)fail('Invalid decision window size.');return v;};
+      const place=(v:any)=>{if(v===undefined)return undefined;if(!Number.isInteger(v)||v<0||v>4000)fail('Invalid decision window position.');return v;};
+      window=Object.fromEntries(Object.entries({width:size(p.window.width),height:size(p.window.height),x:place(p.window.x),y:place(p.window.y)}).filter(([,v])=>v!==undefined));
+    }
+    if(p.data!==undefined&&JSON.stringify(p.data).length>4000)fail('Decision data exceeds 4,000 characters.');
+    return {scriptId,decisionId:p.decisionId,title:text(p.title,'decision title').slice(0,80),text:text(p.text,'decision text').slice(0,2000),options,...(window?{window}:{}),...(p.data!==undefined?{data:JSON.parse(JSON.stringify(p.data))}:{}),postponed:false};
+  }
+  async function decisionEndpoint(sender:string,method:string,p:any){
+    const record=settings.get(sender);if(!record)fail('Register the script with Core before using decisions.');
+    const scriptId=record.scriptId;
+    if(method==='decision.list')return decisions.filter(d=>d.scriptId===scriptId).map(d=>({decisionId:d.decisionId,title:d.title,postponed:d.postponed,...(d.data!==undefined?{data:d.data}:{})}));
+    if(method==='decision.open'){
+      const d=decisionSpec(scriptId,p),key=decisionKey(d);
+      await panelQueue(async()=>{
+        const index=decisions.findIndex(x=>decisionKey(x)===key);
+        if(index<0&&decisions.length>=32)fail('Decision limit reached.');
+        if(index<0)decisions.push(d);else decisions[index]=d;
+        await saveDecisions();await renderButtons();
+      });
+      await showDecision(d);return {opened:true};
+    }
+    if(method==='decision.resolve'){
+      if(!safeKey(p.decisionId))fail('Invalid decision ID.');
+      const key=decisionKey({scriptId,decisionId:p.decisionId});
+      const removed=await panelQueue(async()=>{const before=decisions.length;decisions=decisions.filter(d=>decisionKey(d)!==key);if(decisions.length===before)return false;await saveDecisions();await renderButtons();return true;});
+      await closeDecisionWindow(key);return {resolved:removed};
+    }
+    // decision.clear: drops every pending decision (own:true only the caller's); each owner hears decision.dropped.
+    const reason=p.reason===undefined?'action':text(p.reason,'decision clear reason').slice(0,60);
+    const dropped:any[]=await panelQueue(async()=>{
+      const gone=decisions.filter(d=>p.own!==true||d.scriptId===scriptId);if(!gone.length)return [];
+      decisions=decisions.filter(d=>!gone.includes(d));await saveDecisions();await renderButtons();return gone;
+    });
+    for(const d of dropped)await closeDecisionWindow(decisionKey(d));
+    if(dropped.length)await closeDecisionList();
+    await Promise.allSettled(dropped.map(async d=>{
+      const owner=decisionOwner(d);if(!owner)return;
+      try{await invokeModule(owner,'decision.dropped',{decisionId:d.decisionId,reason,...(d.data!==undefined?{data:d.data}:{})},10000);}
+      catch(error){host.log('EFD-Core decision '+d.decisionId+' dropped: '+errorText(error));}
+    }));
+    if(dropped.length)host.log('EFD-Core: '+dropped.length+' pending decision'+(dropped.length>1?'s':'')+' dropped ('+reason+').');
+    return {dropped:dropped.length};
   }
   function buttonSpec(sender:string,p:any,views?:Map<string,any>){
     const button:any={owner:sender,buttonId:text(p.buttonId,'button ID')};
@@ -1319,6 +1456,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     if(method==='context.contribute')return contribute(sender,p);
     if(method==='preferences.get')return {...preferences};
     if(method==='ui.button.register'||method==='ui.button.unregister')return panelQueue(()=>panel(sender,method,p));
+    if(method==='decision.open'||method==='decision.resolve'||method==='decision.clear'||method==='decision.list')return decisionEndpoint(sender,method,p);
     if(method==='ui.buttons')return panelQueue(async()=>buttons.map((button,index)=>({...button,index})));
     if(method==='ui.button.result'||method==='script.settings.result'){
       const call=invocations.get(text(p.invocationId,'button invocation ID'));
@@ -1327,7 +1465,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     }
     if(method==='lorebook.categories')return queue('mutation',()=>host.lorebook.categories());
     if(method==='lorebook.category.read')return queue('mutation',()=>categoryRead(sender,p));
-    if(method==='core.status')return {name:'EFD-Core',version:'0.36.0',protocol:1,instanceId,capabilities:['script.register','script.settings.update','script.view','script.view.open','script.view.close','script.view.modal','script.view.window','ui.button.register','lorebook.category.read','lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','context.contribute','preferences.get','generation.events','ai.input.action'],subscriptions:subscriptions.size,mutations,analyses,model:preferences.aiModel};
+    if(method==='core.status')return {name:'EFD-Core',version:'0.37.0',protocol:1,instanceId,capabilities:['script.register','script.settings.update','script.view','script.view.open','script.view.close','script.view.modal','script.view.window','ui.button.register','decision','lorebook.category.read','lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','context.contribute','preferences.get','generation.events','ai.input.action'],subscriptions:subscriptions.size,mutations,analyses,model:preferences.aiModel};
     if(method==='ai.subscribe'){
       if(!phases.includes(p.phase))fail('Invalid AI phase.');const id=text(p.subscriptionId,'subscription ID');
       const key=subscriptionKey(sender,id);if(!subscriptions.has(key)&&subscriptions.size>=128)fail('Subscription limit reached.');
@@ -1477,6 +1615,6 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     messages.splice(at,0,rule);return {messages};
   });
   await host.hooks.register('onHistoryNavigated',async()=>{epoch++;hooks.clear();contexts.clear();actions.clear();aliases.clear();stopped.clear();resume=undefined;categorySnapshots.clear();try{await activeSignal?.cancel();}catch(error){host.log('EFD-Core cancellation failed: '+errorText(error));}});
-  await host.hooks.register('onScriptsLoaded',async()=>{await transport.broadcast({protocol:1,type:'efd-core/available',version:'0.36.0',instanceId});});
-  host.log('EFD-Core v0.36.0 ready. Message endpoints on efd-core-v1.');
+  await host.hooks.register('onScriptsLoaded',async()=>{await transport.broadcast({protocol:1,type:'efd-core/available',version:'0.37.0',instanceId});});
+  host.log('EFD-Core v0.37.0 ready. Message endpoints on efd-core-v1.');
 })().catch(error=>api.v1.log('EFD-Core initialization failed: '+String(error)));

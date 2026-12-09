@@ -340,7 +340,7 @@ Encounters happen on their own; there is no Encounter button.
 - **In the story**: story time rolls for encounters too.
 - When one happens on the map, the action stops, a new chapter starts, and the AI writes two to four sentences that bring the encounter in. During story time, the encounter simply joins the scene you are in. From there you play it out in the story. Nothing is decided for you.
 - Encounters can be hostile, wary, neutral or helpful. The Difficulty setting tips the balance.
-- **When it is over**: after each story response the suite asks the AI whether the encounter has ended (killed, driven off, fled, parted ways, passed). If so, an **Encounter resolved** dialog offers **Back to Map**, **Continue Narration** and **Not over yet**. The first two end the encounter: the Author's Note stops naming it, it is no longer a skill check target, and Back to Map opens the map. Not over yet keeps it going.
+- **When it is over**: after each story response the suite asks the AI whether the encounter has ended (killed, driven off, fled, parted ways, passed). If so, an **Encounter resolved** dialog offers **Back to Map**, **Continue Narration** and **Not over yet**. The first two end the encounter: the Author's Note stops naming it, it is no longer a skill check target, and Back to Map opens the map. **Not over yet** keeps it going and parks the question on the panel: a flashing alert button reopens it whenever you like (closing the window with its X does the same). Moving on the map, camping, foraging, Explore, Visit... or Enter clears a parked question and ends the encounter it was about.
 - If an encounter interrupts a journey, **Continue journey** on the map picks it up again.
 
 ### Encounter settings

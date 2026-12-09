@@ -2,13 +2,13 @@
 compatibilityVersion: naiscript-1.0
 id: 37670e83-f0ee-4d28-9826-853ec1e0e543
 name: EFD-Base
-version: 0.144.1
+version: 0.145.0
 author: EFD
 description: EFD map foundation with central script registration; requires EFD-Core v0.13.0, EFD-Theme and EFD-Map v0.2.0; rolls encounters through EFD-Encounter when it is enabled.
 memoryLimit: 128
 ---*/
 /*
- * EFD-Base v0.144.1
+ * EFD-Base v0.145.0
  * Map with a fixed centered 11x11 viewport. Requires EFD-Core, EFD-Theme and EFD-Map.
  * Reads the EFD World (the map definition), the tiles, climate zones and the travel and weather rules from EFD-Map
  * (in parts, once per session, never stored; in the Lorebook they slowed context building). Reads the Suite category
@@ -75,6 +75,7 @@ function efdCoreTransport(api: any, receive: (sender: string, packet: any) => vo
 function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:any)=>void}={}){
   let peer:string|undefined,instance:string|undefined,connecting:Promise<void>|undefined,closed=false;
   let registration:any;
+  let decisionHandlers:{choose?:(event:any)=>any;dropped?:(event:any)=>any}={};
   const pending=new Map<string,any>(),buttons=new Map<string,any>(),subscribers=new Map<string,any>(),seen=new Set<string>(),listeners=new Map<string,Set<(data:any)=>any>>();
   const report=(error:any)=>{try{options.onError?.(error);}catch{api.log('EFD-Core client error handler failed.');}};
   const transport=efdCoreTransport(api,(sender,p)=>{void receive(sender,p).catch(report);});
@@ -157,6 +158,12 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       }catch(e){error=String(e);report(e);}
       await request('script.settings.result',{invocationId:p.data.invocationId,...(error?{error}:{result})});return;
     }
+    if(p.event==='decision.choose'||p.event==='decision.dropped'){
+      // Core 0.37.0 decisions: what a choice or a drop means is up to the script (onDecision handlers).
+      let error:string|undefined;
+      try{const {invocationId,...data}=p.data??{};const fn=p.event==='decision.choose'?decisionHandlers.choose:decisionHandlers.dropped;if(typeof fn==='function')await fn(data);}catch(e){error=String(e);report(e);}
+      await request('script.settings.result',{invocationId:p.data?.invocationId,...(error?{error}:{result:{}})});return;
+    }
     if(typeof p.event==='string'&&p.event.startsWith('generation.')){
       for(const fn of listeners.get(p.event)??[])try{await fn(p.data);}catch(e){report(e);}
       return;
@@ -195,6 +202,14 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     updateView:(viewId:string,pageId:string,elements:any[])=>request('script.view.update',{viewId,pageId,elements}),
     contribute:(continuityId:string,contribution:{entries?:any[];authorsNote?:string})=>request('context.contribute',{continuityId,...contribution}),
     preferences:()=>request('preferences.get'),
+    // Decisions (Core 0.37.0): a movable window with a statement and buttons; one option may postpone it to a panel alert button.
+    // spec {decisionId,title,text,options:[{optionId,text,iconId?,postpone?}],window?:{width,height,x,y},data?}
+    openDecision:(spec:any)=>request('decision.open',spec),
+    resolveDecision:(decisionId:string)=>request('decision.resolve',{decisionId}),
+    clearDecisions:(reason?:string,options:{own?:boolean}={})=>request('decision.clear',{...(reason!==undefined?{reason}:{}),...(options.own?{own:true}:{})}),
+    listDecisions:()=>request('decision.list'),
+    // choose({decisionId,optionId,data}) after a resolving button; dropped({decisionId,reason,data}) after decision.clear.
+    onDecision:(handlers:{choose?:(event:any)=>any;dropped?:(event:any)=>any})=>{decisionHandlers={...handlers};},
     on:(eventName:string,handler:(data:any)=>any)=>{if(!listeners.has(eventName))listeners.set(eventName,new Set());listeners.get(eventName)!.add(handler);return ()=>listeners.get(eventName)?.delete(handler);},
     updateSettings:async(settings:any)=>{if(!registration)throw new Error('Script is not registered.');await request('script.settings.update',{settings});registration.spec.settings=JSON.parse(JSON.stringify(settings));},
     unregisterScript:async()=>{await request('script.unregister');registration=undefined;buttons.clear();},
@@ -1899,6 +1914,7 @@ function createEfdWeather(){
     });
     const confirm=async()=>{
       if(!live()||busy||!valid())return;busy=true;campBusy=true;let committed=false,encounter:any;
+      dropDecisions('camp');
       try{
         await api.v1.ui.updateParts([{type:'button',id:PREFIX+'-camp-confirm',disabled:true},...Object.values(ids).map(id=>({type:'numberInput' as const,id,disabled:true}))]);await status();
         const work=clockTail.then(async()=>{
@@ -3114,7 +3130,7 @@ function createEfdWeather(){
   async function enterDungeon(){
     if(dungeonEntering||visitBusy()||!dungeonsScriptId||!world||!position)return;
     const tile=currentTile(),named=dungeonPlace(tile);if(!tile||!named)return;
-    const parent=active;dungeonEntering=true;
+    const parent=active;dungeonEntering=true;dropDecisions('enter');
     try{
       await status();
       const [hours,minutes]=clock.currentTime.split(':').map(Number);
@@ -3616,7 +3632,14 @@ function createEfdWeather(){
   // v0.142.0 (Christian 2026-12-08): a move on the Global or Local Map closes the story's chapter: "***" is written
   // unless the story is empty or already ends with one. It does not wait for the move and never blocks it.
   let movePending:Promise<void>=Promise.resolve();
+  // v0.145.0 (Christian 2026-12-09): a move, camp, rest, foraging, Explore, Visit..., Enter, a change of tile or a new
+  // encounter drops the pending EFD-Core decisions (Core 0.37.0); Core tells each owner, which settles its own state
+  // (EFD-Encounter ends the encounter of an open Encounter resolved decision). It never waits and never blocks the action.
+  function dropDecisions(reason:string){
+    void Promise.resolve().then(()=>core.clearDecisions(reason)).catch(error=>log('Dropping decisions ('+reason+'): '+String(error)));
+  }
   function chapterOnMove(){
+    dropDecisions('move');
     movePending=movePending.then(async()=>{
       try{const records=await core.request('document.read');if(chapterNeeded(records))await core.request('document.write',{action:'appendParagraph',text:'***'});}
       catch(error){log('Move chapter: '+String(error));}
@@ -3625,6 +3648,7 @@ function createEfdWeather(){
   }
   async function beginEncounter(hit:any,activity:string,sceneText?:string){
     if(!encounterScriptId)return;
+    dropDecisions('encounter');
     try{
       await movePending;
       const records=await core.request('document.read');
@@ -3681,7 +3705,7 @@ function createEfdWeather(){
     const confirm=async()=>{
       if(!live()||busy||!forageReady())return;
       const d=forageDifficulty(kind,minutes,difficulty);if(!d)return;
-      busy=true;campBusy=true;
+      busy=true;campBusy=true;dropDecisions('forage');
       try{
         await api.v1.ui.updateParts([...parts(),{type:'text',id:PREFIX+'-forage-error',text:''}]);await status();
         const result=await ask(characterScriptId!,CHARACTER_CHANNEL,{type:'efd-character/check',skill:'survival',grade:d.grade,reason:'Forage '+kind+' ('+minutes+' minutes). '+d.reasons},'efd-character/check-result');
@@ -4042,6 +4066,7 @@ function createEfdWeather(){
     const text=typeof result?.text==='string'?result.text.trim():'';
     if(text.length<20||text.length>3000)throw new Error('The scene came back empty or too long. Try again.');
     const paragraphs=text.split(/\n\s*\n+/).map(p=>p.replace(/\s*\n\s*/g,' ').trim()).filter(Boolean);
+    dropDecisions(typeof extra?.kind==='string'?extra.kind:'scene');
     await setScene({schemaVersion:1,...extra,text:scene,tileId:position?.tileId,anchor:paragraphs.at(-1)?.slice(0,400)});
     await recordNarrativeClock();
     try{await syncClockNote();}catch(error){log('Scene: Author\'s Note: '+String(error));}
@@ -4559,6 +4584,7 @@ function createEfdWeather(){
     await status();
   }
   async function savePosition(next: Position) {
+    if (position && next.tileId !== position.tileId) dropDecisions('move');
     await api.v1.storyStorage.set(POSITION_KEY, { schemaVersion: 1, ...next });
     // Any change of tile ends an unfinished journey (arrival, Travel to..., teleport).
     if (pendingJourney && next.tileId !== pendingJourney.fromTileId) { pendingJourney = undefined; await api.v1.storyStorage.set(JOURNEY_KEY, null); }
@@ -5099,5 +5125,5 @@ function createEfdWeather(){
   catch(error){log('History hook unavailable: '+String(error));}
   const initialClockSync=clockTail.then(syncClockNote);clockTail=initialClockSync.then(()=>{},()=>{});
   await run(()=>initialClockSync);
-  log('v0.144.1 ready. Closing the Travelling dialogue enables Explore, Visit... and Enter again. Back to Map after a resolved encounter opens the map, and the Current Scene line drops the ended encounter. The dungeon tile art from EFD-Dungeons-Theme loads in the background with the map. A move on the Global or Local Map writes *** when the story does not already end with one. Dungeons open in the map dialog as the Local Map (Global/Local switch), drawn with tiles from EFD-Dungeons-Theme when it is enabled, cleared ones say so in the tile info, with a Light checkbox, closed doors drawn on tile edges, the dungeon info as Current location, Leave on the way out and Flee everywhere else; a dungeon encounter opens a new chapter through EFD-Encounter, and chests and Search are panel buttons; the Movement Cheat also allows movement at night. Enter on a named explorable place (cave, tomb, ruin, cemetery, fort, temple, mine, vault) opens its dungeon in EFD-Dungeons, and the time spent inside passes on the clock when you leave. Every camp has a core sleep window (Core sleep setting, 8 hours by default) at its end; before it the protagonist is awake in camp, and with companions the core is split into night watches, so encounters know whether the protagonist sleeps, keeps watch or is woken by the watch. Narrative time logs every decision (asked, skipped and why, applied or discarded) and counts turns that a skill check restarted (EFD-Core 0.35.0). An encounter on a map journey, also in its night camp, leaves a Continue journey button that resumes the camp and the way, at night too. A Pop-out button under the tile info opens a small Tile Info window with date, time and current location. EFD-Character can start the protagonist next to a city of a chosen region. An interrupted passage puts the Author\'s Note where it stopped. Fast Travel hires caravans, river boats and ships between travel stations (stops with nation, region, direction and fare), names the company in encounter scenes, lets passengers sleep aboard at night, shows the passage moving along its way on the map, and an interrupted passage can be continued. The EFD World, tiles, climate zones and travel and weather rules come from EFD-Map, Lorebook synchronization uses EFD-Core; layered graphics picked from Theme graphic lists, connected vegetation, soft terrain and shore transitions, weather effects, seasons and persistent discovery are ready.');
+  log('v0.145.0 ready. A move, camp, rest, foraging, Explore, Visit..., Enter, Fast Travel or a new encounter drops pending EFD-Core decisions (EFD-Core 0.37.0), so the scripts behind them can settle, for example end a resolved encounter. Closing the Travelling dialogue enables Explore, Visit... and Enter again. Back to Map after a resolved encounter opens the map, and the Current Scene line drops the ended encounter. The dungeon tile art from EFD-Dungeons-Theme loads in the background with the map. A move on the Global or Local Map writes *** when the story does not already end with one. Dungeons open in the map dialog as the Local Map (Global/Local switch), drawn with tiles from EFD-Dungeons-Theme when it is enabled, cleared ones say so in the tile info, with a Light checkbox, closed doors drawn on tile edges, the dungeon info as Current location, Leave on the way out and Flee everywhere else; a dungeon encounter opens a new chapter through EFD-Encounter, and chests and Search are panel buttons; the Movement Cheat also allows movement at night. Enter on a named explorable place (cave, tomb, ruin, cemetery, fort, temple, mine, vault) opens its dungeon in EFD-Dungeons, and the time spent inside passes on the clock when you leave. Every camp has a core sleep window (Core sleep setting, 8 hours by default) at its end; before it the protagonist is awake in camp, and with companions the core is split into night watches, so encounters know whether the protagonist sleeps, keeps watch or is woken by the watch. Narrative time logs every decision (asked, skipped and why, applied or discarded) and counts turns that a skill check restarted (EFD-Core 0.35.0). An encounter on a map journey, also in its night camp, leaves a Continue journey button that resumes the camp and the way, at night too. A Pop-out button under the tile info opens a small Tile Info window with date, time and current location. EFD-Character can start the protagonist next to a city of a chosen region. An interrupted passage puts the Author\'s Note where it stopped. Fast Travel hires caravans, river boats and ships between travel stations (stops with nation, region, direction and fare), names the company in encounter scenes, lets passengers sleep aboard at night, shows the passage moving along its way on the map, and an interrupted passage can be continued. The EFD World, tiles, climate zones and travel and weather rules come from EFD-Map, Lorebook synchronization uses EFD-Core; layered graphics picked from Theme graphic lists, connected vegetation, soft terrain and shore transitions, weather effects, seasons and persistent discovery are ready.');
 })().catch(error => api.v1.log('EFD-Base initialization failed: ' + String(error)));

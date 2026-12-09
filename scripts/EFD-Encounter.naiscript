@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 0d6a8f3e-7b21-4c59-9e14-a3f5b8c27d90
 name: EFD-Encounter
-version: 0.13.1
+version: 0.14.0
 author: EFD
-description: Encounters for EFD timed actions, with hourly rolls from the tile danger of EFD-Base, the encounter table of EFD-Encounter-Data and an introduction written into the story; requires EFD-Core v0.17.0 and EFD-Base v0.95.0.
+description: Encounters for EFD timed actions, with hourly rolls from the tile danger of EFD-Base, the encounter table of EFD-Encounter-Data and an introduction written into the story; requires EFD-Core v0.37.0 and EFD-Base v0.95.0.
 memoryLimit: 32
 ---*/
-/* EFD-Encounter v0.13.1 - encounters for EFD timed actions and narrative time: hourly rolls from the tile danger EFD-Base reports, the encounter table of EFD-Encounter-Data, and an introduction written through EFD-Core into the story. Requires EFD-Core v0.17.0, EFD-Base v0.95.0 (v0.113.0 for narrative encounters) and EFD-Encounter-Data v0.2.0 (v0.3.0 for where.weather and placeChance); the end question (v0.13.0) needs EFD-Core v0.33.0. */
+/* EFD-Encounter v0.14.0 - encounters for EFD timed actions and narrative time: hourly rolls from the tile danger EFD-Base reports, the encounter table of EFD-Encounter-Data, and an introduction written through EFD-Core into the story. Requires EFD-Core v0.17.0, EFD-Base v0.95.0 (v0.113.0 for narrative encounters) and EFD-Encounter-Data v0.2.0 (v0.3.0 for where.weather and placeChance); the end question (v0.13.0) needs EFD-Core v0.33.0, its Encounter resolved decision (v0.14.0) EFD-Core v0.37.0. */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -65,6 +65,7 @@ function efdCoreTransport(api: any, receive: (sender: string, packet: any) => vo
 function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:any)=>void}={}){
   let peer:string|undefined,instance:string|undefined,connecting:Promise<void>|undefined,closed=false;
   let registration:any;
+  let decisionHandlers:{choose?:(event:any)=>any;dropped?:(event:any)=>any}={};
   const pending=new Map<string,any>(),buttons=new Map<string,any>(),subscribers=new Map<string,any>(),seen=new Set<string>(),listeners=new Map<string,Set<(data:any)=>any>>();
   const report=(error:any)=>{try{options.onError?.(error);}catch{api.log('EFD-Core client error handler failed.');}};
   const transport=efdCoreTransport(api,(sender,p)=>{void receive(sender,p).catch(report);});
@@ -147,6 +148,12 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       }catch(e){error=String(e);report(e);}
       await request('script.settings.result',{invocationId:p.data.invocationId,...(error?{error}:{result})});return;
     }
+    if(p.event==='decision.choose'||p.event==='decision.dropped'){
+      // Core 0.37.0 decisions: what a choice or a drop means is up to the script (onDecision handlers).
+      let error:string|undefined;
+      try{const {invocationId,...data}=p.data??{};const fn=p.event==='decision.choose'?decisionHandlers.choose:decisionHandlers.dropped;if(typeof fn==='function')await fn(data);}catch(e){error=String(e);report(e);}
+      await request('script.settings.result',{invocationId:p.data?.invocationId,...(error?{error}:{result:{}})});return;
+    }
     if(typeof p.event==='string'&&p.event.startsWith('generation.')){
       for(const fn of listeners.get(p.event)??[])try{await fn(p.data);}catch(e){report(e);}
       return;
@@ -185,6 +192,14 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     updateView:(viewId:string,pageId:string,elements:any[])=>request('script.view.update',{viewId,pageId,elements}),
     contribute:(continuityId:string,contribution:{entries?:any[];authorsNote?:string})=>request('context.contribute',{continuityId,...contribution}),
     preferences:()=>request('preferences.get'),
+    // Decisions (Core 0.37.0): a movable window with a statement and buttons; one option may postpone it to a panel alert button.
+    // spec {decisionId,title,text,options:[{optionId,text,iconId?,postpone?}],window?:{width,height,x,y},data?}
+    openDecision:(spec:any)=>request('decision.open',spec),
+    resolveDecision:(decisionId:string)=>request('decision.resolve',{decisionId}),
+    clearDecisions:(reason?:string,options:{own?:boolean}={})=>request('decision.clear',{...(reason!==undefined?{reason}:{}),...(options.own?{own:true}:{})}),
+    listDecisions:()=>request('decision.list'),
+    // choose({decisionId,optionId,data}) after a resolving button; dropped({decisionId,reason,data}) after decision.clear.
+    onDecision:(handlers:{choose?:(event:any)=>any;dropped?:(event:any)=>any})=>{decisionHandlers={...handlers};},
     on:(eventName:string,handler:(data:any)=>any)=>{if(!listeners.has(eventName))listeners.set(eventName,new Set());listeners.get(eventName)!.add(handler);return ()=>listeners.get(eventName)?.delete(handler);},
     updateSettings:async(settings:any)=>{if(!registration)throw new Error('Script is not registered.');await request('script.settings.update',{settings});registration.spec.settings=JSON.parse(JSON.stringify(settings));},
     unregisterScript:async()=>{await request('script.unregister');registration=undefined;buttons.clear();},
@@ -230,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.13.1',SETTINGS_KEY='efd-encounter-settings-v1',STATE_KEY='efd-encounter-state-v1',ACTIVE_KEY='efd-encounter-active-v1';
+  const VERSION='0.14.0',SETTINGS_KEY='efd-encounter-settings-v1',STATE_KEY='efd-encounter-state-v1',ACTIVE_KEY='efd-encounter-active-v1';
   // Active encounter (v0.6.0): the last encounter written into the story, kept in historyStorage so undo takes it back.
   // EFD-Character asks for it to offer its sheet as the target of a skill check. It lapses ACTIVE_HOURS of story time later.
   const ACTIVE_HOURS=12;
@@ -701,8 +716,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // After each story response while an encounter is active and not resolved, one post-response task asks whether it is
   // resolved. It rides in the one post-cycle request Core already makes (Core v0.33.0), so it costs a few output tokens
   // and no extra request, and nothing at all outside encounters. A yes counts only with a quote from the response that
-  // shows the end. Then a dialog asks where to go on: Back to Map (EFD-Base opens the map), Continue Narration (the
-  // story goes on) or Not over yet (nothing changes). The first two end the encounter: the active record is marked
+  // shows the end. Then a decision asks where to go on: Back to Map (EFD-Base opens the map), Continue Narration (the
+  // story goes on) or Not over yet (postponed to the panel alert button, v0.14.0). The first two end the encounter: the active record is marked
   // ended on the current story point (undo takes it back), the cooldown counts from the end, and efd-encounter/ended
   // tells EFD-Base to drop ", encountered <name>" from the Current Scene line. The 12 hour lapse stays as the fallback,
   // and End encounter in the settings ends one the question missed.
@@ -721,11 +736,12 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(!response)return {skip:true};
     const open=await activeEncounter();
     if(!open)return {skip:true};
+    // v0.14.0: "Not over yet" postponed the decision to the panel alert button; until it is answered there, no new question.
+    if(await endDecisionPending(open.id))return {skip:true};
     let nodeId:any;try{nodeId=await host.document.history.currentNodeId();}catch{nodeId=undefined;}
     pendingEnd.set(event.cycleId,{nodeId,response,id:open.id,name:open.name});if(pendingEnd.size>16)pendingEnd.delete(pendingEnd.keys().next().value!);
     return {instructions:END_QUESTION,data:{encounter:{name:open.name,...(open.kind?{kind:open.kind}:{})}},maxTokens:END_ANSWER_TOKENS};
   }
-  let endDialog:any;
   async function applyEnd(value:any,event:any){
     const pending=pendingEnd.get(event?.cycleId);pendingEnd.delete(event?.cycleId);
     if(!pending)return;
@@ -738,31 +754,37 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     const open=await activeEncounter();
     if(!open||open.id!==pending.id)return;
     log('Encounter end: '+pending.name+' looks resolved ("'+String(value.evidence).slice(0,160)+'").');
-    await askWhereNext(open.name);
+    await askWhereNext(open.name,open.id);
   }
-  async function askWhereNext(name:string){
-    if(endDialog&&!endDialog.isClosed())return;
-    let done=false;
-    const choose=async(choice:'map'|'narration'|'open')=>{
-      if(done)return;done=true;
-      try{if(endDialog&&!endDialog.isClosed())await endDialog.close();}catch{}
-      if(choice==='open'){log('Encounter end: '+name+' is not over yet.');return;}
-      await endEncounter(choice==='map');
-    };
+  // v0.14.0 (Christian 2026-12-09): the question is an EFD-Core decision. Core shows the movable window and the panel
+  // alert button; this script only says what the buttons mean. Back to Map and Continue Narration resolve it and end
+  // the encounter; Not over yet postpones it (alert button, the encounter goes on). When Core drops the decision
+  // (a map move, camp, Enter and other actions), the encounter it was about ends without opening the map.
+  const END_DECISION='encounter-end';
+  async function endDecisionPending(id:string){
+    try{const list=await core.listDecisions();return Array.isArray(list)&&list.some((d:any)=>d?.decisionId===END_DECISION&&d.data?.id===id);}catch{return false;}
+  }
+  async function askWhereNext(name:string,id:string){
     try{
-      // v0.13.1 (Christian 2026-12-08): a floating window, so it can be moved aside to read the story; no backdrop.
-      endDialog=await host.ui.window.open({id:'efd-encounter-end-dialog',title:'Encounter resolved',defaultWidth:380,defaultHeight:190,defaultX:340,defaultY:120,resizable:true,content:[
-        {type:'text',text:'The story suggests the encounter with '+name+' is over. Where do you want to continue?',noTemplate:true},
-        {type:'row',spacing:'start',style:{gap:'8px',flexWrap:'wrap'},content:[
-          {type:'button',id:'efd-encounter-end-map',text:'Back to Map',iconId:'map',callback:()=>choose('map')},
-          {type:'button',id:'efd-encounter-end-narration',text:'Continue Narration',iconId:'bookOpen',callback:()=>choose('narration')},
-          {type:'button',id:'efd-encounter-end-open',text:'Not over yet',callback:()=>choose('open')}]}]});
-    }catch(error){log('Encounter end dialog: '+String(error));}
+      await core.openDecision({decisionId:END_DECISION,title:'Encounter resolved',text:'The story suggests the encounter with '+name+' is over. Where do you want to continue?',
+        options:[{optionId:'map',text:'Back to Map',iconId:'map'},{optionId:'narration',text:'Continue Narration',iconId:'bookOpen'},{optionId:'open',text:'Not over yet',postpone:true}],
+        window:{width:380,height:190,x:340,y:120},data:{id,name}});
+    }catch(error){log('Encounter end decision: '+String(error));}
+  }
+  async function decisionChosen(event:any){
+    if(event?.decisionId!==END_DECISION||typeof event.data?.id!=='string')return;
+    if(!await endEncounter(event.optionId==='map',event.data.id))try{await host.ui.toast('That encounter is already over.',{type:'info'});}catch{}
+  }
+  async function decisionDropped(event:any){
+    if(event?.decisionId!==END_DECISION||typeof event.data?.id!=='string')return;
+    if(await endEncounter(false,event.data.id))log('Encounter end: the open decision was dropped ('+String(event.reason??'action')+'), so the encounter ended.');
   }
   // Ends the active encounter on the current story point; openMap asks EFD-Base to open the map.
-  async function endEncounter(openMap:boolean){
+  // expectId (v0.14.0): end only that encounter, so a dropped or late decision never ends a newer one.
+  async function endEncounter(openMap:boolean,expectId?:string){
     let record:any;try{record=await host.historyStorage.get(ACTIVE_KEY);}catch{record=undefined;}
     if(!record||typeof record.name!=='string'||record.ended||!await activeEncounter())return false;
+    if(expectId!==undefined&&record.id!==expectId)return false;
     const end=latestAt&&(!record.at||absolute(latestAt.date,latestAt.time)>=absolute(record.at.date,record.at.time))?{date:latestAt.date,time:latestAt.time}:record.at??null;
     await host.historyStorage.set(ACTIVE_KEY,{...record,ended:{at:end}});
     // The cooldown of rolled encounters counts from the end (dungeon encounters leave it alone, as at the start).
@@ -770,6 +792,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       state={...state,lastSuite:{date:end.date,time:end.time}};await host.storyStorage.set(STATE_KEY,state);refreshSettings();
     }
     try{await host.messaging.broadcast({type:'efd-encounter/ended',protocol:1,id:record.id,entryId:record.entryId??null,name:record.name,at:end,openMap},CHANNEL);}catch(error){log('Ended broadcast: '+String(error));}
+    // Ended some other way (End encounter in the settings): an open decision about it has nothing left to decide.
+    try{await core.resolveDecision(END_DECISION);}catch(error){log('Encounter end decision: '+String(error));}
     log('Encounter ended: '+record.name+(openMap?', back to the map.':', the narration goes on.'));
     try{await host.ui.toast('Encounter with '+record.name+' ended.',{type:'info'});}catch{}
     return true;
@@ -799,6 +823,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   });
 
   const core=createEfdCoreClient(host,{onError:error=>log(String(error))});
+  core.onDecision({choose:decisionChosen,dropped:decisionDropped});
   await host.hooks.register('onScriptsLoaded',async()=>{
     try{
       await core.registerScript({schemaVersion:1,scriptId:'efd-encounter',name:'Encounter',settings:settingsSpec(),buttons:[]},{saveSettings,actions:{endEncounter:async()=>{
