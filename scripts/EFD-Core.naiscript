@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 9e617238-9858-41ba-9d72-6f83a19a54d7
 name: EFD-Core
-version: 0.37.1
+version: 0.41.1
 author: EFD
-description: Central EFD panel buttons, shared AI cycles and queued Author's Note, Lorebook and document operations.
+description: Central EFD panel buttons and sidebar, shared AI cycles and queued Author's Note, Lorebook and document operations.
 memoryLimit: 128
 ---*/
-/* EFD-Core v0.37.1 - shared AI cycles and serialized story edits. */
+/* EFD-Core v0.41.1 - shared AI cycles and serialized story edits. */
 // BEGIN CORE TRANSPORT
 // Shared framed transport; included in Core and its client by core:build.
 function efdCoreTransport(api: any, receive: (sender: string, packet: any) => void) {
@@ -63,7 +63,9 @@ function efdCoreTransport(api: any, receive: (sender: string, packet: any) => vo
 // BEGIN CORE SETTINGS
 // Two-column form dialogs from flat JSON; Core owns layouts and serialized, per-element saves.
 // Settings uses the registered scripts as navigation (symbol keys are Core's own extra pages, left out of list()); script views supply their own navigation and pages.
-function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:any)=>Promise<any>;action:(owner:any,id:string,extra?:any)=>Promise<any>},options:{dialogId?:string;title?:string;navHeading?:string;idPrefix?:string;formTitle?:(record:any)=>string;navigation?:()=>{key:any;title:string;iconId?:string}[];load?:(key:any)=>Promise<void>;onClosed?:()=>void;window?:{width:number;height:number;x?:number;y?:number}}={}){
+function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:any)=>Promise<any>;action:(owner:any,id:string,extra?:any)=>Promise<any>},options:{dialogId?:string;title?:string;navHeading?:string;idPrefix?:string;formTitle?:(record:any)=>string;navigation?:()=>{key:any;title:string;iconId?:string}[];load?:(key:any)=>Promise<void>;onClosed?:()=>void;window?:{width:number;height:number;x?:number;y?:number};sidebar?:{open:(content:any[])=>Promise<any>}}={}){
+  // A window or sidebar view is one compact page: no navigation column, no page heading, no label grid.
+  const single=!!(options.window||options.sidebar);
   const records=new Map<any,any>(),pages=new Map<any,any>(),tails=new Map<any,Promise<any>>();
   const dialogId=options.dialogId??'EFD-Core-settings-dialog',dialogTitle=options.title??'Settings',navHeading=options.navHeading??'Registered Scripts',idPrefix=options.idPrefix??'EFD-Core-setting-';
   const formTitle=options.formTitle??((record:any)=>record.name+' Settings');
@@ -125,7 +127,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     // confirm: a button asks with this text before its action runs.
     if(f.confirm!==undefined&&(f.type!=='button'||typeof f.confirm!=='string'||!f.confirm.trim()||f.confirm.length>500))throw new Error('Invalid button confirmation.');
     for(const k of ['caption','description','placeholder','text','iconId'])if(f[k]!==undefined&&typeof f[k]!=='string')throw new Error('Invalid settings '+k);
-    for(const k of ['required','disabled','integer','markdown','readOnly','stacked'])if(f[k]!==undefined&&typeof f[k]!=='boolean')throw new Error('Invalid settings '+k);
+    for(const k of ['required','disabled','integer','markdown','readOnly','stacked','bold','preserveLines','wrap'])if(f[k]!==undefined&&typeof f[k]!=='boolean')throw new Error('Invalid settings '+k);
     for(const k of ['min','max','step','maxLength'])if(f[k]!==undefined&&(typeof f[k]!=='number'||!Number.isFinite(f[k])))throw new Error('Invalid settings '+k);
     if(f.min!==undefined&&f.max!==undefined&&f.min>f.max||f.step!==undefined&&f.step<=0||f.maxLength!==undefined&&(!Number.isInteger(f.maxLength)||f.maxLength<0))throw new Error('Invalid settings constraints.');
     if(f.type==='section'){
@@ -273,13 +275,15 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
   async function select(owner:any,f:any,state:any){
     const parentSession=session;
     let dialog:any;
+    // wrap (Core 0.40.0): the options flow side by side, each only as wide as its name, and break onto the next line when full.
+    const options=f.options.map((o:any)=>({type:'button',style:f.wrap===true?{textAlign:'center',width:'auto',flex:'0 0 auto',fontWeight:state.value===o.value?'bold':'normal'}:{textAlign:'left'},text:(state.value===o.value?'● ':'')+o.title,disabled:o.disabled===true,callback:async()=>{
+      if(dialog.isClosed()||o.disabled)return;
+      if(picker===dialog)picker=undefined;await dialog.close();
+      if(parentSession===session&&active&&!active.isClosed())await change(owner,f,state,o.value,false,true);
+    }}));
     dialog=await host.ui.modal.open({title:f.caption??'Select',size:'medium',content:[
       ...(f.description?[{type:'text',text:f.description,noTemplate:true}]:[]),
-      ...f.options.map((o:any)=>({type:'button',style:{textAlign:'left'},text:(state.value===o.value?'● ':'')+o.title,disabled:o.disabled===true,callback:async()=>{
-        if(dialog.isClosed()||o.disabled)return;
-        if(picker===dialog)picker=undefined;await dialog.close();
-        if(parentSession===session&&active&&!active.isClosed())await change(owner,f,state,o.value,false,true);
-      }}))
+      ...(f.wrap===true?[{type:'row',wrap:true,spacing:'start',alignment:'center',style:{width:'100%',gap:'6px'},content:options}]:options)
     ]});
     picker=dialog;
   }
@@ -336,7 +340,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
   }
   function element(owner:any,record:any,p:any,f:any,compact=false):any{
     // Floating windows are too narrow for the grid and keep the compact layout.
-    if(options.window)compact=true;
+    if(single)compact=true;
     const id=idPrefix+record.scriptId+'-'+f.id,state=p.fields.get(f.id),body:any[]=[];
     if(f.visibleWhen&&!f.visibleWhen.values.includes(p.fields.get(f.visibleWhen.elementId)?.value))return null;
     if(f.type==='section'){
@@ -354,8 +358,10 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
       ]};
     }
     if(f.type==='text'){
-      const text={type:'text',text:f.text??'',markdown:f.markdown??false,noTemplate:true};
-      if(f.caption&&!compact)body.push(labeled(f.caption,[{...text,style:{flex:'1 1 0',minWidth:0}}],false));
+      // bold and preserveLines (Core 0.38.0): a heavy line, and text whose line breaks stay as written.
+      const look={...(f.bold?{fontWeight:'bold'}:{}),...(f.preserveLines?{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}:{})};
+      const text:any={type:'text',text:f.text??'',markdown:f.markdown??false,noTemplate:true,...(Object.keys(look).length?{style:{textAlign:'left',...look}}:{})};
+      if(f.caption&&!compact)body.push(labeled(f.caption,[{...text,style:{...(text.style??{}),flex:'1 1 0',minWidth:0}}],false));
       else{if(f.caption)body.push({type:'text',text:f.caption,noTemplate:true});body.push(text);}
     }else if(f.type==='button'){
       const label=f.caption??f.text??f.id;const button={type:'button',id,text:label,iconId:f.iconId,disabled:f.disabled??false,disabledWhileCallbackRunning:true,style:f.iconId&&!label?{...squareStyle}:{...buttonStyle},callback:()=>f.confirm?confirmButton(owner,p,f,label):act(owner,p,f.id)};
@@ -451,7 +457,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
   const modalSection=(record:any)=>record?.settings.elements.find((f:any)=>f.type==='section'&&f.modal);
   function form(owner:any,record:any,p:any){
     // A window shows its title in its header; its single page needs no heading of its own.
-    const content:any[]=options.window?[]:[{type:'text',text:formTitle(record),noTemplate:true,style:{fontSize:'1.2em',fontWeight:'bold'}}];
+    const content:any[]=single?[]:[{type:'text',text:formTitle(record),noTemplate:true,style:{fontSize:'1.2em',fontWeight:'bold'}}];
     for(const f of record.settings.elements){if(f.type==='section'&&f.modal)continue;const part=element(owner,record,p,f);if(part)content.push(part);}
     if(!record.settings.elements.length)content.push({type:'text',text:'No settings available.'});
     // While a modal section is open, messages show in its dialog.
@@ -490,7 +496,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     if(!nav.some(n=>n.key===selected))selected=nav[0]?.key??null;
     const record=records.get(selected);
     // Window views are a single compact page: no navigation column.
-    if(options.window)return [{type:'column',alignment:'start',style:{width:'100%',textAlign:'left'},content:record?form(selected,record,page(selected)):[{type:'text',text:'Loading…'}]}];
+    if(single)return [{type:'column',alignment:'start',style:{width:'100%',textAlign:'left'},content:record?form(selected,record,page(selected)):[{type:'text',text:'Loading…'}]}];
     // The navigation and the page scroll separately, each capped below the modal's height, so the sheet list stays visible beside a long page.
     const pane={maxHeight:paneHeight,overflowY:'auto',overflowX:'hidden',boxSizing:'border-box'};
     return [{type:'row',alignment:'start',spacing:'start',style:{width:'100%',gap:'20px',textAlign:'left'},content:[
@@ -512,7 +518,8 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
       if(active&&!active.isClosed()){if(initialKey!==null)selected=initialKey;await refresh();return;}
       selected=initialKey;const current=++session;
       // Window views float next to the story and stay open while the user writes; other views are modals.
-      const dialog=options.window
+      // Sidebar views are collapsible sections in Core's sidebar panel (Core 0.38.0).
+      const dialog=options.sidebar?await options.sidebar.open(content()):options.window
         ?await host.ui.window.open({id:dialogId,title:dialogTitle,defaultWidth:options.window.width,defaultHeight:options.window.height,...(options.window.x!==undefined?{defaultX:options.window.x}:{}),...(options.window.y!==undefined?{defaultY:options.window.y}:{}),resizable:true,content:content()})
         :await host.ui.modal.open({id:dialogId,title:dialogTitle,size:'large',fillWidth:true,content:content()});
       active=dialog;await refresh();
@@ -702,10 +709,54 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     const page=viewPage(view,result);if(pageId!==undefined&&page.pageId!==pageId)fail('View returned a different page.');
     view.registry.commit(page.pageId,page.record);return page.pageId;
   }
+  // ---------- Sidebar (Core 0.38.0, Christian 2026-12-09) ----------
+  // Core owns one EFD panel in NovelAI's right sidebar. A script view registered with sidebar:true|{iconId,order,collapsed}
+  // is drawn there as a collapsible section instead of a window: Core opens it when the script registers, updates it like
+  // any open view (script.view.update) and removes it when the script unregisters. Sections are sorted by order, then
+  // title; the collapsed state of each is kept in storyStorage through its storageKey. Without sections there is no panel.
+  const SIDEBAR_PANEL='EFD-Core-sidebar';
+  const sidebarSlots=new Map<string,any>(),sidebarOpening=new Set<string>();
+  let sidebarShown=false,sidebarTail:Promise<any>=Promise.resolve();
+  function sidebarContent(){
+    return [...sidebarSlots.values()].sort((a,b)=>a.order-b.order||a.title.localeCompare(b.title)).map(s=>({type:'collapsibleSection',id:s.id,title:s.title,...(s.iconId?{iconId:s.iconId}:{}),initialCollapsed:s.collapsed,storageKey:s.storageKey,content:s.content}));
+  }
+  const sidebarPanel=():any=>({type:'sidebarPanel',id:SIDEBAR_PANEL,name:'EFD',iconId:'shield',content:sidebarContent()});
+  function renderSidebar(){
+    const work=async()=>{
+      if(!sidebarSlots.size){if(sidebarShown){sidebarShown=false;await host.ui.remove([SIDEBAR_PANEL]);}return;}
+      if(sidebarShown){
+        try{await host.ui.update([sidebarPanel()]);return;}
+        catch(error){host.log('EFD-Core sidebar update: '+errorText(error));try{await host.ui.remove([SIDEBAR_PANEL]);}catch{}}
+      }
+      // Core 0.40.1: NovelAI's ui.register replaces what the script registered before, so the panel is registered
+      // together with the panel buttons (renderButtons), never on its own; a later button render keeps it too.
+      await renderButtons();
+    };
+    const next=sidebarTail.then(work);sidebarTail=next.catch(error=>host.log('EFD-Core sidebar: '+errorText(error)));return next;
+  }
+  // A dialog-like handle for the settings registry: update redraws the panel with the section's new content.
+  function sidebarSection(key:string,spec:any,storageKey:string){
+    return async(content:any[])=>{
+      let closed=false,resolve:()=>void=()=>{};const done=new Promise<void>(r=>{resolve=r;});
+      const slot={id:'EFD-Core-sidebar-'+spec.domId,title:spec.title,iconId:spec.sidebar.iconId,order:spec.sidebar.order,collapsed:spec.sidebar.collapsed,storageKey,content};
+      sidebarSlots.set(key,slot);await renderSidebar();
+      return {isClosed:()=>closed,closed:done,
+        update:async(next:any)=>{if(closed)return;slot.content=next.content;await renderSidebar();},
+        close:async()=>{if(closed)return;closed=true;if(sidebarSlots.get(key)===slot)sidebarSlots.delete(key);resolve();await renderSidebar();}};
+    };
+  }
+  function openSidebarViews(owner:string){
+    for(const[viewId,spec]of scriptViews.get(owner)??[]){
+      const key=viewKey(owner,viewId);if(!spec.sidebar||openViews.get(key)?.registry.isOpen()||sidebarOpening.has(key))continue;
+      sidebarOpening.add(key);
+      void openView(owner,viewId).catch(error=>host.log('EFD-Core sidebar open: '+errorText(error))).finally(()=>sidebarOpening.delete(key));
+    }
+  }
   async function openView(owner:string,viewId:string){
     const spec=scriptViews.get(owner)?.get(viewId);if(!spec)fail('Unknown script view.');
     const key=viewKey(owner,viewId);let view=openViews.get(key);
     if(view?.registry.isOpen()){await view.registry.refresh();return;}
+    const scriptId=settings.get(owner)?.scriptId??'script';
     view={owner,viewId,title:spec.title,navigation:undefined};
     view.registry=createEfdSettingsRegistry(host,{
       save:(pageId,change)=>invokeModule(owner,'script.view.save',{viewId,pageId,...change}),
@@ -718,7 +769,8 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
       }
     },{dialogId:'EFD-Core-view-'+spec.domId,title:spec.title,navHeading:spec.navHeading??spec.title,idPrefix:'EFD-Core-view-'+spec.domId+'-',formTitle:(record:any)=>record.name,
       navigation:()=>(view.navigation??[]).map((n:any)=>({key:n.pageId,title:n.title,iconId:n.iconId})),load:pageId=>loadViewPage(view,pageId).then(()=>{}),
-      onClosed:()=>{if(openViews.get(key)===view)openViews.delete(key);},window:spec.window});
+      onClosed:()=>{if(openViews.get(key)===view)openViews.delete(key);},window:spec.window,
+      ...(spec.sidebar?{sidebar:{open:sidebarSection(key,spec,'story:efd-core-sidebar-'+scriptId+'-'+viewId)}}:{})});
     const first=await loadViewPage(view);
     openViews.set(key,view);await view.registry.open(first);
   }
@@ -734,11 +786,21 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     const x=place(value.x),y=place(value.y);
     return {width:size(value.width,360),height:size(value.height,340),...(x!==undefined?{x}:{}),...(y!==undefined?{y}:{})};
   }
+  // sidebar:true or {iconId?,order? 0-1000 (default 100),collapsed?} puts the view in Core's sidebar panel (Core 0.38.0).
+  function viewSidebar(value:any){
+    if(value===undefined||value===false)return undefined;
+    if(value===true)value={};
+    object(value,'view sidebar');
+    if(value.iconId!==undefined&&(typeof value.iconId!=='string'||!value.iconId||value.iconId.length>40))fail('Invalid view sidebar icon.');
+    if(value.order!==undefined&&!integer(value.order,0,1000))fail('Invalid view sidebar order.');
+    if(value.collapsed!==undefined&&typeof value.collapsed!=='boolean')fail('Invalid view sidebar collapsed state.');
+    return {...(value.iconId!==undefined?{iconId:value.iconId}:{}),order:value.order??100,collapsed:value.collapsed??false};
+  }
   function viewSpecs(owner:string,list:any){
     if(list===undefined)return new Map();
     if(!Array.isArray(list)||list.length>8)fail('Invalid script views.');
     const result=new Map<string,any>();
-    for(const v of list){object(v,'script view');if(!safeKey(v.viewId)||result.has(v.viewId))fail('Invalid or duplicate view ID.');result.set(v.viewId,{title:text(v.title,'view title').slice(0,100),navHeading:v.navHeading===undefined?undefined:text(v.navHeading,'view navigation heading',true).slice(0,100),window:viewWindow(v.window),domId:host.uuid()});}
+    for(const v of list){object(v,'script view');if(!safeKey(v.viewId)||result.has(v.viewId))fail('Invalid or duplicate view ID.');const sidebar=viewSidebar(v.sidebar),window=viewWindow(v.window);if(sidebar&&window)fail('A view opens either as a window or in the sidebar.');result.set(v.viewId,{title:text(v.title,'view title').slice(0,100),navHeading:v.navHeading===undefined?undefined:text(v.navHeading,'view navigation heading',true).slice(0,100),window,...(sidebar?{sidebar}:{}),domId:host.uuid()});}
     return result;
   }
   async function checkXialong(){
@@ -776,7 +838,9 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
       ...(button.text!==undefined&&!(iconOnlyButtons&&button.iconId!==undefined)?{text:button.text}:{}),...(button.iconId!==undefined?{iconId:button.iconId}:{}),disabled:button.disabled??false,disabledWhileCallbackRunning:true,
       callback:button.owner===null?()=>openSettings():button.view!==undefined?()=>openViewButton(button):()=>invokeButton(button)}));
     const alert=decisionButton();if(alert)extensions.push(alert);
-    await host.ui.register(extensions);renderedButtonIds=extensions.map(button=>button.id);
+    // The sidebar panel goes in the same batch: a register without it would take it away (Core 0.40.1).
+    const all:any[]=sidebarSlots.size?[...extensions,sidebarPanel()]:extensions;
+    await host.ui.register(all);renderedButtonIds=extensions.map(button=>button.id);sidebarShown=sidebarSlots.size>0;
   }
   // ---------- Decisions (Core 0.37.0, Christian 2026-12-09; 0.37.1 default size 440 x 320) ----------
   // A decision is a movable window with a statement and the owner's buttons. One button may postpone: the window closes
@@ -795,8 +859,8 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
   const postponedDecisions=()=>decisions.filter(d=>d.postponed);
   function decisionButton():UIExtensionToolbarButton|undefined{
     const list=postponedDecisions();if(!list.length)return undefined;
-    const label=list.length===1?list[0].title:'Decisions ('+list.length+')';
-    return {type:'toolbarButton',id:DECISION_BUTTON,iconId:'alertTriangle',...(iconOnlyButtons?{}:{text:label}),disabled:decisionDim,callback:()=>{void decisionClick().catch(error=>host.log('EFD-Core decision: '+errorText(error)));}};
+    // Core 0.41.0 (Christian 2026-12-09): always "[alert icon] Decisions", also with icon-only panel buttons.
+    return {type:'toolbarButton',id:DECISION_BUTTON,iconId:'alertTriangle',text:'Decisions',disabled:decisionDim,callback:()=>{void decisionClick().catch(error=>host.log('EFD-Core decision: '+errorText(error)));}};
   }
   async function saveDecisions(){await host.storyStorage.set(decisionsKey,{schemaVersion:1,decisions});}
   function decisionOwner(d:any){return settings.list().find((r:any)=>r.scriptId===d.scriptId)?.owner;}
@@ -807,12 +871,14 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
       for(let i=0;i<6&&run===flashRun;i++){
         decisionDim=i%2===0;
         if(!renderedButtonIds.includes(DECISION_BUTTON))break;
-        await host.ui.update([{id:DECISION_BUTTON,type:'toolbarButton',disabled:decisionDim}]);
+        // Core 0.41.1: the whole button, not a patch; a partial update left NovelAI with a button without text, icon or callback.
+        const button=decisionButton();if(!button)break;
+        await host.ui.update([button]);
         await host.timers.sleep(280);
       }
     }catch(error){host.log('EFD-Core decision flash: '+errorText(error));}
     finally{
-      if(run===flashRun){decisionDim=false;if(renderedButtonIds.includes(DECISION_BUTTON))try{await host.ui.update([{id:DECISION_BUTTON,type:'toolbarButton',disabled:false}]);}catch{}}
+      if(run===flashRun){decisionDim=false;const button=decisionButton();if(button&&renderedButtonIds.includes(DECISION_BUTTON))try{await host.ui.update([button]);}catch{}}
     }
   }
   async function closeDecisionWindow(key:string){
@@ -956,7 +1022,9 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     for(const[id,view]of views){const old=priorViews?.get(id);if(old)view.domId=old.domId;}
     settings.commit(sender,record);scriptViews.set(sender,views);
     try{await renderButtons();await settings.refresh();}catch(error){buttons.splice(0,buttons.length,...prior);if(previous)settings.commit(sender,previous);else settings.remove(sender);if(priorViews)scriptViews.set(sender,priorViews);else scriptViews.delete(sender);throw error;}
-    for(const[key,view]of openViews)if(view.owner===sender&&!views.has(view.viewId)){openViews.delete(key);void view.registry.close();}
+    // A view that is gone, or moved between window and sidebar, closes; sidebar views open after this reply.
+    for(const[key,view]of openViews)if(view.owner===sender&&(!views.has(view.viewId)||!!views.get(view.viewId).sidebar!==!!priorViews?.get(view.viewId)?.sidebar)){openViews.delete(key);void view.registry.close();}
+    openSidebarViews(sender);
     return {scriptId:record.scriptId,registered:true};
   }
   const categorySnapshots=new Map<string,any>();
@@ -1465,7 +1533,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     }
     if(method==='lorebook.categories')return queue('mutation',()=>host.lorebook.categories());
     if(method==='lorebook.category.read')return queue('mutation',()=>categoryRead(sender,p));
-    if(method==='core.status')return {name:'EFD-Core',version:'0.37.1',protocol:1,instanceId,capabilities:['script.register','script.settings.update','script.view','script.view.open','script.view.close','script.view.modal','script.view.window','ui.button.register','decision','lorebook.category.read','lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','context.contribute','preferences.get','generation.events','ai.input.action'],subscriptions:subscriptions.size,mutations,analyses,model:preferences.aiModel};
+    if(method==='core.status')return {name:'EFD-Core',version:'0.41.1',protocol:1,instanceId,capabilities:['script.register','script.settings.update','script.view','script.view.open','script.view.close','script.view.modal','script.view.window','script.view.sidebar','ui.button.register','decision','lorebook.category.read','lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','context.contribute','preferences.get','generation.events','ai.input.action'],subscriptions:subscriptions.size,mutations,analyses,model:preferences.aiModel};
     if(method==='ai.subscribe'){
       if(!phases.includes(p.phase))fail('Invalid AI phase.');const id=text(p.subscriptionId,'subscription ID');
       const key=subscriptionKey(sender,id);if(!subscriptions.has(key)&&subscriptions.size>=128)fail('Subscription limit reached.');
@@ -1615,6 +1683,6 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     messages.splice(at,0,rule);return {messages};
   });
   await host.hooks.register('onHistoryNavigated',async()=>{epoch++;hooks.clear();contexts.clear();actions.clear();aliases.clear();stopped.clear();resume=undefined;categorySnapshots.clear();try{await activeSignal?.cancel();}catch(error){host.log('EFD-Core cancellation failed: '+errorText(error));}});
-  await host.hooks.register('onScriptsLoaded',async()=>{await transport.broadcast({protocol:1,type:'efd-core/available',version:'0.37.1',instanceId});});
-  host.log('EFD-Core v0.37.1 ready. Message endpoints on efd-core-v1.');
+  await host.hooks.register('onScriptsLoaded',async()=>{await transport.broadcast({protocol:1,type:'efd-core/available',version:'0.41.1',instanceId});});
+  host.log('EFD-Core v0.41.1 ready. Message endpoints on efd-core-v1.');
 })().catch(error=>api.v1.log('EFD-Core initialization failed: '+String(error)));

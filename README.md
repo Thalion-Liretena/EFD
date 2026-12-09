@@ -132,9 +132,7 @@ The **Map** button opens the map dialog: an 11 × 11 tile view of Iskara in the 
 - Each move takes real travel time, based on terrain, elevation, vegetation and roads (roads are faster). The clock, weather and daylight follow every move.
 - **At night you cannot travel** on the surface. The map says "It is too dark to travel, you need to camp." A journey started by day that runs into the night camps on its own and goes on at sunrise.
 - Weather, deep water and some rivers can block a step. Bridges, fords and ferries are crossed by walking.
-- Under the map, **Current location** describes your tile: nation, region, terrain, settlement, nearby places, weather. **Pop-out** opens the same information, with date and time, in a small window that stays open while you write.
-
-<img src="images/popout-tile-info.png" alt="The Tile Info pop-out window" width="215">
+- Under the map, **Current location** describes your tile: nation, region, terrain, settlement, nearby places, weather. The same information, with date and time, is always in the **Tile Info** section of the **EFD** panel, found in NovelAI's right sidebar under the **…** tab, also while the map is closed.
 
 ### The side columns
 
@@ -151,7 +149,7 @@ The **Map** button opens the map dialog: an 11 × 11 tile view of Iskara in the 
   - **Enter** (on an explorable place) starts a dungeon visit. See [Dungeons](#dungeons).
   - **Travel to...** (at surface and underground gates) changes between the surface and the Deep Accord tunnels.
 - **Fast Travel** (at caravanserais, trade posts, river landings and harbors): **Caravan**, **River boat** and **Ship**. Each lists the next stops with region, travel time, direction and fare. **Travel** pays the fare from your purse and takes you there; time passes, weather rolls, and only hostile encounters can stop the trip. An interrupted passage can be continued for free.
-- **Cheat**: only with the Movement Cheat on (see [Cheats](#cheats)).
+- **Cheat**: only with Cheats on (see [Cheats](#cheats)).
 
 ### Stepping into the story
 
@@ -171,7 +169,7 @@ Walking on from one place to another inside the same settlement continues the sc
 - **Travel animation**: instant or normal.
 - **Weather effects**: draw the weather on the map, or not.
 - **Core sleep**: 6 to 9 hours, the deep-sleep part of every night in camp.
-- **Movement Cheat**: see [Cheats](#cheats).
+- **Cheats**: see [Cheats](#cheats).
 - **Sync Map**: reload the map data from EFD-Map (after updating it).
 
 ## Character
@@ -180,7 +178,7 @@ The **Character** button opens your sheet.
 
 - **Overview**: identity (name, race, sex, age, role, origin), persona (character, capabilities, agenda, secrets) and body. The race is chosen from the 26 races of Iskara.
 - **Attributes**: Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma, from 1 (Weak) to 5 (Exceptional). Click a name to see what it does.
-- **Skills**: 25 skills, from 0 (Untrained) to 5 (Master), each tied to one attribute. Click a name for its description. **Pop-out Skills** opens a small window to pick skills while you write, with your five most recently used skills.
+- **Skills**: 25 skills, from 0 (Untrained) to 5 (Master), each tied to one attribute. Click a name for its description. The **Skills** section of the **EFD** panel (NovelAI's right sidebar, **…** tab) lets you pick skills while you write, with your five most recently used skills.
 - **Status**: your current status effects (below), with **Drink**, **Eat**, **Treat Wounds** and **Treat Poison**.
 - **Confirm Character**: the checks your character must pass, **Select Region**, **Generate Starting Equipment** and **Confirm Character**. After confirmation you can no longer set attributes, skills and race by hand; from then on they improve through use (see [Getting better](#getting-better)).
 - **Import / Export**: copy your character out as text, or paste one in.
@@ -193,15 +191,13 @@ The **Character** button opens your sheet.
 
 Skill checks work in **Text Adventure** mode.
 
-1. Press the play button next to a skill (on the Skills page or in Pop-out Skills).
+1. Press the play button next to a skill (on the Skills page or in the Skills section of the EFD sidebar).
 2. Write your action or dialogue and submit it.
 3. The AI judges how hard the task is, from Easy to Extraordinary. When you act against a creature or a person with a sheet, its sheet decides the grade.
 4. The dice roll: 3d6 + attribute + skill against the grade (Easy 10, Routine 12, Challenging 14, Hard 16, Very hard 18, Extreme 20, Extraordinary 22). Every roll also has a 5% chance of a critical success and a 5% chance of a critical failure.
 5. The result (critical failure, failure, draw, success, critical success) goes to the AI for that one response, and a toast shows the roll.
 
 Without a selected skill, nothing is rolled. Your standing with a faction makes social checks with its members easier or harder.
-
-<img src="images/popout-skills.png" alt="The Pop-out Skills window with a selected skill" width="218">
 
 ### Getting better
 
@@ -423,7 +419,7 @@ These entries are rewritten by the scripts. **Edit them through the EFD dialogs,
 
 Each module has its own cheat setting, off by default:
 
-- **Base: Movement Cheat**: every move takes one minute, night does not stop you, no rations are used, and **Teleport to...** moves you anywhere.
+- **Base: Cheats**: every move takes one minute, night does not stop you, no rations are used, **Teleport to...** moves you anywhere, and the Tile Info section of the EFD sidebar shows the Current Scene line of the Author's Note.
 - **Character, Relationships: Cheats**: edit values freely. Character cheats also stop practice marks.
 - **Inventory: Cheats**: add items by hand (Add Item sheet) and generate another starting kit.
 - **Journal: Cheat**: the Story content sheet.

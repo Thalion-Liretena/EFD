@@ -2,13 +2,13 @@
 compatibilityVersion: naiscript-1.0
 id: 37670e83-f0ee-4d28-9826-853ec1e0e543
 name: EFD-Base
-version: 0.145.0
+version: 0.147.0
 author: EFD
 description: EFD map foundation with central script registration; requires EFD-Core v0.13.0, EFD-Theme and EFD-Map v0.2.0; rolls encounters through EFD-Encounter when it is enabled.
 memoryLimit: 128
 ---*/
 /*
- * EFD-Base v0.145.0
+ * EFD-Base v0.147.0
  * Map with a fixed centered 11x11 viewport. Requires EFD-Core, EFD-Theme and EFD-Map.
  * Reads the EFD World (the map definition), the tiles, climate zones and the travel and weather rules from EFD-Map
  * (in parts, once per session, never stored; in the Lorebook they slowed context building). Reads the Suite category
@@ -1672,7 +1672,7 @@ function createEfdWeather(){
   };
 
   // BEGIN BASE SETTINGS
-  const baseSettings = {"elements":[{"id":"currentDate","type":"textInput","caption":"Current Date","defaultValue":"1208-04-11","placeholder":"YYYY-MM-DD"},{"id":"currentTime","type":"textInput","caption":"Current Time","defaultValue":"08:13","placeholder":"HH:MM"},{"id":"travelAnimation","type":"radio","caption":"Travel animation","defaultValue":200,"options":[{"title":"instant","value":0},{"title":"normal","value":200}]},{"id":"weatherEffects","type":"radio","caption":"Weather effects","defaultValue":1,"options":[{"title":"off","value":0},{"title":"on","value":1}]},{"id":"coreSleep","type":"radio","caption":"Core sleep","defaultValue":480,"options":[{"title":"6 hours","value":360},{"title":"7 hours","value":420},{"title":"8 hours","value":480},{"title":"9 hours","value":540}]},{"id":"movementCheat","type":"checkbox","caption":"Movement Cheat","defaultValue":[],"options":[{"title":"active","value":"active"}]},{"id":"synchronizeMap","type":"button","caption":"Sync Map"}]};
+  const baseSettings = {"elements":[{"id":"currentDate","type":"textInput","caption":"Current Date","defaultValue":"1208-04-11","placeholder":"YYYY-MM-DD"},{"id":"currentTime","type":"textInput","caption":"Current Time","defaultValue":"08:13","placeholder":"HH:MM"},{"id":"travelAnimation","type":"radio","caption":"Travel animation","defaultValue":200,"options":[{"title":"instant","value":0},{"title":"normal","value":200}]},{"id":"weatherEffects","type":"radio","caption":"Weather effects","defaultValue":1,"options":[{"title":"off","value":0},{"title":"on","value":1}]},{"id":"coreSleep","type":"radio","caption":"Core sleep","defaultValue":480,"options":[{"title":"6 hours","value":360},{"title":"7 hours","value":420},{"title":"8 hours","value":480},{"title":"9 hours","value":540}]},{"id":"movementCheat","type":"checkbox","caption":"Cheats","defaultValue":[],"options":[{"title":"active","value":"active"}]},{"id":"synchronizeMap","type":"button","caption":"Sync Map"}]};
   // END BASE SETTINGS
   const settingsKey='efd-base-settings-v1';
   function clockDate(value:string){
@@ -1719,7 +1719,8 @@ function createEfdWeather(){
   async function syncClockNote(){
     announceWhere();
     await readClockFormats();
-    // Every clock or position change writes the note: the Tile Info pop-out follows it even while the map is closed.
+    // Every clock, position or scene change writes the note: the Tile Info sidebar section follows it even while the map is closed.
+    tileInfoScene=await currentSceneNote();
     await refreshTilePopout();
     const formatted=formatClock(clockFormats.date,clockFormats.time);
     for(let attempt=0;attempt<3;attempt++){
@@ -1731,8 +1732,7 @@ function createEfdWeather(){
       const lines=start>=0?[...all.slice(0,start),...all.slice(end)]:all;
       const weatherNote=currentWeatherNote()??lines.find(line=>/^\s*Current Weather:/i.test(line))?.trim()??'';
       const locationNote=currentLocationNote()??(start>=0?all.slice(start,end).join('\n').replace(/\n+$/,''):'');
-      const scene=await getScene();
-      const sceneNote=scene&&typeof scene.text==='string'&&scene.tileId===position?.tileId?'Current Scene: '+scene.text:'';
+      const sceneNote=await currentSceneNote();
       const changeNote=await weatherChangeNote();
       const body=lines.filter(line=>!/^\s*(?:Current (?:Date|Time|Weather|Scene)|Weather Change):/i.test(line)).join('\n').replace(/\n+$/,'');
       const text=(body?body+'\n':'')+'Current Date: '+formatted.date+'\nCurrent Time: '+formatted.time+(weatherNote?'\n'+weatherNote:'')+(changeNote?'\n'+changeNote:'')+(locationNote?'\n'+locationNote:'')+(sceneNote?'\n'+sceneNote:'');
@@ -3756,29 +3756,27 @@ function createEfdWeather(){
     const dungeon=tile?dungeonPlace(tile):undefined,cleared=dungeon&&clearedDungeons.has(dungeon.name.toLowerCase())?'\n'+dungeon.name+': Cleared':'';
     return tile&&position?'Current location:\n'+tileTitle(tile,position.x,position.y)+cleared:'Current location:\nNo valid current tile. Check that EFD-Map is enabled and up to date, then synchronize through Base Settings.';
   }
-  // Tile Info pop-out (Base v0.129.0): a small floating window with the formatted date and time and the tile info shown
-  // under "Current location" in the map view. It stays open beside the narrative and follows clock and position changes.
-  let tilePopout:any,tilePopoutShown='';
-  function tilePopoutClock(){const formatted=formatClock(clockFormats.date,clockFormats.time);return formatted.date+', '+formatted.time;}
-  function tilePopoutLocation(){return currentLocationText().replace(/^Current location:\n/,'');}
-  function tilePopoutParts():any[]{return [
-    {type:'text',id:PREFIX+'-popout-clock',text:tilePopoutClock(),noTemplate:true,style:{textAlign:'left',fontWeight:'bold'}},
-    {type:'text',id:PREFIX+'-popout-location',text:tilePopoutLocation(),noTemplate:true,style:{textAlign:'left',whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}
+  // Tile Info (Base v0.146.0, Christian 2026-12-09): a collapsible section in EFD-Core's sidebar panel (Core 0.38.0
+  // sidebar view) with the formatted date and time and the tile info shown under "Current location" in the map view,
+  // weather included. It replaces the Tile Info pop-out window of Base 0.129.0 and follows clock and position changes.
+  let tileInfoShown='';
+  function tileInfoClock(){const formatted=formatClock(clockFormats.date,clockFormats.time);return formatted.date+', '+formatted.time;}
+  // The Author's Note's Current Scene line ('' without a scene on this tile); syncClockNote keeps tileInfoScene in step.
+  async function currentSceneNote(){const scene=await getScene();return scene&&typeof scene.text==='string'&&scene.tileId===position?.tileId?'Current Scene: '+scene.text:'';}
+  let tileInfoScene='';
+  function tileInfoLocation(){return currentLocationText().replace(/^Current location:\n/,'');}
+  function tileInfoElements():any[]{return [
+    {id:'clock',type:'text',text:tileInfoClock(),bold:true},
+    {id:'location',type:'text',text:tileInfoLocation(),preserveLines:true},
+    // Base v0.147.0 debug aid: with the Cheats setting on, an empty line and the Current Scene line of the Author's Note.
+    ...(clock.movementCheat?.length?[{id:'scene',type:'text',text:'\n'+(tileInfoScene||'Current Scene: none'),preserveLines:true}]:[])
   ];}
+  const tileInfoText=(elements:any[])=>elements.map((e:any)=>e.text).join('\n');
+  function tileInfoView(){const elements=tileInfoElements();tileInfoShown=tileInfoText(elements);return {pageId:'tile',navigation:[{pageId:'tile',title:'Tile Info'}],elements};}
   async function refreshTilePopout(){
-    if(!tilePopout||tilePopout.isClosed())return;
-    const parts=tilePopoutParts(),shown=parts.map((p:any)=>p.text).join('\n');
-    if(shown===tilePopoutShown)return;tilePopoutShown=shown;
-    try{await api.v1.ui.updateParts(parts);}catch(error){log('Tile Info pop-out refresh: '+String(error));}
-  }
-  async function openTilePopout(){
-    if(tilePopout&&!tilePopout.isClosed()){await refreshTilePopout();return;}
-    await readClockFormats();
-    const parts=tilePopoutParts();
-    const win=tilePopout=await api.v1.ui.window.open({id:PREFIX+'-tile-popout',title:'Tile Info',defaultWidth:300,defaultHeight:280,defaultX:300,defaultY:75,resizable:true,
-      content:[{type:'column',alignment:'start',style:{width:'100%',gap:'8px',textAlign:'left'},content:parts}] as UIPart[]});
-    tilePopoutShown=parts.map((p:any)=>p.text).join('\n');
-    void win.closed.then(()=>{if(tilePopout===win){tilePopout=undefined;tilePopoutShown='';}});
+    const elements=tileInfoElements(),shown=tileInfoText(elements);
+    if(shown===tileInfoShown)return;tileInfoShown=shown;
+    try{await core.updateView('tile','tile',elements);}catch(error){log('Tile Info refresh: '+String(error));}
   }
   function detailsText() {
     return position&&world?`Moves: ${position.steps} | World: ${world.width}x${world.height} | Cached tiles: ${world.tiles.size}`:'';
@@ -5026,7 +5024,8 @@ function createEfdWeather(){
         { type: 'column', alignment: 'start', style: { flex: '0 1 352px', minWidth: 0, maxWidth: '100%', gap: '12px', overflowWrap: 'anywhere' }, content: [
           { type: 'jsx', id: PREFIX + '-jsx', style: { width: '100%', minWidth: 0 }, onMount: root => { void run(async () => { if (generation !== viewGeneration) return; await mount(root, generation); }); } },
           { type: 'text', id: PREFIX + '-current', text: currentLocationText(), noTemplate: true, style: { textAlign: 'left', whiteSpace: 'pre-wrap' } },
-          { type: 'row', spacing: 'start', content: [{ type: 'button', id: PREFIX + '-tile-popout-open', text: 'Pop-out', iconId: 'external-link', callback: () => run(openTilePopout) }] },
+          // v0.146.1 (Christian 2026-12-09): a hint where the Pop-out button was; scripts can't open the sidebar.
+          { type: 'text', id: PREFIX + '-sidebar-hint', text: "ⓘ You can see the tile information, with date and time, in the sidebar under '…' (EFD, Tile Info).", noTemplate: true, style: { textAlign: 'left', opacity: 0.8 } },
           { type: 'text', id: PREFIX + '-details', text: detailsText() },
         ] },
         { type: 'column', id: PREFIX + '-sidebar', style: { flex: '1 1 240px', minWidth: 0, gap: '16px', overflowWrap: 'anywhere' }, content: [
@@ -5116,7 +5115,7 @@ function createEfdWeather(){
     finally { opening = false; await status(); }
     if(characterBlocksTravel())await api.v1.ui.toast(characterMessageNow(),{type:'warning'});
   }
-  await core.registerScript({schemaVersion:1,scriptId:'efd-base',name:'Base',settings:clockSettings(),buttons:[{buttonId:PREFIX+'-open',text:'Map',iconId:'map'}]}, {saveSettings:saveClock,actions:{synchronizeMap:()=>run(synchronize)},buttons:{[PREFIX+'-open']:()=>run(()=>open())}});
+  await core.registerScript({schemaVersion:1,scriptId:'efd-base',name:'Base',settings:clockSettings(),buttons:[{buttonId:PREFIX+'-open',text:'Map',iconId:'map'}],views:[{viewId:'tile',title:'Tile Info',sidebar:{iconId:'map-pin',order:10}}]}, {saveSettings:saveClock,actions:{synchronizeMap:()=>run(synchronize)},buttons:{[PREFIX+'-open']:()=>run(()=>open())},views:{tile:{get:()=>tileInfoView()}}});
   try{await core.subscribe({phase:'post',subscriptionId:'time',instructions:'EFD-Base narrative time question.',dynamic:true},{collect:collectTime,result:applyTime,error:(error:any,event:any)=>{pendingTime.delete(event?.cycleId);log('Narrative time: the question failed, the clock stays: '+String(error));}});}
   catch(error){log('Time question unavailable: '+String(error));}
   try{await core.subscribe({phase:'post',subscriptionId:'scene',instructions:'EFD-Base settlement scene question.',dynamic:true},{collect:collectScene,result:applyScene,error:(error:any)=>log('scene question: '+String(error))});}
@@ -5126,5 +5125,5 @@ function createEfdWeather(){
   catch(error){log('History hook unavailable: '+String(error));}
   const initialClockSync=clockTail.then(syncClockNote);clockTail=initialClockSync.then(()=>{},()=>{});
   await run(()=>initialClockSync);
-  log('v0.145.0 ready. A move, camp, rest, foraging, Explore, Visit..., Enter, Fast Travel or a new encounter drops pending EFD-Core decisions (EFD-Core 0.37.0), so the scripts behind them can settle, for example end a resolved encounter. Closing the Travelling dialogue enables Explore, Visit... and Enter again. Back to Map after a resolved encounter opens the map, and the Current Scene line drops the ended encounter. The dungeon tile art from EFD-Dungeons-Theme loads in the background with the map. A move on the Global or Local Map writes *** when the story does not already end with one. Dungeons open in the map dialog as the Local Map (Global/Local switch), drawn with tiles from EFD-Dungeons-Theme when it is enabled, cleared ones say so in the tile info, with a Light checkbox, closed doors drawn on tile edges, the dungeon info as Current location, Leave on the way out and Flee everywhere else; a dungeon encounter opens a new chapter through EFD-Encounter, and chests and Search are panel buttons; the Movement Cheat also allows movement at night. Enter on a named explorable place (cave, tomb, ruin, cemetery, fort, temple, mine, vault) opens its dungeon in EFD-Dungeons, and the time spent inside passes on the clock when you leave. Every camp has a core sleep window (Core sleep setting, 8 hours by default) at its end; before it the protagonist is awake in camp, and with companions the core is split into night watches, so encounters know whether the protagonist sleeps, keeps watch or is woken by the watch. Narrative time logs every decision (asked, skipped and why, applied or discarded) and counts turns that a skill check restarted (EFD-Core 0.35.0). An encounter on a map journey, also in its night camp, leaves a Continue journey button that resumes the camp and the way, at night too. A Pop-out button under the tile info opens a small Tile Info window with date, time and current location. EFD-Character can start the protagonist next to a city of a chosen region. An interrupted passage puts the Author\'s Note where it stopped. Fast Travel hires caravans, river boats and ships between travel stations (stops with nation, region, direction and fare), names the company in encounter scenes, lets passengers sleep aboard at night, shows the passage moving along its way on the map, and an interrupted passage can be continued. The EFD World, tiles, climate zones and travel and weather rules come from EFD-Map, Lorebook synchronization uses EFD-Core; layered graphics picked from Theme graphic lists, connected vegetation, soft terrain and shore transitions, weather effects, seasons and persistent discovery are ready.');
+  log('v0.147.0 ready. The Movement Cheat setting is now called Cheats; while it is on, the Tile Info section of the EFD sidebar also shows the Current Scene line of the Author\'s Note and follows every scene change. The Tile Info section of the EFD sidebar (EFD-Core 0.38.0) shows date, time, current location and weather and follows every move and clock change. A move, camp, rest, foraging, Explore, Visit..., Enter, Fast Travel or a new encounter drops pending EFD-Core decisions (EFD-Core 0.37.0), so the scripts behind them can settle, for example end a resolved encounter. Closing the Travelling dialogue enables Explore, Visit... and Enter again. Back to Map after a resolved encounter opens the map, and the Current Scene line drops the ended encounter. The dungeon tile art from EFD-Dungeons-Theme loads in the background with the map. A move on the Global or Local Map writes *** when the story does not already end with one. Dungeons open in the map dialog as the Local Map (Global/Local switch), drawn with tiles from EFD-Dungeons-Theme when it is enabled, cleared ones say so in the tile info, with a Light checkbox, closed doors drawn on tile edges, the dungeon info as Current location, Leave on the way out and Flee everywhere else; a dungeon encounter opens a new chapter through EFD-Encounter, and chests and Search are panel buttons; the Cheats setting also allows movement at night. Enter on a named explorable place (cave, tomb, ruin, cemetery, fort, temple, mine, vault) opens its dungeon in EFD-Dungeons, and the time spent inside passes on the clock when you leave. Every camp has a core sleep window (Core sleep setting, 8 hours by default) at its end; before it the protagonist is awake in camp, and with companions the core is split into night watches, so encounters know whether the protagonist sleeps, keeps watch or is woken by the watch. Narrative time logs every decision (asked, skipped and why, applied or discarded) and counts turns that a skill check restarted (EFD-Core 0.35.0). An encounter on a map journey, also in its night camp, leaves a Continue journey button that resumes the camp and the way, at night too. EFD-Character can start the protagonist next to a city of a chosen region. An interrupted passage puts the Author\'s Note where it stopped. Fast Travel hires caravans, river boats and ships between travel stations (stops with nation, region, direction and fare), names the company in encounter scenes, lets passengers sleep aboard at night, shows the passage moving along its way on the map, and an interrupted passage can be continued. The EFD World, tiles, climate zones and travel and weather rules come from EFD-Map, Lorebook synchronization uses EFD-Core; layered graphics picked from Theme graphic lists, connected vegetation, soft terrain and shore transitions, weather effects, seasons and persistent discovery are ready.');
 })().catch(error => api.v1.log('EFD-Base initialization failed: ' + String(error)));

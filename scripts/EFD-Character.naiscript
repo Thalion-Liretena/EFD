@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 65cece1c-f654-4798-9be0-6dfc6bfdaf02
 name: EFD-Character
-version: 0.20.1
+version: 0.21.2
 author: EFD
-description: Character generation, protagonist sheet, status effects, the Meals decision for days that end in the story, Assess Healing, skill advancement through use, import/export, attributes, skills, Text Adventure skill checks and the Pop-out Skills window for EFD; requires EFD-Core v0.33.0.
+description: Character generation, protagonist sheet, status effects, the Meals decision for days that end in the story, Assess Healing, skill advancement through use, import/export, attributes, skills, Text Adventure skill checks and the Skills section of the EFD sidebar; requires EFD-Core v0.33.0 (v0.38.0 for the sidebar).
 memoryLimit: 32
 ---*/
-/* EFD-Character v0.20.1 - character generation, protagonist sheet, status effects, Assess Healing, skill advancement, import/export, Protagonist lorebook entries, skill checks and the Pop-out Skills window. Requires EFD-Core v0.33.0 (v0.37.0 for the Meals decision). */
+/* EFD-Character v0.21.2 - character generation, protagonist sheet, status effects, Assess Healing, skill advancement, import/export, Protagonist lorebook entries, skill checks and the Skills section of the EFD sidebar. Requires EFD-Core v0.33.0 (v0.37.0 for the Meals decision, v0.38.0 for the sidebar). */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.20.1',STORAGE_KEY='efd-character-v1';
+  const VERSION='0.21.2',STORAGE_KEY='efd-character-v1';
 
   // Fixed EFD catalogue. Stable IDs let later systems reference attributes and skills.
   const ATTRIBUTES=[
@@ -611,7 +611,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     const selected=SKILLS.find(s=>s.id===state.checks.selectedSkill);
     return [
       {id:'skills-help',type:'text',text:'Press a play button to use that skill for your next Text Adventure action, then submit the action. A check rolls 3d6 + attribute + skill level against the task grade: Easy 10, Routine 12, Challenging 14, Hard 16, Very hard 18, Extreme 20, Extraordinary 22. Margin −7 or less is a critical failure, −6 to −1 a failure, 0 a draw, +1 to +5 a success and +6 or more a critical success. Luck: every roll has a 5% chance of a critical success and a 5% chance of a critical failure. Status effects (see Status) add their modifier to every check. After confirmation skills improve through use: a success at the skill\'s test grade or harder earns one practice mark, at most one a day per skill; 3, 5, 8, 12 and 18 marks raise a skill one level.'},
-      {id:'popout',type:'button',caption:'Pop-out Skills'},
+      // v0.21.1 (Christian 2026-12-09): a hint where the Pop-out Skills button was; scripts can't open the sidebar.
+      {id:'sidebar-hint',type:'text',text:'ⓘ You can pick skills and use recently used skills in the sidebar under \'…\' (EFD, Skills).'},
       {id:'selection',type:'text',text:selected?'Selected for your next action: '+selected.name+'. Press its pause button to clear the selection.':'No skill selected.'},
       {id:'skill-points',type:'text',text:lockText('skills',SKILL_BONUS-spentSkills(),SKILL_BONUS)},
       {id:'skills',type:'skillList',min:0,max:5,valueLabels:LEVELS,valueColors:LEVEL_COLORS,readOnly:!editable(),
@@ -620,8 +621,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
         currentValue:Object.fromEntries(SKILLS.map(s=>[s.id,level(s.id)]))}
     ];
   }
-  // ---------- Pop-out Skills ----------
-  // A small floating window (Core window view) for picking the skill of the next action without opening the sheet.
+  // ---------- Sidebar Skills (Character 0.21.0; the Pop-out Skills window until 0.20) ----------
+  // A collapsible section in Core's EFD sidebar (Core sidebar view) for picking the skill of the next action without opening the sheet.
   // The select shows the chosen skill; play selects it for the next action, pause clears that selection but keeps the skill.
   const popoutSkill=()=>state.checks.selectedSkill??state.checks.popoutSkill;
   function popoutPage(){
@@ -629,7 +630,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     return [
       {id:'quick',type:'section',inline:true,elements:[
         {id:'use',type:'button',caption:'',iconId:active?'pause':'play',disabled:!chosen},
-        {id:'skill',type:'select',caption:'Skill',placeholder:'Choose a skill',options:SKILLS.map(s=>({title:s.name,value:s.id})),currentValue:chosen}
+        {id:'skill',type:'select',caption:'Skill',placeholder:'Choose a skill',wrap:true,options:SKILLS.map(s=>({title:s.name,value:s.id})),currentValue:chosen}
       ]},
       recent.length
         ?{id:'recent',type:'skillList',caption:'Recently used:',min:0,max:5,valueLabels:LEVELS,valueColors:LEVEL_COLORS,readOnly:true,
@@ -655,10 +656,6 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(elementId==='use'){const chosen=popoutSkill();if(!chosen)throw new Error('Choose a skill first.');await chooseSkill(state.checks.selectedSkill?null:chosen);return;}
     if(elementId==='recent'&&action==='select'&&state.checks.recentSkills.includes(rowId)){await chooseSkill(state.checks.selectedSkill===rowId?null:rowId);return;}
     throw new Error('Unknown pop-out action.');
-  }
-  async function openPopout(){
-    try{await core.request('script.view.open',{viewId:'popout'});}
-    catch(error){log('opening the pop-out failed: '+String(error));await host.ui.toast('Pop-out Skills needs EFD-Core v0.16.0 or newer. Please update EFD-Core.',{type:'error',autoClose:10000});}
   }
   function confirmPage(){
     const c=generationChecks(),mark=(ok:boolean)=>ok?'✓ ':'✗ ',region=state.protagonist.startingRegion;
@@ -884,7 +881,6 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(elementId==='import'){await importCharacter();return;}
     if(elementId==='effects'){await statusAction(rowId,action);return;}
     // Opened after this action returns, so Core is free to answer the open request.
-    if(elementId==='popout'){void host.timers.setTimeout(()=>openPopout(),0);return;}
     if(elementId!=='skills'||action!=='select'||!SKILLS.some(s=>s.id===rowId))throw new Error('Unknown character action.');
     await chooseSkill(state.checks.selectedSkill===rowId?null:rowId);
   }
@@ -1779,7 +1775,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     try{
       await core.registerScript({schemaVersion:1,scriptId:'efd-character',name:'Character',
         settings:{elements:[{id:'about',type:'text',text:'Open the character sheet with the Character button. Skill check difficulty is set in Core Settings.'},cheatsElement()]},
-        views:[{viewId:'sheet',title:'Character',navHeading:''},{viewId:'popout',title:'Skills',window:{width:280,height:330,x:10,y:75}}],buttons:[{buttonId:'sheet',text:'Character',iconId:'user',view:'sheet'}]},
+        views:[{viewId:'sheet',title:'Character',navHeading:''},{viewId:'popout',title:'Skills',sidebar:{iconId:'target',order:20}}],buttons:[{buttonId:'sheet',text:'Character',iconId:'user',view:'sheet'}]},
         {saveSettings,views:{sheet:{get:({pageId}:any)=>page(pageId),save,action},popout:{get:()=>popoutView(),save:popoutSave,action:popoutAction}}});
       // Right-click selected story text: Assess Healing (v0.19.0).
       await host.ui.register([{type:'contextMenuButton',id:'efd-character-assess-healing',text:'Assess Healing',callback:({selection}:any)=>{void assessHealing(selection);}}]);
