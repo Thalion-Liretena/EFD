@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 654d6687-1edf-4ae5-836d-0c035a2b7bb0
 name: EFD-Inventory
-version: 0.19.0
+version: 0.20.0
 author: EFD
-description: Coin purse, rations, worn, dropped and stored items and custom containers for EFD, projected into the always-on Inventory lorebook entry, plus Fetch transaction and Fetch mending offer for selected story text, Repair with a Crafting check and fares for EFD-Base Fast Travel and found items from EFD-Dungeons; requires EFD-Core v0.25.0.
+description: Coin purse, rations, worn, dropped and stored items and custom containers for EFD, projected into the always-on Inventory lorebook entry, plus Fetch transaction (buying, selling and giving) and Fetch mending offer for selected story text, Repair with a Crafting check and fares for EFD-Base Fast Travel and found items from EFD-Dungeons; requires EFD-Core v0.25.0.
 memoryLimit: 32
 ---*/
-/* EFD-Inventory v0.19.0 - coin purse, rations, worn, dropped and stored items and custom containers, projected into the always-on Inventory lorebook entry, Fetch transaction and Fetch mending offer for selected story text, and Repair with a Crafting check. Requires EFD-Core v0.25.0. */
+/* EFD-Inventory v0.20.0 - coin purse, rations, worn, dropped and stored items and custom containers, projected into the always-on Inventory lorebook entry, Fetch transaction and Fetch mending offer for selected story text, and Repair with a Crafting check. Requires EFD-Core v0.25.0. */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.19.0',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
+  const VERSION='0.20.0',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
   const TYPES=[
     // Types tell the AI what an item is. Clothing and armor share the layers; only they and accessories can be worn on their own.
     {id:'clothing',name:'Clothing',wearable:true,layered:true},
@@ -719,18 +719,21 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // and an editable summary window applies it on Confirm. Nothing changes before Confirm.
   const TX_VIEW='transaction',TX_SELECTION_MAX=8000,TX_CONTEXT=3000,TX_AFTER=1500,TX_ITEMS=30,TX_TOAST='efd-inventory-fetch-transaction';
   const COINS=['gold','silver','copper'] as const;
+  // v0.20.0: every exchange, both ways: buying, selling, trading, paying, giving away and receiving gifts.
   const TX_INSTRUCTIONS=[
-    'Report one transaction from the story for the protagonist\'s inventory.',
+    'Report one transaction from the story for the protagonist\'s inventory: everything that changes hands, both what the protagonist buys, receives or is given, and what the protagonist sells, pays, trades away or gives away.',
     'data.selectedText is the passage the user selected. data.storyBefore and data.storyAfter are the story just before and after it, for context only: who is who, what was agreed, and whether something handed over in the passage is taken back or turns out differently right after it.',
     'The protagonist is the point-of-view character (I/me/my, or you/your in second person). Count only what changes hands in the selected passage.',
-    'Return a JSON object: {"coinsGiven":{"gold":0,"silver":0,"copper":0},"coinsReceived":{"gold":0,"silver":0,"copper":0},"rationsReceived":{"food":0,"water":0},"itemsReceived":[{"name":"","type":"other","layer":"middle","container":false,"count":1,"description":""}]}.',
-    'coinsGiven: coins the protagonist pays or hands over. coinsReceived: coins the protagonist gets, change included.',
+    'Return a JSON object: {"coinsGiven":{"gold":0,"silver":0,"copper":0},"coinsReceived":{"gold":0,"silver":0,"copper":0},"rationsGiven":{"food":0,"water":0},"rationsReceived":{"food":0,"water":0},"itemsGiven":[{"n":1,"count":1}],"itemsReceived":[{"name":"","type":"other","layer":"middle","container":false,"count":1,"description":""}]}.',
+    'coinsGiven: coins the protagonist pays or hands over. coinsReceived: coins the protagonist gets, change and sale prices included.',
     'Map the setting\'s coin names to gold, silver and copper by their metal (1 gold = 10 silver = 100 copper) and never convert between them.',
     'rationsReceived: travel provisions the protagonist gets, in whole days for one person. food: preserved food such as bread, cheese, dried meat or a day\'s provisions. water: drinking water to carry, such as a filled waterskin (about one day each). Meals and drinks consumed on the spot are not rations.',
+    'rationsGiven: rations the protagonist sells or hands over, in whole days.',
+    'itemsGiven: items the protagonist sells, trades away, pays with or gives away. data.inventory lists what the protagonist owns, numbered by n; give the n of the matching entry and how many of it change hands (at most its count). Only items from data.inventory, each n once; leave out what matches nothing there.',
     'itemsReceived: every other object handed to the protagonist, one entry per kind of item with its count. Coins and rations are not items.',
     'type is one of: '+TYPES.map(t=>t.id).join(', ')+' (light: torches, lanterns, candles). layer (under, middle or outer) only for clothing and armor. container is true for items made to hold other items (bags, pouches, chests).',
     'description: a short description from the story (material, look, condition), at most 200 characters, or "".',
-    'Leave out what the protagonist gives away, only looks at or is merely promised, and invent nothing. Use 0 and [] when nothing changes hands.'
+    'Leave out what is only looked at, offered and refused, or merely promised, and invent nothing. Use 0 and [] when nothing changes hands.'
   ].join(' ');
   let transaction:any=null,txRevision=0,txSerial=0,fetching=false;
   const errorText=(error:any)=>String(error?.message??error).replace(/^Error:\s*/,'');
@@ -742,12 +745,26 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     return {key:'k'+(++txSerial),name:String(it.name??'').trim().slice(0,LIMITS.name),type,layer:LAYERS.some(l=>l.id===it.layer)?it.layer:'middle',
       container:it.container===true||type==='bag',count:wholeIn(it.count,1,LIMITS.count),description:String(it.description??'').trim().slice(0,LIMITS.description)};
   }
-  function txFromAi(result:any,selected:string){
+  // Items the protagonist can hand over: everything but Unassigned (lost or already given away), numbered for the AI.
+  const TX_OWNED=200;
+  const txOwned=()=>state.items.filter((it:any)=>rootPlace(it)!=='unassigned').slice(0,TX_OWNED);
+  const txWhere=(it:any)=>it.location==='dropped'||it.dropped||droppedAncestor(it)?'close by':rootPlace(it)==='stored'?'stored, out of reach':PLACES.includes(it.location)?'worn':'in '+placeTitle(it.location);
+  const txOutTitle=(it:any)=>it.name+(it.count>1?' ×'+it.count:'')+' ('+txWhere(it)+')';
+  function txOut(it:any,count:any){return {key:'k'+(++txSerial),itemId:it.id,count:wholeIn(count,1,it.count)};}
+  function txFromAi(result:any,selected:string,owned:any[]){
     if(!isObject(result))throw new Error('The AI did not describe a transaction. Try again.');
     const coins=(v:any)=>Object.fromEntries(COINS.map(k=>[k,wholeIn(v?.[k],0,LIMITS.coins)]));
+    const rations=(v:any)=>({food:wholeIn(v?.food,0,LIMITS.rations),water:wholeIn(v?.water,0,LIMITS.rations)});
     const items=(Array.isArray(result.itemsReceived)?result.itemsReceived:[]).slice(0,TX_ITEMS).map(txItem).filter((i:any)=>i.name);
+    // Given items name an inventory entry by its number; unknown numbers and repeats are dropped.
+    const out:any[]=[],seen=new Set<string>();
+    for(const raw of (Array.isArray(result.itemsGiven)?result.itemsGiven:[]).slice(0,TX_ITEMS)){
+      const n=Number(raw?.n),it=Number.isInteger(n)&&n>=1?owned[n-1]:undefined;
+      if(!it||seen.has(it.id))continue;
+      seen.add(it.id);out.push(txOut(it,raw.count));
+    }
     return {selected,given:coins(result.coinsGiven),received:coins(result.coinsReceived),
-      rations:{food:wholeIn(result.rationsReceived?.food,0,LIMITS.rations),water:wholeIn(result.rationsReceived?.water,0,LIMITS.rations)},items};
+      rations:rations(result.rationsReceived),rationsOut:rations(result.rationsGiven),items,out,pick:''};
   }
   // The story around the selection, for context only: what led to the transaction and what follows it.
   async function storyAround(from:any,to:any){
@@ -767,10 +784,11 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       const selected=String(await host.document.textFromSelection({from,to})??'').trim();
       if(!selected){await ask();return;}
       if(selected.length>TX_SELECTION_MAX)throw new Error('Select at most '+TX_SELECTION_MAX+' characters.');
-      const context=await storyAround(from,to);
+      const context=await storyAround(from,to),owned=txOwned();
+      const inventory=owned.map((it:any,i:number)=>({n:i+1,name:it.name,count:it.count,where:txWhere(it)}));
       await host.ui.toast('Asking the AI about the transaction…',{id:TX_TOAST,type:'info',autoClose:false});
-      const result=await core.analyze(TX_INSTRUCTIONS,{selectedText:selected,...context},{waiting:true,maxTokens:768});
-      transaction=txFromAi(result,selected);txRevision++;
+      const result=await core.analyze(TX_INSTRUCTIONS,{selectedText:selected,...context,inventory},{waiting:true,maxTokens:768});
+      transaction=txFromAi(result,selected,owned);txRevision++;
       await host.ui.toast('Check the transaction and confirm it.',{id:TX_TOAST,type:'info',autoClose:3000});
       await core.request('script.view.open',{viewId:TX_VIEW});
     }catch(error){await host.ui.toast('Fetch transaction failed: '+errorText(error),{id:TX_TOAST,type:'error',autoClose:10000});}
@@ -795,15 +813,35 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     const coinInput=(group:string,k:string)=>({id:'tx-'+group+'-'+k+'-'+r,type:'numberInput',caption:cap(k),min:0,max:LIMITS.coins,integer:true,currentValue:t[group][k]});
     const over=COINS.filter(k=>t.given[k]>(state.coins as any)[k]);
     const quoted=t.selected.length>400?t.selected.slice(0,400)+'…':t.selected;
+    // Core draws no caption for an inline section, so each captioned row is an inline section inside a captioned one.
+    const titled=(id:string,caption:string,elements:any[])=>({id,type:'section',caption,elements:[{id:id+'-row',type:'section',inline:true,elements}]});
     const elements:any[]=[
       {id:'tx-selected',type:'text',text:'Selected text: “'+quoted+'”'},
       {id:'tx-note',type:'text',text:'Correct anything the AI got wrong. Nothing changes until you confirm.'},
-      {id:'tx-given',type:'section',caption:'Coins given',inline:true,elements:COINS.map(k=>coinInput('given',k))},
+      {id:'tx-away',type:'text',text:'From the protagonist (paid, sold, traded or given away):'},
+      titled('tx-given','Coins given',COINS.map(k=>coinInput('given',k))),
       {id:'tx-purse',type:'text',text:'Purse: '+coinText(state.coins)+'.'+(over.length?' The AI found more coins than the purse holds ('+over.map(k=>t.given[k]+' '+k).join(', ')+'). Confirm takes only what the purse holds.':'')},
-      {id:'tx-received',type:'section',caption:'Coins received',inline:true,elements:COINS.map(k=>coinInput('received',k))},
-      {id:'tx-rations',type:'section',caption:'Rations received (days)',inline:true,elements:(['food','water'] as const).map(k=>({id:'tx-rations-'+k+'-'+r,type:'numberInput',caption:cap(k),min:0,max:LIMITS.rations,integer:true,currentValue:t.rations[k]}))},
-      {id:'tx-rations-note',type:'text',text:'Rations: food '+state.rations.food+' of '+rationMax('food')+' days, water '+state.rations.water+' of '+rationMax('water')+' days. Confirm adds no more than the limit.'}
+      titled('tx-rations-out','Rations given (days)',(['food','water'] as const).map(k=>({id:'tx-rations-out-'+k+'-'+r,type:'numberInput',caption:cap(k),min:0,max:LIMITS.rations,integer:true,currentValue:t.rationsOut[k]})))
     ];
+    // Given items: the AI's matches, each with a count and Remove; anything it missed can be added from the inventory.
+    const outItems=t.out.map((o:any)=>({o,it:item(o.itemId)})).filter((x:any)=>x.it);
+    elements.push({id:'tx-out-note',type:'text',text:outItems.length?'Given items leave the inventory on Confirm; a container given away leaves its contents in Unassigned.':'Items given: none.'});
+    outItems.forEach(({o,it}:any)=>elements.push(titled('tx-out-'+o.key,'Given: '+txOutTitle(it),[
+      {id:'tx-out-'+o.key+'-count-'+r,type:'numberInput',caption:'Count',min:1,max:it.count,integer:true,currentValue:Math.min(o.count,it.count),disabled:it.count===1},
+      {id:'tx-out-'+o.key+'-remove',type:'button',caption:'Remove'}])));
+    const pickable=txOwned().filter((it:any)=>!t.out.some((o:any)=>o.itemId===it.id));
+    if(pickable.length){
+      const current=pickable.some((it:any)=>it.id===t.pick)?t.pick:pickable[0].id;
+      elements.push(titled('tx-out-add','Give another item',[
+        {id:'tx-out-pick-'+r,type:'select',caption:'Item',options:pickable.map((it:any)=>({title:txOutTitle(it),value:it.id})),currentValue:current},
+        {id:'tx-out-give',type:'button',caption:'Give item'}]));
+    }
+    elements.push(
+      {id:'tx-towards',type:'text',text:'To the protagonist (bought, received or given):'},
+      titled('tx-received','Coins received',COINS.map(k=>coinInput('received',k))),
+      titled('tx-rations','Rations received (days)',(['food','water'] as const).map(k=>({id:'tx-rations-'+k+'-'+r,type:'numberInput',caption:cap(k),min:0,max:LIMITS.rations,integer:true,currentValue:t.rations[k]}))),
+      {id:'tx-rations-note',type:'text',text:'Rations: food '+state.rations.food+' of '+rationMax('food')+' days, water '+state.rations.water+' of '+rationMax('water')+' days. Confirm adds no more than the limit.'}
+    );
     // Received items are never placed in a container or equipped from here; the user assigns them in the Inventory.
     elements.push({id:'tx-items-note',type:'text',text:t.items.length?'Received items go to Unassigned. Assign them in the Inventory afterwards.':'Items received: none.'});
     t.items.forEach((it:any,n:number)=>elements.push({id:'tx-item-'+it.key,type:'section',caption:'Item '+(n+1)+(it.name?': '+it.name:''),
@@ -815,10 +853,21 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   function txSave({elementId,currentValue}:any){
     const coin=/^tx-(given|received)-(gold|silver|copper)-(\d+)$/.exec(elementId),ration=/^tx-rations-(food|water)-(\d+)$/.exec(elementId);
     const field=/^tx-item-(k\d+)-(name|type|layer|container|count|description)-(\d+)$/.exec(elementId);
-    if(!coin&&!ration&&!field)throw new Error('Unknown transaction field.');
+    const rationOut=/^tx-rations-out-(food|water)-(\d+)$/.exec(elementId),outCount=/^tx-out-(k\d+)-count-(\d+)$/.exec(elementId),pick=/^tx-out-pick-(\d+)$/.exec(elementId);
+    if(!coin&&!ration&&!field&&!rationOut&&!outCount&&!pick)throw new Error('Unknown transaction field.');
     // An input from an earlier transaction: accept it without storing it.
-    const revision=Number((coin??ration??field)!.at(-1));
+    const revision=Number((coin??ration??field??rationOut??outCount??pick)!.at(-1));
     if(!transaction||revision!==txRevision)return {currentValue};
+    if(rationOut){
+      if(!whole(currentValue,0,LIMITS.rations))return {errors:{[elementId]:'Enter a whole number from 0 to '+LIMITS.rations+'.'}};
+      transaction.rationsOut[rationOut[1]]=currentValue;return {currentValue};
+    }
+    if(pick){transaction.pick=String(currentValue??'');return {currentValue};}
+    if(outCount){
+      const o=transaction.out.find((x:any)=>x.key===outCount[1]),it=o&&item(o.itemId);if(!it)return {currentValue};
+      if(!whole(currentValue,1,it.count))return {errors:{[elementId]:'Enter a whole number from 1 to '+it.count+'.'}};
+      o.count=currentValue;return {currentValue};
+    }
     if(coin){
       if(!whole(currentValue,0,LIMITS.coins))return {errors:{[elementId]:'Enter a whole number from 0 to '+LIMITS.coins+'.'}};
       transaction[coin[1]][coin[2]]=currentValue;return {currentValue};
@@ -856,11 +905,33 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       if(add<want)warnings.push('The purse holds at most '+LIMITS.coins+' '+k+', so '+add+' of '+want+' '+k+' were added.');
       (state.coins as any)[k]+=add;got[k]=add;
     }
+    // Rations given take only what is there; rations received then stop at the limit.
+    const handed:any={};
+    for(const k of ['food','water'] as const){
+      const want=t.rationsOut[k],take=Math.min(want,state.rations[k]);
+      if(take<want)warnings.push('Only '+days(state.rations[k])+' of '+k+' were there, so '+days(take)+' of '+k+' were given.');
+      state.rations[k]-=take;handed[k]=take;
+    }
     for(const k of ['food','water'] as const){
       const want=t.rations[k],add=Math.max(0,Math.min(want,rationMax(k)-state.rations[k]));
       if(add<want)warnings.push('Rations are limited to '+days(rationMax(k))+' of '+k+', so '+days(add)+' of '+k+' were added.');
       state.rations[k]+=add;stocked[k]=add;
     }
+    // Given items leave the inventory: a part of a stack lowers its count, a whole stack is removed.
+    // Contents of a container given away stay with the protagonist and wait in Unassigned.
+    const gone:any[]=[],removed=new Set<string>();
+    for(const o of t.out){
+      const it=item(o.itemId);
+      if(!it||removed.has(it.id)){warnings.push('An item to give was no longer in the inventory.');continue;}
+      const count=Math.min(o.count,it.count);
+      gone.push({name:it.name,count});
+      if(count<it.count)it.count-=count;else removed.add(it.id);
+    }
+    // Contents of a removed container (and of containers inside it that stay) are handed back to Unassigned.
+    const emptied=state.items.filter((i:any)=>!removed.has(i.id)&&removed.has(i.location));
+    for(const i of emptied){i.location='unassigned';i.dropped=false;}
+    state.items=state.items.filter((i:any)=>!removed.has(i.id));
+    for(const id of removed)delete state.repairs[id];
     state.items.push(...added);state.nextId=nextId;
     transaction=null;
     await commit();
@@ -868,11 +939,15 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     const done:string[]=[];
     if(coinText(paid)!=='empty')done.push('paid '+coinText(paid));
     if(coinText(got)!=='empty')done.push('received '+coinText(got));
+    const handedParts=(['food','water'] as const).filter(k=>handed[k]>0).map(k=>days(handed[k])+' of '+k);
+    if(handedParts.length)done.push('rations given: '+handedParts.join(', '));
     const rationParts=(['food','water'] as const).filter(k=>stocked[k]>0).map(k=>days(stocked[k])+' of '+k);
     if(rationParts.length)done.push('rations: '+rationParts.join(', '));
+    if(gone.length)done.push('gave '+gone.map(i=>i.name+(i.count>1?' ×'+i.count:'')).join(', '));
     if(added.length)done.push('received '+added.map(i=>i.name+(i.count>1?' ×'+i.count:'')).join(', '));
     await host.ui.toast('Transaction confirmed: '+(done.length?done.join('; '):'nothing changed hands')+'.',{id:TX_TOAST,type:'success',autoClose:6000});
-    if(added.length)await host.ui.toast((added.length===1?'1 item is':added.length+' items are')+' in Unassigned and need'+(added.length===1?'s':'')+' to be assigned in the Inventory.',{type:'info',autoClose:10000});
+    const waiting=added.length+emptied.length;
+    if(waiting)await host.ui.toast((waiting===1?'1 item is':waiting+' items are')+' in Unassigned and need'+(waiting===1?'s':'')+' to be assigned in the Inventory.',{type:'info',autoClose:10000});
     if(warnings.length)await host.ui.toast(warnings.join(' '),{type:'warning',autoClose:12000});
     closeTransaction();
   }
@@ -885,6 +960,15 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     }
     const remove=/^tx-item-(k\d+)-remove$/.exec(elementId);
     if(remove){transaction.items=transaction.items.filter((i:any)=>i.key!==remove[1]);return;}
+    const unGive=/^tx-out-(k\d+)-remove$/.exec(elementId);
+    if(unGive){transaction.out=transaction.out.filter((o:any)=>o.key!==unGive[1]);return;}
+    if(elementId==='tx-out-give'){
+      const pickable=txOwned().filter((it:any)=>!transaction.out.some((o:any)=>o.itemId===it.id));
+      const it=pickable.find((x:any)=>x.id===transaction.pick)??pickable[0];
+      if(!it)throw new Error('Every item is already listed as given.');
+      if(transaction.out.length>=TX_ITEMS)throw new Error('A transaction gives at most '+TX_ITEMS+' items.');
+      transaction.out.push(txOut(it,it.count));transaction.pick='';return;
+    }
     if(elementId==='tx-confirm'){await confirmTransaction();return;}
     throw new Error('Unknown transaction action.');
   }

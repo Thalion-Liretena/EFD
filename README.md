@@ -388,7 +388,7 @@ Select text in the story and right-click:
 
 | Item | Does |
 | --- | --- |
-| **Fetch transaction** | Reads a trade, payment or gift from the selection: coins, rations and items. You review and correct everything before **Confirm**. |
+| **Fetch transaction** | Reads a trade, sale, payment or gift from the selection, both ways: coins, rations and items you get, and coins, rations and items you hand over. You review and correct everything before **Confirm**, and can add items from your inventory that the AI missed. Items you hand over leave the inventory. |
 | **Fetch mending offer** | Select the passage with a craftsman. Tick the items you want mended; the AI says which they can fix, the price and how long it takes. **Accept** pays and moves time on. |
 | **Assess Healing** | Select the passage where you are healed: your own first aid, a spell, medicine, a companion or a healer. The AI says which levels of Wounded, Sick, Poisoned and Exhausted it removes. If the story mentions paying the healer, a window shows the price: **Confirm** pays and heals, **Cancel** changes nothing. Without a payment the healing applies at once. Each passage heals only once. |
 | **Fetch Task** / **Fetch Stage** | Drafts a task, or the next stage of a task, from the selection. You review it before saving. |

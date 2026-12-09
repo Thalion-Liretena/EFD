@@ -2,13 +2,13 @@
 compatibilityVersion: naiscript-1.0
 id: 37670e83-f0ee-4d28-9826-853ec1e0e543
 name: EFD-Base
-version: 0.148.0
+version: 0.149.0
 author: EFD
 description: EFD map foundation with central script registration; requires EFD-Core v0.13.0, EFD-Theme and EFD-Map v0.2.0; rolls encounters through EFD-Encounter when it is enabled.
 memoryLimit: 128
 ---*/
 /*
- * EFD-Base v0.148.0
+ * EFD-Base v0.149.0
  * Map with a fixed centered 11x11 viewport. Requires EFD-Core, EFD-Theme and EFD-Map.
  * Reads the EFD World (the map definition), the tiles, climate zones and the travel and weather rules from EFD-Map
  * (in parts, once per session, never stored; in the Lorebook they slowed context building). Reads the Suite category
@@ -3771,9 +3771,10 @@ function createEfdWeather(){
   function tileInfoLocation(){return currentLocationText().replace(/^Current location:\n/,'');}
   function tileInfoElements():any[]{return [
     {id:'clock',type:'text',text:tileInfoClock(),bold:true},
-    {id:'location',type:'text',text:tileInfoLocation(),preserveLines:true},
     // Base v0.147.0 debug aid: with the Cheats setting on, an empty line and the Current Scene line of the Author's Note.
-    ...(clock.movementCheat?.length?[{id:'scene',type:'text',text:'\n'+(tileInfoScene||'Current Scene: none'),preserveLines:true}]:[])
+    // v0.148.1 (Christian 2026-12-09): the scene line sits in the location text, so the gap between two text elements
+    // no longer adds a second empty line above it.
+    {id:'location',type:'text',text:tileInfoLocation()+(clock.movementCheat?.length?'\n\n'+(tileInfoScene||'Current Scene: none'):''),preserveLines:true}
   ];}
   const tileInfoText=(elements:any[])=>elements.map((e:any)=>e.text).join('\n');
   function tileInfoView(){const elements=tileInfoElements();tileInfoShown=tileInfoText(elements);return {pageId:'tile',navigation:[{pageId:'tile',title:'Tile Info'}],elements};}
@@ -3896,17 +3897,22 @@ function createEfdWeather(){
   // Output budgets (Base v0.117.0): NovelAI meters the output tokens a script requests, so each request asks only what
   // its answer needs. Core retries once with twice the budget when an answer is cut off.
   const TIME_ANSWER_TOKENS=160,SCENE_ANSWER_TOKENS=24,SCENE_TEXT_TOKENS=768;
-  const TIME_QUESTION=['How many in-game minutes pass during the events of input.response (the latest story response)? data.start is the in-game date and time when the response begins; it is already established.',
+  // Base v0.149.0 (Christian 2026-12-09): "> You return to Elara at sundown." moved the clock by a few minutes. The
+  // player's Text Adventure line (input.action.text, EFD-Core 0.41.2) now counts with the response, and a named time
+  // of day (time_of_day, quoted) lands on that time, worked out by Base from the sun of the day (data.day).
+  const TIME_OF_DAY=['dawn','sunrise','morning','midday','afternoon','sunset','dusk','evening','night','midnight'];
+  const TIME_QUESTION=['How many in-game minutes pass during the events of this turn: input.action.text (the player\'s own input line, when there is one) and input.response (the latest story response)? data.start is the in-game date and time when the turn begins; it is already established. data.day lists sunrise and sunset of that day.',
     // Base v0.131.1: the old wording ("0 is the right answer when hardly any time passes") drew 0 for responses with a
     // walk in them. Now a realistic estimate per activity, with 0 only for a single moment.
-    'Count only what happens in input.response and estimate it realistically, adding up its activities: a short exchange of a few lines of speech takes about 1 to 2 minutes; walking takes about 1 minute per 80 meters on good ground and two to three times that on rough, muddy or overgrown ground or when moving carefully; searching, examining, working or fighting take their real time. 0 is right only when the whole response is a single moment (a glance, a reaction, one line of speech). Count the full duration of journeys, waits and sleep that the response completes (one day is 1440 minutes). Do not count reading or typing time.',
+    'Count only what happens in input.action.text and input.response and estimate it realistically, adding up its activities: a short exchange of a few lines of speech takes about 1 to 2 minutes; walking takes about 1 minute per 80 meters on good ground and two to three times that on rough, muddy or overgrown ground or when moving carefully; searching, examining, working or fighting take their real time. 0 is right only when the whole response is a single moment (a glance, a reaction, one line of speech). Count the full duration of journeys, waits and sleep that the turn completes (one day is 1440 minutes). A jump to a later time ("at sundown", "that evening", "hours later") counts all the minutes skipped. Do not count reading or typing time.',
     'basis is a short phrase naming what took the time (such as "slow 100 m walk through mud, 4 min").',
-    'new_day is true only when input.response explicitly moves on to a later day (such as "the next morning"); day_evidence is then the short exact quote from input.response, otherwise null.',
-    'current_time is the in-game time in 24-hour HH:mm when input.response clearly states it, otherwise null. Convert 12-hour times: 12:19 AM is 00:19.',
-    'morning_evidence is the short exact quote when input.response establishes that it is now morning, otherwise null; plans and talk about another time do not count.',
+    'new_day is true only when the turn explicitly moves on to a later day (such as "the next morning"); day_evidence is then the short exact quote from input.action.text or input.response, otherwise null.',
+    'current_time is the in-game time in 24-hour HH:mm when the turn clearly states the clock time, otherwise null. Convert 12-hour times: 12:19 AM is 00:19.',
+    'time_of_day is the part of the day the scene has reached at the end of the turn when the turn names it ("at sundown" is sunset, "as dusk falls" is dusk, "by noon" is midday, "that night" is night), one of '+TIME_OF_DAY.join(', ')+', otherwise null; time_of_day_evidence is then the short exact quote from input.action.text or input.response. Plans, wishes and talk about another time do not count.',
+    'morning_evidence is the short exact quote when the turn establishes that it is now morning, otherwise null; plans and talk about another time do not count.',
     'asleep is true only when the protagonist is asleep at the end of input.response (fallen asleep or still sleeping); awake, waking up, dozing off without sleeping, or unconscious from a blow is false.',
-    'Return JSON {"basis":string,"minutes":whole number from 0 to 525600,"new_day":true or false,"day_evidence":string or null,"current_time":string or null,"morning_evidence":string or null,"asleep":true or false}.'].join(' ');
-  const pendingTime=new Map<string,{nodeId:any;response:string;start:{currentDate:string;currentTime:string;asleep:boolean};epoch:number}>();
+    'Return JSON {"basis":string,"minutes":whole number from 0 to 525600,"new_day":true or false,"day_evidence":string or null,"current_time":string or null,"time_of_day":string or null,"time_of_day_evidence":string or null,"morning_evidence":string or null,"asleep":true or false}.'].join(' ');
+  const pendingTime=new Map<string,{nodeId:any;response:string;action:string;start:{currentDate:string;currentTime:string;asleep:boolean};epoch:number}>();
   const absoluteMinutes=(c:{currentDate:string;currentTime:string})=>{const [y,m,d]=c.currentDate.split('-').map(Number),[h,n]=c.currentTime.split(':').map(Number),date=new Date(0);date.setUTCFullYear(y,m-1,d);date.setUTCHours(h,n,0,0);return Math.round(date.getTime()/60000);};
   // The clock a response starts from: the recorded clock of the story point before it while the epoch still matches
   // (so a retry does not count the replaced response), otherwise the current clock.
@@ -3924,8 +3930,13 @@ function createEfdWeather(){
   function narrativeShift(start:{currentDate:string;currentTime:string},minutes:number,newDay:boolean,explicit?:string,morning=false){
     const [h,m]=start.currentTime.split(':').map(Number),dayShift=(days:number)=>journey.shift(start.currentDate,'00:00',days*1440).currentDate;
     if(explicit){
-      const [eh,em]=explicit.split(':').map(Number),crossed=eh*60+em<h*60+m;
-      const days=Math.max(Math.floor(minutes/1440)+(crossed?1:0),newDay?1:0);
+      // Base v0.149.0: the stated time is the next one after the start; whole extra days come from the estimate when it
+      // runs a day or more past that (a three-day march that ends "at dusk"). A stated time up to three hours before the
+      // start on the same day is the time already reached: the estimate counts instead of a jump to the next day.
+      const [eh,em]=explicit.split(':').map(Number),from=h*60+m,to=eh*60+em,back=from-to;
+      if(!newDay&&back>0&&back<=180)return narrativeShift(start,minutes,false,undefined,morning);
+      const forward=(to-from+1440)%1440,crossed=to<from;
+      const days=Math.max((crossed?1:0)+Math.max(0,Math.round((minutes-forward)/1440)),newDay?1:0);
       return {currentDate:dayShift(days),currentTime:explicit};
     }
     const total=h*60+m+minutes,elapsedDays=Math.floor(total/1440),days=Math.max(elapsedDays,newDay?1:0);
@@ -3934,6 +3945,19 @@ function createEfdWeather(){
     if(morning&&(dayMinutes<360||days>elapsedDays&&dayMinutes>=720))dayMinutes=390;
     return {currentDate:dayShift(days),currentTime:String(Math.floor(dayMinutes/60)).padStart(2,'0')+':'+String(dayMinutes%60).padStart(2,'0')};
   }
+  // Base v0.149.0: a named time of day on the given date, from the sun at the current tile (06:00 / 18:00 without one).
+  function timeOfDayClock(date:string,kind:string){
+    let rise=360,set=1080,noon=720;
+    try{const sun=world&&position?solar.events(date,position.y,world.height,world.latitude):undefined;if(sun?.state==='normal'){rise=sun.sunrise;set=sun.sunset;noon=sun.solarNoon;}}catch{}
+    const minute:Record<string,number>={dawn:rise-30,sunrise:rise,morning:rise+120,midday:noon,afternoon:(noon+set)/2,sunset:set,dusk:set+30,evening:set+90,night:Math.min(set+180,1380),midnight:0};
+    const value=Math.max(0,Math.min(1439,Math.round(minute[kind])));
+    return String(Math.floor(value/60)).padStart(2,'0')+':'+String(value%60).padStart(2,'0');
+  }
+  function sunOfDay(date:string){
+    const format=(v:number)=>{const r=((Math.round(v)%1440)+1440)%1440;return String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0');};
+    try{const sun=world&&position?solar.events(date,position.y,world.height,world.latitude):undefined;if(sun?.state==='normal')return {sunrise:format(sun.sunrise),sunset:format(sun.sunset)};if(sun)return {sun:sun.state==='polarDay'?'polar day':'polar night'};}catch{}
+    return {sunrise:'06:00',sunset:'18:00'};
+  }
   // Base v0.131.0: every decision of the time question is in the log (asked, skipped and why, applied or discarded).
   async function collectTime(event:any){
     const input=event?.input??{};
@@ -3941,12 +3965,13 @@ function createEfdWeather(){
     if(input.inlineGeneration===true){log('Narrative time: skipped, inline generation.');return {skip:true};}
     const response=(Array.isArray(input.response)?input.response.join(''):typeof input.response==='string'?input.response:'').trim();
     if(!response){log('Narrative time: skipped, the response is empty.');return {skip:true};}
+    const action=typeof input.action?.text==='string'?input.action.text.trim():'';
     let nodeId:any;try{nodeId=await api.v1.document.history.currentNodeId();}catch{nodeId=undefined;}
     const start=await narrativeStart();
-    pendingTime.set(event.cycleId,{nodeId,response,start,epoch:start.epoch});if(pendingTime.size>16)pendingTime.delete(pendingTime.keys().next().value!);
+    pendingTime.set(event.cycleId,{nodeId,response,action,start,epoch:start.epoch});if(pendingTime.size>16)pendingTime.delete(pendingTime.keys().next().value!);
     const clip=(t:string)=>JSON.stringify(t.length>140?t.slice(0,60)+' … '+t.slice(-60):t);
-    log('Narrative time: asking how long the response took, from '+start.currentDate+' '+start.currentTime+(start.asleep?' (asleep)':'')+'; response '+response.length+' characters: '+clip(response)+'.');
-    return {instructions:TIME_QUESTION,data:{start:{date:start.currentDate,time:start.currentTime}},maxTokens:TIME_ANSWER_TOKENS};
+    log('Narrative time: asking how long the response took, from '+start.currentDate+' '+start.currentTime+(start.asleep?' (asleep)':'')+(action?'; input '+clip(action):'')+'; response '+response.length+' characters: '+clip(response)+'.');
+    return {instructions:TIME_QUESTION,data:{start:{date:start.currentDate,time:start.currentTime},day:sunOfDay(start.currentDate)},maxTokens:TIME_ANSWER_TOKENS};
   }
   async function applyTime(value:any,event:any){
     const pending=pendingTime.get(event?.cycleId);pendingTime.delete(event?.cycleId);if(!pending){log('Narrative time: an answer arrived for a question Base did not ask (restarted?), ignored.');return;}
@@ -3954,9 +3979,12 @@ function createEfdWeather(){
     log('Narrative time: answer '+String(JSON.stringify(value)).slice(0,400));
     const minutes=typeof value?.minutes==='number'?value.minutes:Number(value?.minutes);
     if(!Number.isFinite(minutes)||minutes<0||minutes>525600){log('Narrative time: invalid answer '+JSON.stringify(value)?.slice(0,200)+', the clock stays.');return;}
-    const quote=(v:any)=>typeof v==='string'&&v.trim()&&pending.response.includes(v.trim())?v.trim():'';
+    const quote=(v:any)=>{const t=typeof v==='string'?v.trim().replace(/^["'“”]+|["'“”.]+$/g,'').trim():'';return t&&(pending.response.includes(t)||pending.action.includes(t))?t:'';};
     const dayEvidence=quote(value.day_evidence),newDay=value.new_day===true&&!!dayEvidence;
-    const explicit=typeof value.current_time==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value.current_time)?value.current_time:undefined;
+    const stated=typeof value.current_time==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value.current_time)?value.current_time:undefined;
+    // A named time of day counts only with its quote; a stated clock time wins over it.
+    const kind=typeof value.time_of_day==='string'?value.time_of_day.trim().toLowerCase():'',dayPart=TIME_OF_DAY.includes(kind)&&quote(value.time_of_day_evidence)?kind:'';
+    const explicit=stated??(dayPart?timeOfDayClock(newDay?journey.shift(pending.start.currentDate,'00:00',1440).currentDate:pending.start.currentDate,dayPart):undefined);
     const morning=newDay&&/\b(?:next|following) morning\b/i.test(dayEvidence)||/\b(?:morning|dawn|daybreak)\b/i.test(quote(value.morning_evidence));
     // Sleep check (Base v0.114.0): the answer says whether the protagonist sleeps at the end of the response. The hours
     // of a response count as asleep when it starts or ends asleep (falling asleep, sleeping on, waking at dawn).
@@ -3977,7 +4005,7 @@ function createEfdWeather(){
       // narrative (v0.145.0): EFD-Character 0.20.0 asks the Meals decision for midnights that pass in the story.
       if(gained>0)announceTime(before,[{kind:sleeping?'sleep':'wait',minutes:gained}],sleeping&&town,town||passageOpen(),true);
       if(gained>0)void narrativeEncounter(before,next,pending.nodeId,sleeping).catch(error=>log('Narrative encounter: '+String(error)));
-      log('Narrative time: +'+Math.round(minutes)+' minutes'+(sleeping?' asleep':'')+(explicit?', stated time '+explicit:'')+(newDay?', new day ("'+dayEvidence+'")':'')+(morning?', morning':'')+(typeof value.basis==='string'&&value.basis.trim()?' ('+value.basis.trim().slice(0,160)+')':'')+', now '+next.currentDate+' '+next.currentTime+(gained!==Math.round(minutes)?' ('+gained+' minutes past the clock before)':'')+'.');
+      log('Narrative time: +'+Math.round(minutes)+' minutes'+(sleeping?' asleep':'')+(stated?', stated time '+stated:dayPart?', '+dayPart+' ("'+quote(value.time_of_day_evidence)+'") at '+explicit:'')+(newDay?', new day ("'+dayEvidence+'")':'')+(morning?', morning':'')+(typeof value.basis==='string'&&value.basis.trim()?' ('+value.basis.trim().slice(0,160)+')':'')+', now '+next.currentDate+' '+next.currentTime+(gained!==Math.round(minutes)?' ('+gained+' minutes past the clock before)':'')+'.');
       try{await syncClockNote();}finally{try{await core.updateSettings(clockSettings());}finally{await status();}}
     });clockTail=work.then(()=>{},()=>{});await work;
   }
@@ -5129,5 +5157,5 @@ function createEfdWeather(){
   catch(error){log('History hook unavailable: '+String(error));}
   const initialClockSync=clockTail.then(syncClockNote);clockTail=initialClockSync.then(()=>{},()=>{});
   await run(()=>initialClockSync);
-  log('v0.148.0 ready. The date and place report to the other scripts also carries the tile coordinates and the named places on the tile, so EFD-Relationships can remember where a parted companion waits. The Movement Cheat setting is now called Cheats; while it is on, the Tile Info section of the EFD sidebar also shows the Current Scene line of the Author\'s Note and follows every scene change. The Tile Info section of the EFD sidebar (EFD-Core 0.38.0) shows date, time, current location and weather and follows every move and clock change. A move, camp, rest, foraging, Explore, Visit..., Enter, Fast Travel or a new encounter drops pending EFD-Core decisions (EFD-Core 0.37.0), so the scripts behind them can settle, for example end a resolved encounter. Closing the Travelling dialogue enables Explore, Visit... and Enter again. Back to Map after a resolved encounter opens the map, and the Current Scene line drops the ended encounter. The dungeon tile art from EFD-Dungeons-Theme loads in the background with the map. A move on the Global or Local Map writes *** when the story does not already end with one. Dungeons open in the map dialog as the Local Map (Global/Local switch), drawn with tiles from EFD-Dungeons-Theme when it is enabled, cleared ones say so in the tile info, with a Light checkbox, closed doors drawn on tile edges, the dungeon info as Current location, Leave on the way out and Flee everywhere else; a dungeon encounter opens a new chapter through EFD-Encounter, and chests and Search are panel buttons; the Cheats setting also allows movement at night. Enter on a named explorable place (cave, tomb, ruin, cemetery, fort, temple, mine, vault) opens its dungeon in EFD-Dungeons, and the time spent inside passes on the clock when you leave. Every camp has a core sleep window (Core sleep setting, 8 hours by default) at its end; before it the protagonist is awake in camp, and with companions the core is split into night watches, so encounters know whether the protagonist sleeps, keeps watch or is woken by the watch. Narrative time logs every decision (asked, skipped and why, applied or discarded) and counts turns that a skill check restarted (EFD-Core 0.35.0). An encounter on a map journey, also in its night camp, leaves a Continue journey button that resumes the camp and the way, at night too. EFD-Character can start the protagonist next to a city of a chosen region. An interrupted passage puts the Author\'s Note where it stopped. Fast Travel hires caravans, river boats and ships between travel stations (stops with nation, region, direction and fare), names the company in encounter scenes, lets passengers sleep aboard at night, shows the passage moving along its way on the map, and an interrupted passage can be continued. The EFD World, tiles, climate zones and travel and weather rules come from EFD-Map, Lorebook synchronization uses EFD-Core; layered graphics picked from Theme graphic lists, connected vegetation, soft terrain and shore transitions, weather effects, seasons and persistent discovery are ready.');
+  log('v0.149.0 ready. Narrative time also reads the player\'s Text Adventure line, and a named time of day such as "at sundown" or "that evening" sets the clock to that time of the day, worked out from the sun at the current tile. The Current Scene line in the Tile Info sidebar section has exactly one empty line above it. The date and place report to the other scripts also carries the tile coordinates and the named places on the tile, so EFD-Relationships can remember where a parted companion waits. The Movement Cheat setting is now called Cheats; while it is on, the Tile Info section of the EFD sidebar also shows the Current Scene line of the Author\'s Note and follows every scene change. The Tile Info section of the EFD sidebar (EFD-Core 0.38.0) shows date, time, current location and weather and follows every move and clock change. A move, camp, rest, foraging, Explore, Visit..., Enter, Fast Travel or a new encounter drops pending EFD-Core decisions (EFD-Core 0.37.0), so the scripts behind them can settle, for example end a resolved encounter. Closing the Travelling dialogue enables Explore, Visit... and Enter again. Back to Map after a resolved encounter opens the map, and the Current Scene line drops the ended encounter. The dungeon tile art from EFD-Dungeons-Theme loads in the background with the map. A move on the Global or Local Map writes *** when the story does not already end with one. Dungeons open in the map dialog as the Local Map (Global/Local switch), drawn with tiles from EFD-Dungeons-Theme when it is enabled, cleared ones say so in the tile info, with a Light checkbox, closed doors drawn on tile edges, the dungeon info as Current location, Leave on the way out and Flee everywhere else; a dungeon encounter opens a new chapter through EFD-Encounter, and chests and Search are panel buttons; the Cheats setting also allows movement at night. Enter on a named explorable place (cave, tomb, ruin, cemetery, fort, temple, mine, vault) opens its dungeon in EFD-Dungeons, and the time spent inside passes on the clock when you leave. Every camp has a core sleep window (Core sleep setting, 8 hours by default) at its end; before it the protagonist is awake in camp, and with companions the core is split into night watches, so encounters know whether the protagonist sleeps, keeps watch or is woken by the watch. Narrative time logs every decision (asked, skipped and why, applied or discarded) and counts turns that a skill check restarted (EFD-Core 0.35.0). An encounter on a map journey, also in its night camp, leaves a Continue journey button that resumes the camp and the way, at night too. EFD-Character can start the protagonist next to a city of a chosen region. An interrupted passage puts the Author\'s Note where it stopped. Fast Travel hires caravans, river boats and ships between travel stations (stops with nation, region, direction and fare), names the company in encounter scenes, lets passengers sleep aboard at night, shows the passage moving along its way on the map, and an interrupted passage can be continued. The EFD World, tiles, climate zones and travel and weather rules come from EFD-Map, Lorebook synchronization uses EFD-Core; layered graphics picked from Theme graphic lists, connected vegetation, soft terrain and shore transitions, weather effects, seasons and persistent discovery are ready.');
 })().catch(error => api.v1.log('EFD-Base initialization failed: ' + String(error)));

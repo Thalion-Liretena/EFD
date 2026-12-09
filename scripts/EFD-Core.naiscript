@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 9e617238-9858-41ba-9d72-6f83a19a54d7
 name: EFD-Core
-version: 0.41.1
+version: 0.41.2
 author: EFD
 description: Central EFD panel buttons and sidebar, shared AI cycles and queued Author's Note, Lorebook and document operations.
 memoryLimit: 128
 ---*/
-/* EFD-Core v0.41.1 - shared AI cycles and serialized story edits. */
+/* EFD-Core v0.41.2 - shared AI cycles and serialized story edits. */
 // BEGIN CORE TRANSPORT
 // Shared framed transport; included in Core and its client by core:build.
 function efdCoreTransport(api: any, receive: (sender: string, packet: any) => void) {
@@ -1533,7 +1533,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     }
     if(method==='lorebook.categories')return queue('mutation',()=>host.lorebook.categories());
     if(method==='lorebook.category.read')return queue('mutation',()=>categoryRead(sender,p));
-    if(method==='core.status')return {name:'EFD-Core',version:'0.41.1',protocol:1,instanceId,capabilities:['script.register','script.settings.update','script.view','script.view.open','script.view.close','script.view.modal','script.view.window','script.view.sidebar','ui.button.register','decision','lorebook.category.read','lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','context.contribute','preferences.get','generation.events','ai.input.action'],subscriptions:subscriptions.size,mutations,analyses,model:preferences.aiModel};
+    if(method==='core.status')return {name:'EFD-Core',version:'0.41.2',protocol:1,instanceId,capabilities:['script.register','script.settings.update','script.view','script.view.open','script.view.close','script.view.modal','script.view.window','script.view.sidebar','ui.button.register','decision','lorebook.category.read','lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','context.contribute','preferences.get','generation.events','ai.input.action'],subscriptions:subscriptions.size,mutations,analyses,model:preferences.aiModel};
     if(method==='ai.subscribe'){
       if(!phases.includes(p.phase))fail('Invalid AI phase.');const id=text(p.subscriptionId,'subscription ID');
       const key=subscriptionKey(sender,id);if(!subscriptions.has(key)&&subscriptions.size>=128)fail('Subscription limit reached.');
@@ -1648,7 +1648,9 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     if(stopped.delete(p.continuityId))return;
     if(ownGeneration&&!hooks.has(canon(p.continuityId)))return;
     const id=canon(p.continuityId);aliases.delete(p.continuityId);
-    const state=hooks.get(id);forget(id);
+    // Core 0.41.2: the Text Adventure input of the turn reaches post-cycle modules as input.action too, so a jump in
+    // the player's own line ("You return at sundown.") counts for narrative time.
+    const state=hooks.get(id),action=actions.get(id);forget(id);
     if(state)try{await generationEvent(state.final?'generation.completed':'generation.cancelled',id);}catch(error){host.log('EFD-Core generation event: '+errorText(error));}
     if(!state){host.log('EFD-Core: a generation ended that Core did not see start; no post cycle.');return;}
     if(!state.final){host.log('EFD-Core: the generation ended without a final response (stopped or cancelled); no post cycle.');return;}
@@ -1657,7 +1659,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     // cycle is started by a script (scriptInitiated), and modules skip script-started turns, so the turn lost its post
     // questions (narrative time among them) whenever a skill check ran.
     const flags={scriptInitiated:state.scriptInitiated===true,...(state.inlineGeneration!==undefined?{inlineGeneration:state.inlineGeneration}:{})};
-    try{await queue('ai',()=>cycle('post',{...p,...flags,continuityId:id,response:state.text}));}catch(error){host.log('EFD-Core post-response cycle failed: '+errorText(error));}
+    try{await queue('ai',()=>cycle('post',{...p,...flags,...(action?{action}:{}),continuityId:id,response:state.text}));}catch(error){host.log('EFD-Core post-response cycle failed: '+errorText(error));}
   });
   // Text Adventure input reaches pre-cycle modules as input.action for the same continuity ID.
   await host.hooks.register('onTextAdventureInput',(p:any)=>{
@@ -1683,6 +1685,6 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     messages.splice(at,0,rule);return {messages};
   });
   await host.hooks.register('onHistoryNavigated',async()=>{epoch++;hooks.clear();contexts.clear();actions.clear();aliases.clear();stopped.clear();resume=undefined;categorySnapshots.clear();try{await activeSignal?.cancel();}catch(error){host.log('EFD-Core cancellation failed: '+errorText(error));}});
-  await host.hooks.register('onScriptsLoaded',async()=>{await transport.broadcast({protocol:1,type:'efd-core/available',version:'0.41.1',instanceId});});
-  host.log('EFD-Core v0.41.1 ready. Message endpoints on efd-core-v1.');
+  await host.hooks.register('onScriptsLoaded',async()=>{await transport.broadcast({protocol:1,type:'efd-core/available',version:'0.41.2',instanceId});});
+  host.log('EFD-Core v0.41.2 ready. Message endpoints on efd-core-v1.');
 })().catch(error=>api.v1.log('EFD-Core initialization failed: '+String(error)));
