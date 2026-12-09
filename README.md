@@ -239,8 +239,8 @@ The **Inventory** button opens your belongings. Each sheet in the list shows how
 
 - **Add Item** (only with Inventory Cheats on): name, type, layer (for clothing and armor), whether it is a container, count, description, and where it goes. Without Cheats, new items come from the story: Fetch transaction, loot and starting equipment.
 - **Unassigned**: items you don't have right now but want to keep (lost, given away, or just received). The AI does not see them.
-- **Coin Purse**: gold, silver and copper. Coins are never converted on their own.
-- **Rations**: food and water in days. How much you can carry depends on your Strength.
+- **Coin Purse**: gold, silver and copper. Coins are never converted on their own. They change through the story (Fetch transaction, fares, repairs, found treasure); editing them by hand needs Inventory Cheats.
+- **Rations**: food and water in days. How much you can carry depends on your Strength. Meals, foraging and Fetch transaction change them; adding or removing days by hand needs Inventory Cheats.
 - **Worn**: what you wear, from under to outer layer, plus accessories and worn bags.
 - **Dropped (close-by)**: things you put down nearby.
 - **Stored (out of reach)**: things kept elsewhere, such as at an inn.
@@ -250,7 +250,7 @@ The **Inventory** button opens your belongings. Each sheet in the list shows how
 Every item row has:
 - **Move**: put it somewhere else (another container, worn, stored...).
 - **Drop / Pick up**: for things you carry.
-- **Edit** and **Delete**.
+- **Edit** (only with Inventory Cheats on) and **Delete**.
 - **Repair**: try to mend it yourself with a Crafting check. A fitting tool makes it easier. Once per item per full sleep. A critical failure makes it worse.
 
 Item types: Clothing, Armor, Accessory, Bag, Weapon, Survival, Light, Tool, Consumable, Material, Valuable, Document, Other. A carried **Light** item (torch, lantern) lets you light your way in dungeons.
@@ -421,7 +421,7 @@ Each module has its own cheat setting, off by default:
 
 - **Base: Cheats**: every move takes one minute, night does not stop you, no rations are used, **Teleport to...** moves you anywhere, and the Tile Info section of the EFD sidebar shows the Current Scene line of the Author's Note.
 - **Character, Relationships: Cheats**: edit values freely. Character cheats also stop practice marks.
-- **Inventory: Cheats**: add items by hand (Add Item sheet) and generate another starting kit.
+- **Inventory: Cheats**: add and edit items by hand (Add Item sheet, Edit button), change the coin purse and rations by hand, and generate another starting kit.
 - **Journal: Cheat**: the Story content sheet.
 - **Encounter: Trigger Encounter for next timed action**.
 - **Dungeons**: leave from anywhere, see the whole level, reset a place.

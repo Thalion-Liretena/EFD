@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 654d6687-1edf-4ae5-836d-0c035a2b7bb0
 name: EFD-Inventory
-version: 0.18.0
+version: 0.19.0
 author: EFD
 description: Coin purse, rations, worn, dropped and stored items and custom containers for EFD, projected into the always-on Inventory lorebook entry, plus Fetch transaction and Fetch mending offer for selected story text, Repair with a Crafting check and fares for EFD-Base Fast Travel and found items from EFD-Dungeons; requires EFD-Core v0.25.0.
 memoryLimit: 32
 ---*/
-/* EFD-Inventory v0.18.0 - coin purse, rations, worn, dropped and stored items and custom containers, projected into the always-on Inventory lorebook entry, Fetch transaction and Fetch mending offer for selected story text, and Repair with a Crafting check. Requires EFD-Core v0.25.0. */
+/* EFD-Inventory v0.19.0 - coin purse, rations, worn, dropped and stored items and custom containers, projected into the always-on Inventory lorebook entry, Fetch transaction and Fetch mending offer for selected story text, and Repair with a Crafting check. Requires EFD-Core v0.25.0. */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.18.0',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
+  const VERSION='0.19.0',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
   const TYPES=[
     // Types tell the AI what an item is. Clothing and armor share the layers; only they and accessories can be worn on their own.
     {id:'clothing',name:'Clothing',wearable:true,layered:true},
@@ -347,11 +347,13 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   const savedSettings=await host.storyStorage.get(SETTINGS_KEY);
   const settings={cheats:isObject(savedSettings)&&savedSettings.cheats===true};
   const cheats=()=>settings.cheats;
-  const cheatsElement=()=>({id:'cheats',type:'checkbox',caption:'Cheats',description:'Shows the Add Item sheet and allows Generate Starting Equipment again, also for a confirmed character (with Cheats active in Character as well). Each run adds a new kit and supplies.',
+  const cheatsElement=()=>({id:'cheats',type:'checkbox',caption:'Cheats',description:'Shows the Add Item sheet, lets you edit items, the coin purse and rations by hand, and allows Generate Starting Equipment again, also for a confirmed character (with Cheats active in Character as well). Each run adds a new kit and supplies.',
     options:[{title:'Active',value:'active'}],currentValue:settings.cheats?['active']:[]});
   async function saveSettings({elementId,currentValue}:any){
     if(elementId!=='cheats'||!Array.isArray(currentValue))return {errors:{[elementId]:'Unknown inventory setting.'}};
     settings.cheats=currentValue.includes('active');await host.storyStorage.set(SETTINGS_KEY,{schemaVersion:1,...settings});
+    // Open sheets follow at once: Edit buttons and the purse and ration inputs depend on Cheats.
+    void host.timers.setTimeout(()=>refreshPages(),0);
     return {currentValue:settings.cheats?['active']:[]};
   }
   function persist(){const snapshot=clone(state);const next=storageTail.then(()=>host.storyStorage.set(STORAGE_KEY,snapshot));storageTail=next.catch(()=>{});return next;}
@@ -525,7 +527,9 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(it.dropped)actions.push({id:'pickup',label:'Pick up'});
     else if(rootPlace(it)==='worn')actions.push({id:'drop',label:'Drop',disabled:!!ancestor});
     const contents=isContainer(it)?descendants(it.id).length:0;
-    actions.push({id:'edit',label:'Edit'},{id:'repair',label:'Repair',disabled:triedThisRest(it)||repairing.has(it.id)},{id:'delete',label:'Delete',confirm:contents?'Delete '+it.name+'? Its contents move to Unassigned.':'Delete '+it.name+'?'});
+    // v0.19.0 (Christian 2026-12-09): editing an item by hand is a cheat.
+    if(cheats())actions.push({id:'edit',label:'Edit'});
+    actions.push({id:'repair',label:'Repair',disabled:triedThisRest(it)||repairing.has(it.id)},{id:'delete',label:'Delete',confirm:contents?'Delete '+it.name+'? Its contents move to Unassigned.':'Delete '+it.name+'?'});
     return {id:it.id,title:it.name,count:it.count,tag:tags.join(' · '),...(it.description?{description:it.description}:{}),actions};
   }
   const PAGE_NOTES:Record<string,string>={
@@ -540,7 +544,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     const elements:any[]=[];
     if(PAGE_NOTES[place])elements.push({id:'note',type:'text',text:PAGE_NOTES[place]});
     else{const c=item(place);elements.push({id:'note',type:'text',text:'Inside '+c.name+' ('+placeTitle(c.location)+(c.dropped?', dropped':droppedAncestor(c)?', dropped with '+droppedAncestor(c).name:'')+').'});}
-    if(editing&&editing.pageId===pageId&&item(editing.itemId)){
+    if(editing&&editing.pageId===pageId&&item(editing.itemId)&&cheats()){
       const it=item(editing.itemId);
       // Core draws a modal section in its own dialog over the sheet.
       elements.push({id:'edit-form',type:'section',modal:true,caption:'Edit '+it.name,elements:[...formElements('edit',editing.draft),
@@ -557,12 +561,13 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     const id=pageId&&nav.some(n=>n.pageId===pageId)?pageId:cheats()?'add':'worn';
     let elements:any[];
     if(id==='purse')elements=[
-      {id:'note',type:'text',text:'Coins the protagonist carries. 1 gold = 10 silver = 100 copper; coins are never converted automatically.'},
-      ...(['gold','silver','copper'] as const).map(k=>({id:k,type:'numberInput',caption:k[0].toUpperCase()+k.slice(1),min:0,max:LIMITS.coins,integer:true,currentValue:(state.coins as any)[k]}))];
+      {id:'note',type:'text',text:'Coins the protagonist carries. 1 gold = 10 silver = 100 copper; coins are never converted automatically.'+(cheats()?'':' Coins change through the story (Fetch transaction, fares, repairs, found treasure); turn on Cheats in the Inventory settings to edit them by hand.')},
+      // v0.19.0 (Christian 2026-12-09): editing coins and rations by hand is a cheat; script changes keep working.
+      ...(['gold','silver','copper'] as const).map(k=>({id:k,type:'numberInput',caption:k[0].toUpperCase()+k.slice(1),min:0,max:LIMITS.coins,integer:true,disabled:!cheats(),currentValue:(state.coins as any)[k]}))];
     else if(id==='rations')elements=[
-      {id:'note',type:'text',text:'Food and water in days for one person.'+(strength===undefined?'':' Strength '+strength+': at most '+rationMax('food')+' days of food and '+rationMax('water')+' days of water.')},
-      {id:'food',type:'stepper',caption:'Food (days)',min:0,max:Math.max(rationMax('food'),state.rations.food),currentValue:state.rations.food},
-      {id:'water',type:'stepper',caption:'Water (days)',min:0,max:Math.max(rationMax('water'),state.rations.water),currentValue:state.rations.water}];
+      {id:'note',type:'text',text:'Food and water in days for one person.'+(strength===undefined?'':' Strength '+strength+': at most '+rationMax('food')+' days of food and '+rationMax('water')+' days of water.')+(cheats()?'':' Rations change through meals, foraging and the story; turn on Cheats in the Inventory settings to change them by hand.')},
+      {id:'food',type:'stepper',caption:'Food (days)',min:0,max:Math.max(rationMax('food'),state.rations.food),disabled:!cheats(),currentValue:state.rations.food},
+      {id:'water',type:'stepper',caption:'Water (days)',min:0,max:Math.max(rationMax('water'),state.rations.water),disabled:!cheats(),currentValue:state.rations.water}];
     else if(id==='dropped')elements=[{id:'note',type:'text',text:PAGE_NOTES.dropped},
       {id:'items',type:'itemList',caption:'Items',emptyText:'Nothing is close by.',rows:droppedRows().map((it:any)=>row(it,{from:it.location!=='dropped'}))}];
     else if(id==='add')elements=[{id:'note',type:'text',text:PAGE_NOTES.add},
@@ -598,6 +603,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       if(typeof currentValue!=='string'||currentValue.length>TRANSFER_MAX)return {errors:{[elementId]:'The JSON is too long.'}};
       if(elementId===transferId())transferText=currentValue;return {currentValue};
     }
+    if(['gold','silver','copper','food','water'].includes(elementId)&&!cheats())return {errors:{[elementId]:'Turn on Cheats in the Inventory settings to change this by hand.'}};
     if(['gold','silver','copper'].includes(elementId)){
       if(!whole(currentValue,0,LIMITS.coins))return {errors:{[elementId]:'Enter a whole number from 0 to '+LIMITS.coins+'.'}};
       (state.coins as any)[elementId]=currentValue;await commit();return {currentValue};
@@ -645,6 +651,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       addMessage='Added '+added.name+(added.count>1?' ×'+added.count:'')+' to '+placeTitle(place)+'.';formRevision++;
     }else if(elementId==='edit-cancel'||elementId==='edit-form'&&kind==='close'){editing=null;formRevision++;return;}
     else if(elementId==='edit-save'){
+      if(!cheats()){editing=null;formRevision++;throw new Error('Editing items needs Cheats in the Inventory settings.');}
       const it=editing&&item(editing.itemId);if(!it){editing=null;throw new Error('The item no longer exists.');}
       const next=draftItem(editing.draft,it.location,it.id);
       if(isContainer(it)&&!next.container&&inside(it.id).length)throw new Error('Empty '+it.name+' before it stops being a container.');
@@ -660,6 +667,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       else if(kind==='pickup')it.dropped=false;
       else if(kind==='repair'){void repairItem(it.id);return;}
       else if(kind==='edit'){
+        if(!cheats())throw new Error('Editing items needs Cheats in the Inventory settings.');
         editing={pageId,itemId:it.id,draft:{name:it.name,type:it.type,layer:it.layer??'middle',container:isContainer(it),count:it.count,description:it.description}};formRevision++;return;
       }else if(kind==='delete'){
         for(const child of inside(it.id)){child.location='unassigned';child.dropped=false;}
