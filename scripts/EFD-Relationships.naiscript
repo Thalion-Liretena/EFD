@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: a3e1c7d4-6b2f-4e58-8d91-7f0b4c2e5a16
 name: EFD-Relationships
-version: 0.3.2
+version: 0.4.0
 author: EFD
 description: Bonds with people, standing with factions and companions for EFD, projected into EFD Suite lorebook entries, with AI-proposed changes you confirm; requires EFD-Core v0.33.0.
 memoryLimit: 32
 ---*/
-/* EFD-Relationships v0.3.2 - the protagonist's bonds with people, standing with factions and companions, projected into EFD Suite lorebook entries, with AI-proposed changes you confirm. Requires EFD-Core v0.33.0. */
+/* EFD-Relationships v0.4.0 - the protagonist's bonds with people, standing with factions and companions, projected into EFD Suite lorebook entries, with AI-proposed changes you confirm. Requires EFD-Core v0.33.0. */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.3.2',KEY='efd-relationships-v1',SETTINGS_KEY='efd-relationships-settings-v1',CHANNEL='efd-relationships-v1',VIEW='relationships';
+  const VERSION='0.4.0',KEY='efd-relationships-v1',SETTINGS_KEY='efd-relationships-settings-v1',CHANNEL='efd-relationships-v1',VIEW='relationships';
   const ENTRY_NAME='Relationships',BOND_PREFIX='Bond: ',TOAST='efd-relationships';
   const BASE_CHANNEL='efd-base-v1',PROMOTION_CHANNEL='efd-promotion-v1';
   // The five steps of faction standing and companion loyalty. Ordinary bonds have no scale: their description says how things stand.
@@ -268,6 +268,11 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // ---------- Story storage ----------
   function defaults(){return {schemaVersion:1,people:[] as any[],factions:[] as any[],pending:[] as any[],queue:[] as any[],log:[] as any[],nextId:1,projection:{entryId:'',bonds:{} as Record<string,string>}};}
   const where0=(v:any)=>isObject(v)?{date:str(v.date,10),place:str(v.place,120)}:{date:'',place:''};
+  // v0.4.0: the map tile where a companion waits or parted from the protagonist, with its region and nation.
+  function cleanTile(t:any){
+    if(!isObject(t)||!Number.isInteger(t.x)||!Number.isInteger(t.y)||Math.abs(t.x)>1e6||Math.abs(t.y)>1e6)return;
+    return {x:t.x,y:t.y,layer:str(t.layer,20)||'surface',region:str(t.region,120),nation:str(t.nation,120)};
+  }
   function cleanPerson(p:any){
     if(!isObject(p)||typeof p.id!=='string'||!/^[a-z0-9]{1,20}$/.test(p.id))return;
     const name=str(p.name,LIMITS.name);if(!name)return;
@@ -275,8 +280,11 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       keys:Array.isArray(p.keys)?p.keys.map((k:any)=>str(k,LIMITS.name)).filter(Boolean).slice(0,LIMITS.keys):[],met:where0(p.met),lastSeen:where0(p.lastSeen)};
     if(isObject(p.sheet)&&typeof p.sheet.id==='string'&&p.sheet.id)out.sheet={id:p.sheet.id.slice(0,80),displayName:str(p.sheet.displayName,LIMITS.name)||name};
     const c=p.companion;
-    if(isObject(c)&&STATUSES.some(s=>s.id===c.status))out.companion={status:c.status,waitingAt:str(c.waitingAt,120),role:str(c.role,LIMITS.role),terms:str(c.terms,LIMITS.terms),
-      loyalty:whole(c.loyalty,0,4)?c.loyalty:NEUTRAL,condition:str(c.condition,LIMITS.condition),since:str(c.since,10)};
+    if(isObject(c)&&STATUSES.some(s=>s.id===c.status)){
+      out.companion={status:c.status,waitingAt:str(c.waitingAt,120),role:str(c.role,LIMITS.role),terms:str(c.terms,LIMITS.terms),
+        loyalty:whole(c.loyalty,0,4)?c.loyalty:NEUTRAL,condition:str(c.condition,LIMITS.condition),since:str(c.since,10)};
+      const tile=cleanTile(c.waitingTile);if(tile&&(c.status==='waiting'||c.status==='parted'))out.companion.waitingTile=tile;
+    }
     return out;
   }
   function cleanFaction(f:any){
@@ -332,15 +340,35 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   const core=createEfdCoreClient(host,{onError:error=>log(String(error))});
 
   // ---------- Date and place from EFD-Base ----------
-  let here={date:'',nation:'',region:'',cities:[] as string[]};
+  let here={date:'',nation:'',region:'',cities:[] as string[],places:[] as string[],tile:undefined as any};
   const placeNow=()=>here.cities[0]||here.region||here.nation||'';
+  // v0.4.0: where a companion is left behind: the settlement or a named place on the tile, else the region.
+  const waitNameNow=()=>here.cities[0]||here.places[0]||here.region||here.nation||'';
+  const spotNow=()=>here.tile?{...here.tile,region:here.region,nation:here.nation}:undefined;
+  const tileText=(t:any)=>t?(t.layer&&t.layer!=='surface'?displayLayer(t.layer)+' ':'')+t.x+':'+t.y:'';
+  const displayLayer=(v:string)=>v.charAt(0).toUpperCase()+v.slice(1);
+  const onTile=(t:any)=>!!t&&!!here.tile&&t.x===here.tile.x&&t.y===here.tile.y&&t.layer===here.tile.layer;
+  // "Old Mill, Embergrass": the place name with its region (or nation) when the name is not the region itself.
+  function whereText(c:any){
+    const t=c.waitingTile,area=t?(t.region||t.nation):'',name=c.waitingAt||'';
+    return [name,area&&lower(area)!==lower(name)?area:''].filter(Boolean).join(', ');
+  }
+  const atText=(c:any)=>{const at=whereText(c);return at?' at '+at:'';};
+  // Leaves a companion behind, waiting or parted for good, at a place name (from the story, or the tile's) and the current tile.
+  function leaveBehind(p:any,status:'waiting'|'parted',place?:string,tile?:any){
+    const c=p.companion;c.status=status;c.waitingAt=str(place,120)||waitNameNow();
+    const at=cleanTile(tile)??spotNow();if(at)c.waitingTile=at;else delete c.waitingTile;
+    p.lastSeen={date:here.date,place:c.waitingAt||placeNow()};
+  }
   const stamp=()=>({date:here.date,place:placeNow()});
   host.messaging.onMessage((message:any)=>{
     const p=message?.data;
     if(message?.channel!==BASE_CHANNEL||p?.protocol!==1||p.type!=='efd-base/where')return;
-    const next={date:/^\d{4}-\d{2}-\d{2}$/.test(p.date)?p.date:here.date,nation:str(p.nation,120),region:str(p.region,120),cities:Array.isArray(p.cities)?p.cities.filter((c:any)=>typeof c==='string').map((c:string)=>c.slice(0,120)).slice(0,10):[]};
+    const names=(v:any)=>Array.isArray(v)?v.filter((c:any)=>typeof c==='string'&&c.trim()).map((c:string)=>c.trim().slice(0,120)).slice(0,10):[];
+    const tile=Number.isInteger(p.x)&&Number.isInteger(p.y)?{x:p.x,y:p.y,layer:str(p.layer,20)||'surface'}:undefined;
+    const next={date:/^\d{4}-\d{2}-\d{2}$/.test(p.date)?p.date:here.date,nation:str(p.nation,120),region:str(p.region,120),cities:names(p.cities),places:names(p.places),tile};
     // Base knows the place only once the map has loaded; keep the last place heard until then.
-    if(!next.nation&&!next.region){next.nation=here.nation;next.region=here.region;next.cities=here.cities;}
+    if(!next.nation&&!next.region&&!tile){next.nation=here.nation;next.region=here.region;next.cities=here.cities;next.places=here.places;next.tile=here.tile;}
     const moved=JSON.stringify(next)!==JSON.stringify(here);here=next;
     if(moved)void sync().catch(error=>log('lorebook sync: '+errorText(error)));
   });
@@ -415,6 +443,11 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
         if(c.terms)lines.push('  Terms: '+c.terms);
       }
     }
+    const waiting=state.people.filter((p:any)=>p.companion?.status==='waiting').sort((a:any,b:any)=>a.name.localeCompare(b.name));
+    if(waiting.length){
+      lines.push('Waiting for the protagonist (not in the party; they stay where they were left until the protagonist comes back for them):');
+      for(const p of waiting){const c=p.companion,at=whereText(c);lines.push('- '+p.name+(onTile(c.waitingTile)?' - here'+(at?', at '+at:''):at?' - at '+at:''));}
+    }
     const standing=standingsHere();
     if(standing.length){
       lines.push('Standing here:');
@@ -427,7 +460,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   }
   function bondText(p:any){
     const seen=[p.met.place||p.met.date?'met '+[p.met.place,p.met.date].filter(Boolean).join(', '):'',p.lastSeen.place||p.lastSeen.date?'last seen '+[p.lastSeen.place,p.lastSeen.date].filter(Boolean).join(', '):''].filter(Boolean).join('; ');
-    const c=p.companion,comp=c?(c.status==='with'?'Companion, travelling with the protagonist.':c.status==='waiting'?'Companion, waiting'+(c.waitingAt?' at '+c.waitingAt:'')+'.':c.status==='dead'?'Former companion, dead.':'Former companion, parted ways.'):'';
+    const c=p.companion,comp=c?(c.status==='with'?'Companion, travelling with the protagonist.':c.status==='waiting'?'Companion, not in the party: waits for the protagonist'+(onTile(c.waitingTile)?' here':'')+(whereText(c)?' at '+whereText(c):'')+'.':c.status==='dead'?'Former companion, dead.':'Former companion, parted ways'+(whereText(c)?' at '+whereText(c):'')+'.'):'';
     return ['[Bond with the protagonist: '+p.name+' ('+typeName(p.type)+')',seen?seen[0].toUpperCase()+seen.slice(1)+'.':'',comp,p.description].filter(Boolean).join('\n')+'\n]';
   }
   let syncTail=Promise.resolve(),warned=false;
@@ -522,6 +555,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(partyFull())throw new Error('The party is full ('+settings.partyLimit+'). Part with someone first or raise the party limit.');
     p.companion={status:'with',waitingAt:'',role:str(role,LIMITS.role)||p.companion?.role||'',terms:str(terms,LIMITS.terms)||p.companion?.terms||'',
       loyalty:p.companion?p.companion.loyalty:loyalty,condition:p.companion?.condition??'',since:here.date};
+    // A new companion object: the waiting place and tile are gone.
     p.lastSeen=stamp();
   }
 
@@ -531,7 +565,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(x.kind==='bond')return personNamed(x.name)?'Update bond: '+x.name:'New bond: '+x.name+' ('+typeName(x.type)+')';
     if(x.kind==='standing'){const f=state.factions.find((f:any)=>f.slug===x.slug),from=f?f.step:NEUTRAL;return 'Standing: '+x.faction+' '+stepName(from)+' → '+stepName(from+x.delta);}
     if(x.kind==='join')return 'Joins the party: '+x.name+(x.role?' ('+x.role+')':'');
-    if(x.kind==='leave')return 'Leaves the party: '+x.name;
+    if(x.kind==='leave')return 'Leaves the party: '+x.name+(x.place?' (at '+x.place+')':'');
+    if(x.kind==='wait')return 'Stays behind and waits: '+x.name+(x.place?' at '+x.place:'');
     if(x.kind==='loyalty'){const c=personNamed(x.name)?.companion,from=c?c.loyalty:NEUTRAL;return 'Loyalty: '+x.name+' '+stepName(from)+' → '+stepName(from+x.delta);}
     if(x.kind==='condition')return 'Condition: '+x.name+' - '+x.condition;
     return x.kind;
@@ -540,6 +575,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     const parts:string[]=[];
     if(x.kind==='bond'){const p=personNamed(x.name);if(p)parts.push('Now: '+(p.description||'(no description)'));parts.push((p?'Proposed: ':'')+x.description);}
     if(x.kind==='join'&&x.terms)parts.push('Terms: '+x.terms);
+    if((x.kind==='wait'||x.kind==='leave')&&x.at)parts.push('Tile: '+tileText(x.at)+(x.at.region||x.at.nation?' ('+(x.at.region||x.at.nation)+')':''));
     if(x.reason)parts.push('Why: '+x.reason);
     return parts.join('\n');
   }
@@ -559,7 +595,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     const p=personNamed(x.name);if(!p)throw new Error(x.name+' has no bond. Accept the bond first.');
     if(x.kind==='join'){invite(p,x.role,x.terms,NEUTRAL);record(p.name,'Joined the party',x.reason??'','review');return;}
     if(!p.companion)throw new Error(p.name+' is not a companion.');
-    if(x.kind==='leave'){p.companion.status='parted';p.companion.waitingAt='';record(p.name,'Left the party',x.reason??'','review');return;}
+    if(x.kind==='leave'){leaveBehind(p,'parted',x.place,x.at);record(p.name,'Left the party'+atText(p.companion),x.reason??'','review');return;}
+    if(x.kind==='wait'){leaveBehind(p,'waiting',x.place,x.at);record(p.name,'Waits'+atText(p.companion),x.reason??'','review');return;}
     if(x.kind==='loyalty'){const from=p.companion.loyalty;p.companion.loyalty=Math.max(0,Math.min(4,from+Math.sign(x.delta)));record(p.name,'Loyalty '+stepName(from)+' → '+stepName(p.companion.loyalty),x.reason??'','review');return;}
     if(x.kind==='condition'){p.companion.condition=str(x.condition,LIMITS.condition);record(p.name,'Condition: '+(p.companion.condition||'fine'),x.reason??'','review');return;}
   }
@@ -589,7 +626,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       if(!p&&!(kind==='join'&&newNames.has(lower(name))))continue;
       if(kind==='join'){if(settings.partyLimit===0||p?.companion?.status==='with'||p?.companion?.status==='dead')continue;out.push({kind,name:p?p.name:name,role:str(raw.role,LIMITS.role),terms:str(raw.terms,LIMITS.terms),reason});continue;}
       if(p?.companion?.status!=='with')continue;
-      if(kind==='leave'){out.push({kind,name:p.name,reason});continue;}
+      if(kind==='leave'||kind==='wait'){out.push({kind,name:p.name,place:str(raw.place,120),reason});continue;}
       if(kind==='loyalty'){const delta=dir(raw.direction),to=p.companion.loyalty+delta;if(!delta||to<0||to>4)continue;out.push({kind,name:p.name,delta,reason});continue;}
       if(kind==='condition'){const condition=str(raw.condition,LIMITS.condition);if(!condition||condition===p.companion.condition)continue;out.push({kind,name:p.name,condition,reason});continue;}
     }
@@ -602,7 +639,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     '- {"kind":"bond","name":"Full Name","type":"platonic"|"intimate","description":"...","reason":"..."}: a new bond with a named person the protagonist really dealt with, or a rewritten description of an existing bond. The description is 1 to 4 short sentences in plain words: what binds or divides them, what one owes or wants from the other, and the last thing that happened. For an existing bond keep its established facts and add what changed. Intimate only for a sexual or romantic relationship.',
     '- {"kind":"standing","faction":"Faction name","direction":"up"|"down","reason":"..."}: the protagonist clearly earned or lost the trust of a listed faction as a group, one step only.',
     '- {"kind":"join","name":"...","role":"guide, guard, healer, lover...","terms":"why they travel with the protagonist and what they expect","reason":"..."}: someone agreed to travel with the protagonist.',
-    '- {"kind":"leave","name":"...","reason":"..."}: a companion left the party.',
+    '- {"kind":"wait","name":"...","place":"where they stay, as the story names it","reason":"..."}: a companion stays behind to wait for the protagonist, for example at an inn, a camp or a house, and is no longer travelling with them. "place" is the place\'s name or a short description from the story ("the Copper Kettle inn", "the old mill by the ford"), or "" when the story names none.',
+    '- {"kind":"leave","name":"...","place":"where they parted, as the story names it, or \"\"","reason":"..."}: a companion left the party for good.',
     '- {"kind":"loyalty","name":"...","direction":"up"|"down","reason":"..."}: a companion\'s loyalty clearly changed, one step only.',
     '- {"kind":"condition","name":"...","condition":"short words such as wounded, limping","reason":"..."}: a companion\'s physical state changed; "fine" when they recovered.',
     'Use only canonical names: names from the task data, or the full name the story gives a new person. Never propose a bond for someone the protagonist only saw or heard about, or for an unnamed person. When unsure, propose nothing. "reason" is one short sentence naming what happened.'
@@ -616,11 +654,13 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(reviewing)throw new Error('A review is already running.');
     reviewing=true;
     try{
-      let used:string[]=[];
+      let used:string[]=[],at:any=spotNow();
       if(!passages){
         // A queued passage whose response was undone or retried is no longer in the story and is dropped.
         const story=await storyText(),live=state.queue.filter((q:any)=>story.includes(q.response.slice(0,300)));
         passages=live.map((q:any)=>q.text);used=state.queue.map((q:any)=>q.id);
+        // A companion left behind waits on the tile of the newest flagged passage, not where the review runs.
+        const last=[...live].reverse().find((q:any)=>q.at);if(last)at=last.at;
         if(!passages.length){if(used.length)await change(()=>{state.queue=[];});throw new Error('No passages are waiting for review.');}
       }
       await loadFactions();
@@ -634,7 +674,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       const proposals=await proposalsFrom(await core.analyze(REVIEW_INSTRUCTIONS,data,{waiting:true,maxTokens:1536}));
       await change(()=>{
         state.queue=state.queue.filter((q:any)=>!used.includes(q.id));
-        for(const x of proposals){x.id=newId('r');state.pending.push(x);}
+        for(const x of proposals){x.id=newId('r');if((x.kind==='wait'||x.kind==='leave')&&at)x.at=at;state.pending.push(x);}
         if(state.pending.length>LIMITS.pending)state.pending.splice(0,state.pending.length-LIMITS.pending);
       });
       await host.ui.toast(proposals.length?proposals.length+(proposals.length===1?' relationship change':' relationship changes')+' to review.':'The review found no relationship changes.',{id:TOAST,type:proposals.length?'info':'success',autoClose:5000});
@@ -732,7 +772,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     const story=await storyText(),at=story.lastIndexOf(response.slice(0,200));
     const text=(at>=0?story.slice(Math.max(0,at-LIMITS.before),at+response.length):response).slice(-LIMITS.passage);
     await change(()=>{
-      state.queue.push({id:newId('q'),response:response.slice(0,LIMITS.passage),text,date:here.date});
+      const at=spotNow();
+      state.queue.push({id:newId('q'),response:response.slice(0,LIMITS.passage),text,date:here.date,...(at?{at}:{})});
       if(state.queue.length>LIMITS.queue)state.queue.splice(0,state.queue.length-LIMITS.queue);
     });
     await host.ui.toast('Relationship changes to review: open Relationships, Review.',{id:TOAST,type:'info',autoClose:5000});
@@ -773,6 +814,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   function statusPacket(){
     return {type:'efd-relationships/status',protocol:1,version:VERSION,partyLimit:settings.partyLimit,
       party:party().map((p:any)=>({name:p.name,role:p.companion.role,loyalty:stepName(p.companion.loyalty),condition:p.companion.condition,sheetId:p.sheet?.id??'',capabilities:p.sheet?field((sheets??[]).find(s=>s.id===p.sheet.id)?.text??'','Capabilities').slice(0,300):''})),
+      waiting:state.people.filter((p:any)=>p.companion?.status==='waiting').map((p:any)=>({name:p.name,place:p.companion.waitingAt,...(p.companion.waitingTile?{x:p.companion.waitingTile.x,y:p.companion.waitingTile.y,layer:p.companion.waitingTile.layer,region:p.companion.waitingTile.region}:{})})),
       standings:state.factions.map((f:any)=>({faction:f.name,slug:f.slug,step:stepName(f.step),member:f.member?(f.member.rank||'member'):''}))};
   }
   async function announce(target?:string){
@@ -834,11 +876,16 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       {id:id('description'),type:'multilineTextInput',caption:'Description',maxLength:LIMITS.description,currentValue:d.description}];}
     else if(editing.kind==='companion'){caption='Companion: '+d.name;fields=[
       {id:id('status'),type:'select',caption:'Status',options:STATUSES.map(s=>({title:s.name,value:s.id})),currentValue:d.status},
-      {id:id('waitingAt'),type:'textInput',caption:'Waiting at',maxLength:120,currentValue:d.waitingAt,visibleWhen:{elementId:id('status'),values:['waiting']}},
+      {id:id('waitingAt'),type:'textInput',caption:'Waits / parted at',placeholder:'A place name, also one from the story',maxLength:120,currentValue:d.waitingAt,visibleWhen:{elementId:id('status'),values:['waiting','parted']}},
+      {id:'edit-tile-text',type:'text',text:d.tile?'Tile: '+tileText(d.tile)+(d.tile.region?' ('+d.tile.region+')':''):'No tile recorded.',visibleWhen:{elementId:id('status'),values:['waiting','parted']}},
+      ...(here.tile&&!onTile(d.tile)?[{id:id('here'),type:'checkbox',caption:'Tile',options:[{title:'Move to the current tile ('+tileText(here.tile)+')',value:true}],currentValue:d.here?[true]:[],visibleWhen:{elementId:id('status'),values:['waiting','parted']}}]:[]),
       {id:id('role'),type:'textInput',caption:'Role',placeholder:'For example: guide',maxLength:LIMITS.role,currentValue:d.role},
       {id:id('terms'),type:'multilineTextInput',caption:'Terms',placeholder:'Why they travel with you and what they expect.',maxLength:LIMITS.terms,currentValue:d.terms},
       {id:id('condition'),type:'textInput',caption:'Condition',placeholder:'For example: fine, or wounded and limping',maxLength:LIMITS.condition,currentValue:d.condition},
       settings.cheats?{id:id('loyalty'),type:'select',caption:'Loyalty',options:stepOptions(),currentValue:d.loyalty}:{id:'loyalty-text',type:'text',text:'Loyalty: '+stepName(d.loyalty)+' (changes through reviews; Cheats allow setting it).'}];}
+    else if(editing.kind==='wait'||editing.kind==='part'){caption=editing.kind==='wait'?d.name+' waits here':'Part with '+d.name+' for good';fields=[
+      {id:'edit-leave-text',type:'text',text:(editing.kind==='wait'?d.name+' leaves the party and waits for you':d.name+' leaves the party for good')+(here.tile?' on tile '+tileText(here.tile)+(here.region?' ('+here.region+')':''):'')+'. Name the place: the settlement or a place on the tile is suggested; any place from the story works too.'},
+      {id:id('waitingAt'),type:'textInput',caption:editing.kind==='wait'?'Waits at':'Parted at',maxLength:120,currentValue:d.waitingAt}];}
     else if(editing.kind==='faction'){caption=d.name;fields=[
       settings.cheats?{id:id('step'),type:'select',caption:'Standing',options:stepOptions(),currentValue:d.step}:{id:'step-text',type:'text',text:'Standing: '+stepName(d.step)+' (changes through reviews and quests; Cheats allow setting it).'},
       {id:id('note'),type:'textInput',caption:'Note',placeholder:'Why they see you this way.',maxLength:LIMITS.note,currentValue:d.note},
@@ -857,10 +904,11 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   }
   function companionRow(p:any){
     const c=p.companion,actions:any[]=[{id:'edit',label:'Edit'}];
-    if(c.status==='with')actions.push({id:'wait',label:'Wait Here'},{id:'part',label:'Part',confirm:p.name+' leaves the party for good?'});
+    if(c.status==='with')actions.push({id:'wait',label:'Wait Here'},{id:'part',label:'Part'});
     else if(c.status!=='dead')actions.push({id:'rejoin',label:'Rejoin',disabled:partyFull()});
-    const lines=[c.role?'Role: '+c.role:'',c.terms?'Terms: '+c.terms:'','Condition: '+(c.condition||'fine'),c.status==='waiting'&&c.waitingAt?'Waiting at '+c.waitingAt:''].filter(Boolean);
-    return {id:p.id,title:p.name,tag:statusName(c.status)+' · '+stepName(c.loyalty),description:lines.join('\n'),actions};
+    const away=c.status==='waiting'||c.status==='parted',at=whereText(c),tile=c.waitingTile?'tile '+tileText(c.waitingTile)+(onTile(c.waitingTile)?', here':''):'';
+    const lines=[c.role?'Role: '+c.role:'',c.terms?'Terms: '+c.terms:'','Condition: '+(c.condition||'fine'),away&&(at||tile)?(c.status==='waiting'?'Waiting at ':'Parted at ')+[at,tile?'('+tile+')':''].filter(Boolean).join(' '):''].filter(Boolean);
+    return {id:p.id,title:p.name,tag:statusName(c.status)+(away&&c.waitingAt?' at '+c.waitingAt+(onTile(c.waitingTile)?' (here)':''):'')+' · '+stepName(c.loyalty),description:lines.join('\n'),actions};
   }
   function factionRow(f:any){
     const sheet=factionSheets?.find(s=>s.slug===f.slug);
@@ -930,7 +978,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     let m=/^add-(name|type|description)-(\d+)$/.exec(elementId);
     if(m){if(typeof currentValue==='string')(addDraft as any)[m[1]]=currentValue;return {currentValue};}
     m=/^edit-(\w+)-(\d+)$/.exec(elementId);
-    if(m&&editing&&Number(m[2])===revision){editing.draft[m[1]]=m[1]==='member'?Array.isArray(currentValue)&&currentValue.length>0:currentValue;return {currentValue};}
+    if(m&&editing&&Number(m[2])===revision){editing.draft[m[1]]=m[1]==='member'||m[1]==='here'?Array.isArray(currentValue)&&currentValue.length>0:currentValue;return {currentValue};}
     if(/^pick-faction-\d+-\d+$/.test(elementId)){factionPick=String(currentValue??'');return {currentValue};}
     if(/^transfer-\d+$/.test(elementId)){transferText=String(currentValue??'');return {currentValue};}
     return {currentValue};
@@ -949,9 +997,17 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
         const p=state.people.find((x:any)=>x.id===e.id);if(!p?.companion)throw new Error('The companion no longer exists.');
         const c=p.companion,status=STATUSES.some(s=>s.id===d.status)?d.status:c.status;
         if(status==='with'&&c.status!=='with'&&partyFull())throw new Error('The party is full ('+settings.partyLimit+').');
-        c.status=status;c.waitingAt=status==='waiting'?str(d.waitingAt,120)||placeNow():'';c.role=str(d.role,LIMITS.role);c.terms=str(d.terms,LIMITS.terms);c.condition=str(d.condition,LIMITS.condition);
+        const away=status==='waiting'||status==='parted',wasAway=c.status==='waiting'||c.status==='parted';
+        if(away&&(!wasAway||d.here||!c.waitingTile))leaveBehind(p,status,d.waitingAt);
+        else if(away){c.status=status;c.waitingAt=str(d.waitingAt,120)||c.waitingAt||waitNameNow();}
+        else{c.status=status;c.waitingAt='';delete c.waitingTile;}
+        c.role=str(d.role,LIMITS.role);c.terms=str(d.terms,LIMITS.terms);c.condition=str(d.condition,LIMITS.condition);
         if(settings.cheats&&whole(Number(d.loyalty),0,4))c.loyalty=Number(d.loyalty);
         record(p.name,'Companion edited','','manual');
+      }else if(e.kind==='wait'||e.kind==='part'){
+        const p=state.people.find((x:any)=>x.id===e.id);if(p?.companion?.status!=='with')throw new Error(p?p.name+' is no longer in the party.':'The companion no longer exists.');
+        leaveBehind(p,e.kind==='wait'?'waiting':'parted',d.waitingAt);
+        record(p.name,(e.kind==='wait'?'Waits':'Left the party')+atText(p.companion),'','manual');
       }else{
         const f=state.factions.find((x:any)=>x.slug===e.id);if(!f)throw new Error('The faction is no longer listed.');
         if(settings.cheats&&whole(Number(d.step),0,4))f.step=Number(d.step);
@@ -979,9 +1035,9 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     }
     if(elementId==='companions'){
       const p=state.people.find((x:any)=>x.id===rowId);if(!p?.companion)return;
-      if(kind==='edit'){const c=p.companion;editing={kind:'companion',id:p.id,draft:{name:p.name,status:c.status,waitingAt:c.waitingAt,role:c.role,terms:c.terms,condition:c.condition,loyalty:c.loyalty}};revision++;return;}
-      if(kind==='wait'){await change(()=>{p.companion.status='waiting';p.companion.waitingAt=placeNow();p.lastSeen=stamp();record(p.name,'Waits'+(p.companion.waitingAt?' at '+p.companion.waitingAt:''),'','manual');});return;}
-      if(kind==='part'){await change(()=>{p.companion.status='parted';p.companion.waitingAt='';p.lastSeen=stamp();record(p.name,'Left the party','','manual');});return;}
+      if(kind==='edit'){const c=p.companion;editing={kind:'companion',id:p.id,draft:{name:p.name,status:c.status,waitingAt:c.waitingAt||waitNameNow(),tile:c.waitingTile,here:false,role:c.role,terms:c.terms,condition:c.condition,loyalty:c.loyalty}};revision++;return;}
+      // v0.4.0: Wait Here and Part ask for the place name (suggested from the tile) and remember the tile.
+      if(kind==='wait'||kind==='part'){editing={kind,id:p.id,draft:{name:p.name,waitingAt:waitNameNow()}};revision++;return;}
       if(kind==='rejoin'){await change(()=>{invite(p);record(p.name,'Rejoined the party','','manual');});return;}
     }
     if(elementId==='add-faction'){
