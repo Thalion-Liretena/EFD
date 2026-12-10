@@ -2,13 +2,13 @@
 compatibilityVersion: naiscript-1.0
 id: 37670e83-f0ee-4d28-9826-853ec1e0e543
 name: EFD-Base
-version: 0.152.0
+version: 0.153.0
 author: EFD
 description: EFD map foundation with central script registration; requires EFD-Core v0.13.0, EFD-Theme and EFD-Map v0.2.0; rolls encounters through EFD-Encounter when it is enabled.
 memoryLimit: 128
 ---*/
 /*
- * EFD-Base v0.152.0
+ * EFD-Base v0.153.0
  * Map with a fixed centered 11x11 viewport. Requires EFD-Core, EFD-Theme and EFD-Map.
  * Reads the EFD World (the map definition), the tiles, climate zones and the travel and weather rules from EFD-Map
  * (in parts, once per session, never stored; in the Lorebook they slowed context building). Reads the Suite category
@@ -1686,8 +1686,8 @@ function createEfdWeather(){
   const CORE_SLEEP_OPTIONS=[360,420,480,540];
   const validCheat=(value:any)=>Array.isArray(value)&&(value.length===0||value.length===1&&value[0]==='active');
   const savedClock=await api.v1.storyStorage.get(settingsKey);
-  let clock:any={epoch:Number.isSafeInteger(savedClock?.epoch)?savedClock.epoch:0,currentDate:clockDate(savedClock?.currentDate??'')?savedClock.currentDate:'1208-04-11',currentTime:validTime(savedClock?.currentTime)?savedClock.currentTime:'08:13',travelAnimation:[0,200].includes(savedClock?.travelAnimation)?savedClock.travelAnimation:200,weatherEffects:[0,1].includes(savedClock?.weatherEffects)?savedClock.weatherEffects:1,coreSleep:CORE_SLEEP_OPTIONS.includes(savedClock?.coreSleep)?savedClock.coreSleep:480,movementCheat:validCheat(savedClock?.movementCheat)?savedClock.movementCheat:[]};
-  if(savedClock?.currentDate!==clock.currentDate||savedClock?.currentTime!==clock.currentTime||savedClock?.travelAnimation!==clock.travelAnimation||savedClock?.weatherEffects!==clock.weatherEffects||savedClock?.coreSleep!==clock.coreSleep||JSON.stringify(savedClock?.movementCheat)!==JSON.stringify(clock.movementCheat))await api.v1.storyStorage.set(settingsKey,clock);
+  let clock:any={epoch:Number.isSafeInteger(savedClock?.epoch)?savedClock.epoch:0,currentDate:clockDate(savedClock?.currentDate??'')?savedClock.currentDate:'1208-04-11',currentTime:validTime(savedClock?.currentTime)?savedClock.currentTime:'08:13',travelAnimation:[0,200].includes(savedClock?.travelAnimation)?savedClock.travelAnimation:200,weatherEffects:[0,1].includes(savedClock?.weatherEffects)?savedClock.weatherEffects:1,coreSleep:CORE_SLEEP_OPTIONS.includes(savedClock?.coreSleep)?savedClock.coreSleep:480,storyTimeCheck:[0,30,60,120].includes(savedClock?.storyTimeCheck)?savedClock.storyTimeCheck:60,...(Number.isSafeInteger(savedClock?.storyGap?.epoch)&&Number.isSafeInteger(savedClock?.storyGap?.minutes)?{storyGap:{epoch:savedClock.storyGap.epoch,minutes:savedClock.storyGap.minutes}}:{}),movementCheat:validCheat(savedClock?.movementCheat)?savedClock.movementCheat:[]};
+  if(savedClock?.currentDate!==clock.currentDate||savedClock?.currentTime!==clock.currentTime||savedClock?.travelAnimation!==clock.travelAnimation||savedClock?.weatherEffects!==clock.weatherEffects||savedClock?.coreSleep!==clock.coreSleep||savedClock?.storyTimeCheck!==clock.storyTimeCheck||JSON.stringify(savedClock?.movementCheat)!==JSON.stringify(clock.movementCheat))await api.v1.storyStorage.set(settingsKey,clock);
   function clockSettings(){return {elements:baseSettings.elements.map(element=>({...element,currentValue:clock[element.id]}))};}
   function formatClock(datePattern:string,timePattern:string,timeValue=clock.currentTime,dateValue=clock.currentDate){
     const date=clockDate(dateValue)!,pad=(n:number)=>String(n).padStart(2,'0');
@@ -1749,6 +1749,7 @@ function createEfdWeather(){
       else if(change.elementId==='travelAnimation'){if(![0,200].includes(change.currentValue))throw new Error('Invalid travel animation timing.');}
       else if(change.elementId==='weatherEffects'){if(![0,1].includes(change.currentValue))throw new Error('Invalid weather effects setting.');}
       else if(change.elementId==='coreSleep'){if(!CORE_SLEEP_OPTIONS.includes(change.currentValue))throw new Error('Invalid core sleep setting.');}
+      else if(change.elementId==='storyTimeCheck'){if(![0,30,60,120].includes(change.currentValue))throw new Error('Invalid story time check setting.');}
       else if(change.elementId==='movementCheat'){if(!validCheat(change.currentValue))throw new Error('Invalid movement cheat setting.');}
       else throw new Error('Unknown Base setting.');
       const next={...clock,[change.elementId]:change.currentValue,...(['currentDate','currentTime'].includes(change.elementId)?{epoch:(clock.epoch??0)+1}:{})};await api.v1.storyStorage.set(settingsKey,next);clock=next;
@@ -1756,7 +1757,7 @@ function createEfdWeather(){
       if(change.elementId==='movementCheat')await renderMap?.();
       // A new date or time gets the weather of that moment (the map keeps showing the snapshot time otherwise).
       if((change.elementId==='currentDate'||change.elementId==='currentTime')&&climate){try{await rollWeather();}catch(error){log('Weather: '+String(error));}await renderMap?.();}
-      try{if(!['travelAnimation','weatherEffects','coreSleep','movementCheat'].includes(change.elementId))await syncClockNote();}finally{await status();}
+      try{if(!['travelAnimation','weatherEffects','coreSleep','storyTimeCheck','movementCheat'].includes(change.elementId))await syncClockNote();}finally{await status();}
       return {currentValue:change.currentValue};
     });
     clockTail=work.then(()=>{},()=>{});return work;
@@ -3897,27 +3898,19 @@ function createEfdWeather(){
   // Output budgets (Base v0.117.0): NovelAI meters the output tokens a script requests, so each request asks only what
   // its answer needs. Core retries once with twice the budget when an answer is cut off.
   const TIME_ANSWER_TOKENS=160,SCENE_ANSWER_TOKENS=24,SCENE_TEXT_TOKENS=768;
-  // Base v0.149.0 (Christian 2026-12-09): "> You return to Elara at sundown." moved the clock by a few minutes. The
-  // player's Text Adventure line (input.action.text, EFD-Core 0.41.2) now counts with the response, and a named time
-  // of day (time_of_day, quoted) lands on that time, worked out by Base from the sun of the day (data.day).
-  const TIME_OF_DAY=['dawn','sunrise','morning','midday','afternoon','sunset','dusk','evening','night','midnight'];
-  // Base v0.151.0 (Christian 2026-12-10): "...what we could do throughout the night" in the player line passed the whole
-  // night. The player line is now a hint at intent; only what input.response narrates is fact and decides the time.
-  const TIME_QUESTION=['How many in-game minutes pass during the events of this turn? input.response (the latest story response) is the record of what happens; review it. input.action.text, when there is one, is the player\'s input line: it is only a hint at what the player intends, asks or says, never a fact. Use it to understand the response (for example which action the response carries out), but count time only for what input.response actually narrates. An intended action, time or duration in input.action.text counts only as far as input.response shows it happening; when the response stops short of it or turns out differently, the response wins. Questions, plans, wishes, possibilities ("could", "would", "should", "might") and talk about another time never count as time passing, in either text. data.start is the in-game date and time when the turn begins; it is already established. data.day lists sunrise and sunset of that day.',
-    // Base v0.131.1: the old wording ("0 is the right answer when hardly any time passes") drew 0 for responses with a
-    // walk in them. Now a realistic estimate per activity, with 0 only for a single moment.
-    'Count only what input.response narrates and estimate it realistically, adding up its activities: a short exchange of a few lines of speech takes about 1 to 2 minutes; walking takes about 1 minute per 80 meters on good ground and two to three times that on rough, muddy or overgrown ground or when moving carefully; searching, examining, working or fighting take their real time. 0 is right only when the whole response is a single moment (a glance, a reaction, one line of speech). Count the full duration of journeys, waits and sleep that the response narrates as done (one day is 1440 minutes). A jump to a later time ("at sundown", "that evening", "hours later") counts all the minutes skipped, when the response makes that jump or carries out the player\'s action that names it. Do not count reading or typing time.',
-    'basis is a short phrase naming what in the response took the time (such as "slow 100 m walk through mud, 4 min").',
-    'new_day is true only when the response explicitly moves on to a later day (such as "the next morning"); day_evidence is then the short exact quote from input.response (or from input.action.text when the response carries that action out), otherwise null.',
-    'current_time is the in-game time in 24-hour HH:mm when the response clearly establishes the clock time, otherwise null. Convert 12-hour times: 12:19 AM is 00:19.',
-    'time_of_day is the part of the day the scene has reached at the end of the response when it is named ("at sundown" is sunset, "as dusk falls" is dusk, "by noon" is midday, "that night" is night), one of '+TIME_OF_DAY.join(', ')+', otherwise null; time_of_day_evidence is then the short exact quote from input.response, or from input.action.text when the response carries out that action (the player returns at sundown and the response shows the return). Plans, wishes, questions and talk about another time do not count.',
-    'morning_evidence is the short exact quote when the response establishes that it is now morning, otherwise null; plans and talk about another time do not count.',
-    'asleep is true only when the protagonist is asleep at the end of input.response (fallen asleep or still sleeping); awake, waking up, dozing off without sleeping, or unconscious from a blow is false.',
-    // Base v0.150.0 (Christian 2026-12-09): "you sleep until morning and wake at dawn" ends awake and began awake, so its
-    // hours counted as awake and EFD-Character raised Exhausted after a full night's sleep. slept_minutes says how much
-    // of the turn was sleep, wherever in the turn it lies.
-    'slept_minutes is how many of the minutes the protagonist spends asleep during the turn, including a night slept through before waking up in it (such as "you sleep until dawn"); 0 when the response does not narrate sleep (a plan or question about the night is not sleep).',
-    'Return JSON {"basis":string,"minutes":whole number from 0 to 525600,"new_day":true or false,"day_evidence":string or null,"current_time":string or null,"time_of_day":string or null,"time_of_day_evidence":string or null,"morning_evidence":string or null,"asleep":true or false,"slept_minutes":whole number}.'].join(' ');
+  // Base v0.153.0 (Christian 2026-12-10): one short question. The clock moves by minutes only; the quoted fields of
+  // 0.149.0-0.152.0 (new_day, current_time, time_of_day, morning_evidence) are gone: a quote either matched trivially or
+  // was paraphrased, and a misread "afternoon" in a night scene jumped the clock a day. Instead the AI says what time
+  // the story itself suggests (story_day, story_time); when that is far from the clock, a decision asks to sync.
+  // basis comes first: the request runs without thinking, so naming what took the time first steadies the estimate.
+  const TIME_QUESTION=['How much in-game time passes during this turn, and what time is it at the end?',
+    'input.response is the record of what happens. input.action.text, when there is one, is only the player\'s intent: count time only for what input.response narrates. Plans, questions, wishes and talk about another time never pass time.',
+    'data.start is our tracked date and time at the start of the turn; it may be wrong. data.day lists sunrise and sunset of that day.',
+    'minutes: estimate realistically what input.response narrates, adding up its activities: a few lines of speech take 1 to 2 minutes; walking takes 1 minute per 80 meters, two to three times that on rough ground or when moving carefully; searching, working or fighting take their real time; journeys, waits, sleep and jumps to a later time ("at sundown", "the next morning") count in full (one day is 1440 minutes). 0 only for a single moment.',
+    'story_day and story_time: the day and time (24-hour HH:mm) the story itself suggests at the end of input.response, judged from light and darkness, meals, named times and sleep; story_day is 0 for the day of data.start, 1 for the next day, and so on.',
+    'asleep: is the protagonist asleep at the end of input.response (not dozing, waking or knocked out)? slept_minutes: how many of the minutes the protagonist spent asleep.',
+    'basis: a short phrase naming what took the time and what shows the time of day (such as "4 min walk through mud; dusk, about 19:30").',
+    'Return JSON {"basis":string,"minutes":whole number,"story_day":whole number,"story_time":"HH:mm","asleep":true or false,"slept_minutes":whole number}.'].join(' ');
   const pendingTime=new Map<string,{nodeId:any;response:string;action:string;start:{currentDate:string;currentTime:string;asleep:boolean};epoch:number}>();
   const absoluteMinutes=(c:{currentDate:string;currentTime:string})=>{const [y,m,d]=c.currentDate.split('-').map(Number),[h,n]=c.currentTime.split(':').map(Number),date=new Date(0);date.setUTCFullYear(y,m-1,d);date.setUTCHours(h,n,0,0);return Math.round(date.getTime()/60000);};
   // The clock a response starts from: the recorded clock of the story point before it while the epoch still matches
@@ -3932,32 +3925,6 @@ function createEfdWeather(){
   // write (Visit..., Explore, Camp Enter, encounters) start awake.
   async function recordNarrativeClock(asleep=false){
     try{await api.v1.historyStorage.set(NARRATIVE_CLOCK_KEY,{schemaVersion:1,currentDate:clock.currentDate,currentTime:clock.currentTime,epoch:clock.epoch??0,asleep});}catch(error){log('Narrative clock: '+String(error));}
-  }
-  function narrativeShift(start:{currentDate:string;currentTime:string},minutes:number,newDay:boolean,explicit?:string,morning=false){
-    const [h,m]=start.currentTime.split(':').map(Number),dayShift=(days:number)=>journey.shift(start.currentDate,'00:00',days*1440).currentDate;
-    if(explicit){
-      // Base v0.149.0: the stated time is the next one after the start; whole extra days come from the estimate when it
-      // runs a day or more past that (a three-day march that ends "at dusk"). A stated time up to three hours before the
-      // start on the same day is the time already reached: the estimate counts instead of a jump to the next day.
-      const [eh,em]=explicit.split(':').map(Number),from=h*60+m,to=eh*60+em,back=from-to;
-      if(!newDay&&back>0&&back<=180)return narrativeShift(start,minutes,false,undefined,morning);
-      const forward=(to-from+1440)%1440,crossed=to<from;
-      const days=Math.max((crossed?1:0)+Math.max(0,Math.round((minutes-forward)/1440)),newDay?1:0);
-      return {currentDate:dayShift(days),currentTime:explicit};
-    }
-    const total=h*60+m+minutes,elapsedDays=Math.floor(total/1440),days=Math.max(elapsedDays,newDay?1:0);
-    let dayMinutes=total%1440;
-    // A narrated morning resolves an undershot estimate (06:30).
-    if(morning&&(dayMinutes<360||days>elapsedDays&&dayMinutes>=720))dayMinutes=390;
-    return {currentDate:dayShift(days),currentTime:String(Math.floor(dayMinutes/60)).padStart(2,'0')+':'+String(dayMinutes%60).padStart(2,'0')};
-  }
-  // Base v0.149.0: a named time of day on the given date, from the sun at the current tile (06:00 / 18:00 without one).
-  function timeOfDayClock(date:string,kind:string){
-    let rise=360,set=1080,noon=720;
-    try{const sun=world&&position?solar.events(date,position.y,world.height,world.latitude):undefined;if(sun?.state==='normal'){rise=sun.sunrise;set=sun.sunset;noon=sun.solarNoon;}}catch{}
-    const minute:Record<string,number>={dawn:rise-30,sunrise:rise,morning:rise+120,midday:noon,afternoon:(noon+set)/2,sunset:set,dusk:set+30,evening:set+90,night:Math.min(set+180,1380),midnight:0};
-    const value=Math.max(0,Math.min(1439,Math.round(minute[kind])));
-    return String(Math.floor(value/60)).padStart(2,'0')+':'+String(value%60).padStart(2,'0');
   }
   function sunOfDay(date:string){
     const format=(v:number)=>{const r=((Math.round(v)%1440)+1440)%1440;return String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0');};
@@ -3996,13 +3963,6 @@ function createEfdWeather(){
     log('Narrative time: answer '+String(JSON.stringify(value)).slice(0,400));
     const minutes=typeof value?.minutes==='number'?value.minutes:Number(value?.minutes);
     if(!Number.isFinite(minutes)||minutes<0||minutes>525600){log('Narrative time: invalid answer '+JSON.stringify(value)?.slice(0,200)+', the clock stays.');return;}
-    const quote=(v:any)=>{const t=typeof v==='string'?v.trim().replace(/^["'“”]+|["'“”.]+$/g,'').trim():'';return t&&(pending.response.includes(t)||pending.action.includes(t))?t:'';};
-    const dayEvidence=quote(value.day_evidence),newDay=value.new_day===true&&!!dayEvidence;
-    const stated=typeof value.current_time==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value.current_time)?value.current_time:undefined;
-    // A named time of day counts only with its quote; a stated clock time wins over it.
-    const kind=typeof value.time_of_day==='string'?value.time_of_day.trim().toLowerCase():'',dayPart=TIME_OF_DAY.includes(kind)&&quote(value.time_of_day_evidence)?kind:'';
-    const explicit=stated??(dayPart?timeOfDayClock(newDay?journey.shift(pending.start.currentDate,'00:00',1440).currentDate:pending.start.currentDate,dayPart):undefined);
-    const morning=newDay&&/\b(?:next|following) morning\b/i.test(dayEvidence)||/\b(?:morning|dawn|daybreak)\b/i.test(quote(value.morning_evidence));
     // Sleep check (Base v0.114.0): the answer says whether the protagonist sleeps at the end of the response. The hours
     // of a response count as asleep when it starts or ends asleep (falling asleep, sleeping on, waking at dawn).
     const asleep=value?.asleep===true||typeof value?.asleep==='string'&&/^\s*(yes|true)\s*$/i.test(value.asleep);
@@ -4012,7 +3972,7 @@ function createEfdWeather(){
     const work=clockTail.then(async()=>{
       try{if(pending.nodeId!==undefined&&await api.v1.document.history.currentNodeId()!==pending.nodeId){log('Narrative time: the story moved on, answer discarded.');return;}}catch{}
       if((clock.epoch??0)!==pending.epoch){log('Narrative time: the clock changed on the map meanwhile, answer discarded.');return;}
-      const target=narrativeShift(pending.start,Math.round(minutes),newDay,explicit,morning),before={...clock};
+      const target=journey.shift(pending.start.currentDate,pending.start.currentTime,Math.round(minutes)),before={...clock};
       const next={...clock,...target};await api.v1.storyStorage.set(settingsKey,next);clock=next;
       await recordNarrativeClock(asleep);
       await narrativeWeather(before,pending.nodeId);
@@ -4029,7 +3989,57 @@ function createEfdWeather(){
       // Meals decision there too (rations or food from the story). Only an interrupted passage stays ration-free (fare).
       if(gained>0)announceTime(before,segments,sleptGained>0&&town,passageOpen(),true,asleep);
       if(gained>0)void narrativeEncounter(before,next,pending.nodeId,sleeping||sleptGained*2>=gained).catch(error=>log('Narrative encounter: '+String(error)));
-      log('Narrative time: +'+Math.round(minutes)+' minutes'+(sleeping?' asleep':sleptGained>0?' ('+sleptGained+' asleep)':'')+(stated?', stated time '+stated:dayPart?', '+dayPart+' ("'+quote(value.time_of_day_evidence)+'") at '+explicit:'')+(newDay?', new day ("'+dayEvidence+'")':'')+(morning?', morning':'')+(typeof value.basis==='string'&&value.basis.trim()?' ('+value.basis.trim().slice(0,160)+')':'')+', now '+next.currentDate+' '+next.currentTime+(gained!==Math.round(minutes)?' ('+gained+' minutes past the clock before)':'')+'.');
+      log('Narrative time: +'+Math.round(minutes)+' minutes'+(sleeping?' asleep':sleptGained>0?' ('+sleptGained+' asleep)':'')+(typeof value.basis==='string'&&value.basis.trim()?' ('+value.basis.trim().slice(0,160)+')':'')+', now '+next.currentDate+' '+next.currentTime+(gained!==Math.round(minutes)?' ('+gained+' minutes past the clock before)':'')+'.');
+      try{await syncClockNote();}finally{try{await core.updateSettings(clockSettings());}finally{await status();}}
+      await checkStoryTime(pending.start,value);
+    });clockTail=work.then(()=>{},()=>{});await work;
+  }
+  // ---------- Story time check (Base v0.153.0, Christian 2026-12-10) ----------
+  // The time question also says what time the story itself suggests. When that is more than the Story time check
+  // setting (60 minutes by default) away from the clock, an EFD-Core decision asks: Sync to the story time, Keep the
+  // tracked time (the gap is remembered until the clock changes on the map; it asks again only when the gap moves by
+  // another threshold) or Postpone. Sync moves the clock by the gap: forward like story time passing (EFD-Character
+  // days and meals, weather), backward without undoing anything.
+  const SYNC_DECISION='time-sync',STORY_CHECK_OPTIONS=[0,30,60,120];
+  const storyCheckMinutes=()=>STORY_CHECK_OPTIONS.includes(clock.storyTimeCheck)?clock.storyTimeCheck:60;
+  const gapText=(minutes:number)=>{const m=Math.abs(minutes),d=Math.floor(m/1440),h=Math.floor(m%1440/60),n=m%60;return [d?d+(d===1?' day':' days'):'',h?h+' h':'',n?n+' min':''].filter(Boolean).join(' ')||'0 min';};
+  async function checkStoryTime(start:{currentDate:string;currentTime:string},value:any){
+    const threshold=storyCheckMinutes();if(!threshold)return;
+    const day=typeof value?.story_day==='number'?value.story_day:Number(value?.story_day),time=typeof value?.story_time==='string'?value.story_time.trim().padStart(5,'0'):'';
+    if(!Number.isInteger(day)||day<0||day>400||!validTime(time)){log('Narrative time: no usable story_day/story_time, the clock is not compared.');return;}
+    const story={currentDate:journey.shift(start.currentDate,'00:00',day*1440).currentDate,currentTime:time};
+    const gap=absoluteMinutes(story)-absoluteMinutes(clock),epoch=clock.epoch??0;
+    const kept=clock.storyGap?.epoch===epoch&&Number.isFinite(clock.storyGap.minutes)?clock.storyGap.minutes:0;
+    // Story and clock agree again: a kept gap is forgotten.
+    if(Math.abs(gap)<=threshold){if(clock.storyGap){const {storyGap,...rest}=clock;await api.v1.storyStorage.set(settingsKey,rest);clock=rest;}return;}
+    if(Math.abs(gap-kept)<=threshold)return;
+    log('Narrative time: the story suggests '+story.currentDate+' '+story.currentTime+', the clock says '+clock.currentDate+' '+clock.currentTime+' ('+gapText(gap)+(gap>0?' ahead':' behind')+'); asking to sync.');
+    const label=formatClock(clockFormats.date,clockFormats.time,story.currentTime,story.currentDate),now=formatClock(clockFormats.date,clockFormats.time);
+    try{
+      await core.openDecision({decisionId:SYNC_DECISION,title:'Story time',text:'The story suggests '+label.date+', '+label.time+'; the tracked clock says '+now.date+', '+now.time+' ('+gapText(gap)+(gap>0?' later':' earlier')+' in the story).',
+        options:[{optionId:'sync',text:'Sync to '+label.time,iconId:'clock'},{optionId:'keep',text:'Keep tracked time',iconId:'check'},{optionId:'postpone',text:'Postpone Decision',postpone:true}],
+        window:{x:340,y:120},data:{gap,epoch}});
+    }catch(error){log('Story time decision: '+String(error));}
+  }
+  async function storyTimeChosen(event:any){
+    if(event?.decisionId!==SYNC_DECISION)return;
+    const gap=Number(event.data?.gap),epoch=event.data?.epoch;
+    if(!Number.isSafeInteger(gap)||!gap)return;
+    const work=clockTail.then(async()=>{
+      if(epoch!==(clock.epoch??0)){log('Story time: the clock changed on the map since the question; nothing changed.');try{await api.v1.ui.toast('The clock changed on the map since; nothing synced.',{type:'info'});}catch{}return;}
+      if(event.optionId==='keep'){
+        const next={...clock,storyGap:{epoch,minutes:gap}};await api.v1.storyStorage.set(settingsKey,next);clock=next;
+        log('Story time: kept the tracked clock ('+gapText(gap)+(gap>0?' behind':' ahead of')+' the story).');return;
+      }
+      if(event.optionId!=='sync')return;
+      const before={...clock},{storyGap,...rest}=clock,next={...rest,...journey.shift(clock.currentDate,clock.currentTime,gap)};
+      await api.v1.storyStorage.set(settingsKey,next);clock=next;
+      let asleep=false;try{asleep=(await api.v1.historyStorage.get(NARRATIVE_CLOCK_KEY))?.asleep===true;}catch{}
+      await recordNarrativeClock(asleep);
+      let nodeId:any;try{nodeId=await api.v1.document.history.currentNodeId();}catch{nodeId=undefined;}
+      if(gap>0){await narrativeWeather(before,nodeId);announceTime(before,[{kind:asleep?'sleep':'wait',minutes:gap}],false,passageOpen(),true,asleep);}
+      else{try{await rollWeather();}catch(error){log('Weather: '+String(error));}}
+      log('Story time: clock synced to the story, '+(gap>0?'+':'-')+gapText(gap)+', now '+next.currentDate+' '+next.currentTime+'.');
       try{await syncClockNote();}finally{try{await core.updateSettings(clockSettings());}finally{await status();}}
     });clockTail=work.then(()=>{},()=>{});await work;
   }
@@ -5171,6 +5181,7 @@ function createEfdWeather(){
     finally { opening = false; await status(); }
     if(characterBlocksTravel())await api.v1.ui.toast(characterMessageNow(),{type:'warning'});
   }
+  core.onDecision({choose:(event:any)=>storyTimeChosen(event)});
   await core.registerScript({schemaVersion:1,scriptId:'efd-base',name:'Base',settings:clockSettings(),buttons:[{buttonId:PREFIX+'-open',text:'Map',iconId:'map'}],views:[{viewId:'tile',title:'Tile Info',sidebar:{iconId:'map-pin',order:10}}]}, {saveSettings:saveClock,actions:{synchronizeMap:()=>run(synchronize)},buttons:{[PREFIX+'-open']:()=>run(()=>open())},views:{tile:{get:()=>tileInfoView()}}});
   try{await core.subscribe({phase:'post',subscriptionId:'time',instructions:'EFD-Base narrative time question.',dynamic:true},{collect:collectTime,result:applyTime,error:(error:any,event:any)=>{pendingTime.delete(event?.cycleId);log('Narrative time: the question failed, the clock stays: '+String(error));}});}
   catch(error){log('Time question unavailable: '+String(error));}

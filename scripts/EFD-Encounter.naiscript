@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 0d6a8f3e-7b21-4c59-9e14-a3f5b8c27d90
 name: EFD-Encounter
-version: 0.14.1
+version: 0.14.2
 author: EFD
 description: Encounters for EFD timed actions, with hourly rolls from the tile danger of EFD-Base, the encounter table of EFD-Encounter-Data and an introduction written into the story; requires EFD-Core v0.37.0 and EFD-Base v0.95.0.
 memoryLimit: 32
 ---*/
-/* EFD-Encounter v0.14.1 - encounters for EFD timed actions and narrative time: hourly rolls from the tile danger EFD-Base reports, the encounter table of EFD-Encounter-Data, and an introduction written through EFD-Core into the story. Requires EFD-Core v0.17.0, EFD-Base v0.95.0 (v0.113.0 for narrative encounters) and EFD-Encounter-Data v0.2.0 (v0.3.0 for where.weather and placeChance); the end question (v0.13.0) needs EFD-Core v0.33.0, its Encounter resolved decision (v0.14.0) EFD-Core v0.37.0. */
+/* EFD-Encounter v0.14.2 - encounters for EFD timed actions and narrative time: hourly rolls from the tile danger EFD-Base reports, the encounter table of EFD-Encounter-Data, and an introduction written through EFD-Core into the story. Requires EFD-Core v0.17.0, EFD-Base v0.95.0 (v0.113.0 for narrative encounters) and EFD-Encounter-Data v0.2.0 (v0.3.0 for where.weather and placeChance); the end question (v0.13.0) needs EFD-Core v0.33.0, its Encounter resolved decision (v0.14.0) EFD-Core v0.37.0. */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.14.1',SETTINGS_KEY='efd-encounter-settings-v1',STATE_KEY='efd-encounter-state-v1',ACTIVE_KEY='efd-encounter-active-v1';
+  const VERSION='0.14.2',SETTINGS_KEY='efd-encounter-settings-v1',STATE_KEY='efd-encounter-state-v1',ACTIVE_KEY='efd-encounter-active-v1';
   // Active encounter (v0.6.0): the last encounter written into the story, kept in historyStorage so undo takes it back.
   // EFD-Character asks for it to offer its sheet as the target of a skill check. It lapses ACTIVE_HOURS of story time later.
   const ACTIVE_HOURS=12;
@@ -705,10 +705,15 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     return !!text;
   }
 
+  let lapsedLogged:any;
   async function activeEncounter(){
     let record:any;try{record=await host.historyStorage.get(ACTIVE_KEY);}catch{record=undefined;}
     if(!record||typeof record.name!=='string'||record.ended)return null;
-    if(record.at&&latestAt&&absolute(latestAt.date,latestAt.time)-absolute(record.at.date,record.at.time)>ACTIVE_HOURS*60)return null;
+    if(record.at&&latestAt&&absolute(latestAt.date,latestAt.time)-absolute(record.at.date,record.at.time)>ACTIVE_HOURS*60){
+      // v0.14.2 (Christian 2026-12-10): say once when an encounter lapses, so a missing end question is explained.
+      if(lapsedLogged!==record.id){lapsedLogged=record.id;log('Encounter lapsed: '+record.name+' began more than '+ACTIVE_HOURS+' hours ago ('+record.at.date+' '+record.at.time+', now '+latestAt.date+' '+latestAt.time+'), so it no longer counts as active and no end question is asked.');}
+      return null;
+    }
     return {entryId:typeof record.entryId==='string'?record.entryId:null,id:record.id,name:record.name,...(typeof record.kind==='string'?{kind:record.kind}:{})};
   }
 
@@ -747,7 +752,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(!pending)return;
     if(typeof value==='string'){try{value=JSON.parse(value.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''));}catch{log('Encounter end: the answer is not JSON.');return;}}
     const resolved=value?.resolved===true||typeof value?.resolved==='string'&&/^\s*(yes|true)\s*$/i.test(value.resolved);
-    if(!resolved)return;
+    if(!resolved){log('Encounter end: '+pending.name+' is not resolved yet'+(typeof value?.evidence==='string'&&value.evidence.trim()?' ('+value.evidence.trim().slice(0,120)+')':'')+'.');return;}
     const evidence=typeof value?.evidence==='string'?squash(value.evidence.replace(/^["'\u201c\u2018]+|["'\u201d\u2019]+$/g,'')):'';
     if(evidence.length<3||!squash(pending.response).includes(evidence)){log('Encounter end: '+pending.name+' answered resolved without a quote from the response; ignored.');return;}
     try{if(pending.nodeId!==undefined&&await host.document.history.currentNodeId()!==pending.nodeId)return;}catch{}
