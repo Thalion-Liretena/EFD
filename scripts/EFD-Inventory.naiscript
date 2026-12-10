@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 654d6687-1edf-4ae5-836d-0c035a2b7bb0
 name: EFD-Inventory
-version: 0.20.0
+version: 0.20.2
 author: EFD
 description: Coin purse, rations, worn, dropped and stored items and custom containers for EFD, projected into the always-on Inventory lorebook entry, plus Fetch transaction (buying, selling and giving) and Fetch mending offer for selected story text, Repair with a Crafting check and fares for EFD-Base Fast Travel and found items from EFD-Dungeons; requires EFD-Core v0.25.0.
 memoryLimit: 32
 ---*/
-/* EFD-Inventory v0.20.0 - coin purse, rations, worn, dropped and stored items and custom containers, projected into the always-on Inventory lorebook entry, Fetch transaction and Fetch mending offer for selected story text, and Repair with a Crafting check. Requires EFD-Core v0.25.0. */
+/* EFD-Inventory v0.20.2 - coin purse, rations, worn, dropped and stored items and custom containers, projected into the always-on Inventory lorebook entry, Fetch transaction and Fetch mending offer for selected story text, and Repair with a Crafting check. Requires EFD-Core v0.25.0. */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.20.0',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
+  const VERSION='0.20.2',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
   const TYPES=[
     // Types tell the AI what an item is. Clothing and armor share the layers; only they and accessories can be worn on their own.
     {id:'clothing',name:'Clothing',wearable:true,layered:true},
@@ -729,7 +729,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     'Map the setting\'s coin names to gold, silver and copper by their metal (1 gold = 10 silver = 100 copper) and never convert between them.',
     'rationsReceived: travel provisions the protagonist gets, in whole days for one person. food: preserved food such as bread, cheese, dried meat or a day\'s provisions. water: drinking water to carry, such as a filled waterskin (about one day each). Meals and drinks consumed on the spot are not rations.',
     'rationsGiven: rations the protagonist sells or hands over, in whole days.',
-    'itemsGiven: items the protagonist sells, trades away, pays with or gives away. data.inventory lists what the protagonist owns, numbered by n; give the n of the matching entry and how many of it change hands (at most its count). Only items from data.inventory, each n once; leave out what matches nothing there.',
+    'itemsGiven: items the protagonist sells, trades away, pays with or gives away. A plain purchase paid in coins gives no items: itemsGiven stays [] unless the passage says the protagonist hands over that very item. data.inventory lists what the protagonist owns, numbered by n; give the n of the matching entry and how many of it change hands (at most its count). Only items from data.inventory, each n once; leave out what matches nothing there.',
     'itemsReceived: every other object handed to the protagonist, one entry per kind of item with its count. Coins and rations are not items.',
     'type is one of: '+TYPES.map(t=>t.id).join(', ')+' (light: torches, lanterns, candles). layer (under, middle or outer) only for clothing and armor. container is true for items made to hold other items (bags, pouches, chests).',
     'description: a short description from the story (material, look, condition), at most 200 characters, or "".',
@@ -825,16 +825,19 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     ];
     // Given items: the AI's matches, each with a count and Remove; anything it missed can be added from the inventory.
     const outItems=t.out.map((o:any)=>({o,it:item(o.itemId)})).filter((x:any)=>x.it);
-    elements.push({id:'tx-out-note',type:'text',text:outItems.length?'Given items leave the inventory on Confirm; a container given away leaves its contents in Unassigned.':'Items given: none.'});
-    outItems.forEach(({o,it}:any)=>elements.push(titled('tx-out-'+o.key,'Given: '+txOutTitle(it),[
-      {id:'tx-out-'+o.key+'-count-'+r,type:'numberInput',caption:'Count',min:1,max:it.count,integer:true,currentValue:Math.min(o.count,it.count),disabled:it.count===1},
-      {id:'tx-out-'+o.key+'-remove',type:'button',caption:'Remove'}])));
+    elements.push({id:'tx-out-note',type:'text',text:outItems.length?'Given items leave the inventory on Confirm; a container given away leaves its contents in Unassigned. Remove takes an item off this list.':'Items given: none. Nothing leaves the inventory.'});
+    // v0.20.1: laid out like the received items (Remove on its own row); a button beside an input in an inline row could not be pressed in NovelAI.
+    // A single item needs no count field.
+    outItems.forEach(({o,it}:any)=>elements.push({id:'tx-out-'+o.key,type:'section',caption:'Given: '+txOutTitle(it),elements:[
+      ...(it.count>1?[{id:'tx-out-'+o.key+'-count-'+r,type:'numberInput',caption:'Count',min:1,max:it.count,integer:true,currentValue:Math.min(o.count,it.count)}]:[]),
+      {id:'tx-out-'+o.key+'-remove',type:'button',caption:'Remove'}]}));
     const pickable=txOwned().filter((it:any)=>!t.out.some((o:any)=>o.itemId===it.id));
     if(pickable.length){
-      const current=pickable.some((it:any)=>it.id===t.pick)?t.pick:pickable[0].id;
-      elements.push(titled('tx-out-add','Give another item',[
-        {id:'tx-out-pick-'+r,type:'select',caption:'Item',options:pickable.map((it:any)=>({title:txOutTitle(it),value:it.id})),currentValue:current},
-        {id:'tx-out-give',type:'button',caption:'Give item'}]));
+      // v0.20.2: the picker starts empty, so no item looks as if it were already handed over.
+      const current=pickable.some((it:any)=>it.id===t.pick)?t.pick:'';
+      elements.push({id:'tx-out-add',type:'section',caption:'Add a missed item',description:'Only if the AI missed something you hand over: choose it and press Add to given items. Confirm then takes it out of the inventory.',elements:[
+        {id:'tx-out-pick-'+r,type:'select',caption:'Item',options:[{title:'Choose an item',value:''},...pickable.map((it:any)=>({title:txOutTitle(it),value:it.id}))],currentValue:current},
+        {id:'tx-out-give',type:'button',caption:'Add to given items'}]});
     }
     elements.push(
       {id:'tx-towards',type:'text',text:'To the protagonist (bought, received or given):'},
@@ -964,8 +967,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(unGive){transaction.out=transaction.out.filter((o:any)=>o.key!==unGive[1]);return;}
     if(elementId==='tx-out-give'){
       const pickable=txOwned().filter((it:any)=>!transaction.out.some((o:any)=>o.itemId===it.id));
-      const it=pickable.find((x:any)=>x.id===transaction.pick)??pickable[0];
-      if(!it)throw new Error('Every item is already listed as given.');
+      const it=pickable.find((x:any)=>x.id===transaction.pick);
+      if(!it)throw new Error('Choose the item you hand over first.');
       if(transaction.out.length>=TX_ITEMS)throw new Error('A transaction gives at most '+TX_ITEMS+' items.');
       transaction.out.push(txOut(it,it.count));transaction.pick='';return;
     }

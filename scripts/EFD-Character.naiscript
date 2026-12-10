@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 65cece1c-f654-4798-9be0-6dfc6bfdaf02
 name: EFD-Character
-version: 0.21.2
+version: 0.22.0
 author: EFD
 description: Character generation, protagonist sheet, status effects, the Meals decision for days that end in the story, Assess Healing, skill advancement through use, import/export, attributes, skills, Text Adventure skill checks and the Skills section of the EFD sidebar; requires EFD-Core v0.33.0 (v0.38.0 for the sidebar).
 memoryLimit: 32
 ---*/
-/* EFD-Character v0.21.2 - character generation, protagonist sheet, status effects, Assess Healing, skill advancement, import/export, Protagonist lorebook entries, skill checks and the Skills section of the EFD sidebar. Requires EFD-Core v0.33.0 (v0.37.0 for the Meals decision, v0.38.0 for the sidebar). */
+/* EFD-Character v0.22.0 - character generation, protagonist sheet, status effects, Assess Healing, skill advancement, import/export, Protagonist lorebook entries, skill checks and the Skills section of the EFD sidebar. Requires EFD-Core v0.33.0 (v0.37.0 for the Meals decision, v0.38.0 for the sidebar). */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.21.2',STORAGE_KEY='efd-character-v1';
+  const VERSION='0.22.0',STORAGE_KEY='efd-character-v1';
 
   // Fixed EFD catalogue. Stable IDs let later systems reference attributes and skills.
   const ATTRIBUTES=[
@@ -380,7 +380,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // minutes awake since the last full sleep, and the recent post-response answers (so a retry can replace one).
   function defaultStatus(){
     return {levels:Object.fromEntries(STATUS_EFFECTS.map(e=>[e.id,0])) as Record<string,number>,wellRested:false,incapacitated:false,
-      today:{ate:false,drank:false,woundsTreated:false,poisonTreated:false},awake:0,sleeps:0,narrative:[] as any[],healed:[] as string[],meals:[] as {date:string;ate:boolean;drank:boolean;companions:number}[]};
+      today:{ate:false,drank:false,woundsTreated:false,poisonTreated:false},awake:0,sleeps:0,sleepRun:{minutes:0,bed:false},narrative:[] as any[],healed:[] as string[],meals:[] as {date:string;ate:boolean;drank:boolean;companions:number}[]};
   }
   function normalizeStatus(saved:any,constitution:number){
     const status=defaultStatus();if(!isObject(saved))return status;
@@ -390,6 +390,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     for(const k of Object.keys(status.today))if(saved.today?.[k]===true)(status.today as any)[k]=true;
     if(Number.isFinite(saved.awake)&&saved.awake>0)status.awake=Math.floor(saved.awake);
     if(Number.isInteger(saved.sleeps)&&saved.sleeps>0)status.sleeps=saved.sleeps;
+    if(isObject(saved.sleepRun)&&Number.isFinite(saved.sleepRun.minutes)&&saved.sleepRun.minutes>0)status.sleepRun={minutes:Math.min(100*1440,Math.floor(saved.sleepRun.minutes)),bed:saved.sleepRun.bed===true};
     if(Array.isArray(saved.healed))status.healed=saved.healed.filter((x:any)=>typeof x==='string'&&x.length<=40).slice(-20);
     if(Array.isArray(saved.meals))status.meals=saved.meals.filter((m:any)=>isObject(m)&&typeof m.date==='string'&&m.date.length<=20).slice(-30).map((m:any)=>({date:m.date,ate:m.ate===true,drank:m.drank===true,companions:Number.isInteger(m.companions)&&m.companions>=0&&m.companions<=20?m.companions:0}));
     if(Array.isArray(saved.narrative))status.narrative=saved.narrative.filter((n:any)=>isObject(n)&&Number.isFinite(n.nodeId)).slice(-16);
@@ -1283,24 +1284,27 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // Sleep counts only in stretches of at least 6 hours; such a stretch resets the time awake and ends Exhaustion.
   // v0.13.0: a night watch (EFD-Base v0.132.0, the protagonist's shift inside the core sleep window) continues the
   // night's sleep, so a night with a watch counts as a full sleep when the window is long enough.
+  // v0.22.0 (Christian 2026-12-09): a night slept in the story over several turns ("you fall asleep", "you sleep on",
+  // "you wake at dawn") was cut into stretches at each turn and none reached 6 hours. A report that ends asleep
+  // (asleep: true, EFD-Base 0.150.0) keeps the stretch open in status.sleepRun; the next report continues it.
   async function timePassed(event:any){
     if(!state.protagonist.confirmed)return;
     const s=state.status,report:string[]=[],levels={...s.levels},[h,m]=event.start.time.split(':').map(Number);
-    let minute=h*60+m,run=0,dayIndex=0;
+    let minute=h*60+m,run=s.sleepRun.minutes,bed=s.sleepRun.bed,dayIndex=0;
     const mealsBefore=s.meals.length;
     const closeRun=()=>{
       if(run>=FULL_SLEEP){
         s.awake=0;s.sleeps++;
         if(s.levels.exhausted){s.levels.exhausted=0;report.push('Exhausted removed: a full sleep.');}
-        if(event.settlement===true&&!s.wellRested){s.wellRested=true;report.push('Well Rested: a night in a bed.');}
+        if(bed&&!s.wellRested){s.wellRested=true;report.push('Well Rested: a night in a bed.');}
       }
-      run=0;
+      run=0;bed=false;
     };
     for(const segment of event.segments){
       let remaining=segment.minutes;
       while(remaining>0){
         const step=Math.min(remaining,1440-minute);
-        if(segment.kind==='sleep'||segment.kind==='watch')run+=step;
+        if(segment.kind==='sleep'||segment.kind==='watch'){run+=step;if(event.settlement===true)bed=true;}
         else{
           closeRun();
           const before=s.awake;s.awake+=step;
@@ -1311,7 +1315,9 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
         if(minute===0){dayIndex++;await newDay(report,event.movementCheat===true,event.rationFree===true,event.narrative===true,shiftDate(event.start.date,dayIndex-1));}
       }
     }
-    closeRun();
+    const last=event.segments[event.segments.length-1]?.kind;
+    if(event.asleep===true&&(last==='sleep'||last==='watch'))s.sleepRun={minutes:run,bed};
+    else{closeRun();s.sleepRun={minutes:0,bed:false};}
     const rises:string[]=[];hardships(levels,rises);
     await statusChanged();
     if(report.length)await host.ui.toast(report.join('\n'),{id:'efd-character-day',type:'info',autoClose:15000});
