@@ -14,17 +14,17 @@ Echoes of the First Dawn is released as one package with one **EFD version**. Ea
 | Script | Version |
 | --- | --- |
 | EFD-Core | 0.42.0 |
-| EFD-Base | 0.158.1 |
+| EFD-Base | 0.160.0 |
 | EFD-Theme | 0.32.0 |
 | EFD-Map | 0.3.2 |
 | EFD-Character | 0.25.0 |
 | EFD-Inventory | 0.21.0 |
 | EFD-Journal | 0.12.1 |
-| EFD-Encounter | 0.17.0 |
+| EFD-Encounter | 0.18.0 |
 | EFD-Encounter-Data | 0.8.0 |
 | EFD-Relationships | 0.4.0 |
 | EFD-Promotion | 0.1.0 |
-| EFD-Dungeons | 0.13.1 |
+| EFD-Dungeons | 0.15.0 |
 | EFD-Dungeons-Data | 0.13.0 |
 | EFD-Dungeons-Theme | 0.6.0 |
 
@@ -36,9 +36,17 @@ Echoes of the First Dawn is released as one package with one **EFD version**. Ea
 
 - **Stealth, running and moving foes in dungeons** (Dungeons 0.12.0, Dungeons-Data 0.13.0, Base 0.157.0, Character 0.24.0, Encounter 0.17.0): the Local Map now runs in turns. Foes you can see wander around their spot. Every foe notices you within its **control radius** (5 walking steps), then hunts you one tile a turn until it reaches you and the encounter starts. You shake it off by getting far enough away, by sneaking, or by beating it. Hidden ambushers wait and strike from the next tile. New **Stealth** and **Run** checkboxes roll hidden checks against Routine; you see only a **?**. Stealth is compared with each foe's Physical challenge. Run moves two tiles a turn, and failures are loud. Forcing a door or chest is loud too, instead of pulling a random foe straight into an encounter. Encounter introductions say when a foe hunted you down and whether you were sneaking or running. New Dungeons settings **Control radius** and **Wander chance**. The dungeon roster now carries each encounter's Physical, Magical and Social grades. Update Dungeons, Dungeons-Data, Base, Character and Encounter together. See [Turns, stealth and running](README.md#turns-stealth-and-running).
 
+- **Camping in dungeons** (Base 0.159.0, Dungeons 0.14.0, Encounter 0.18.0): the Local Map has a **Camp** row with **Enter**, **Wait** and **Sleep**, like the world map. Only the dungeon's own foes can find your camp, never the region's encounters: a foe still roaming the current level (not the boss, not hidden ambushers, none behind a closed door), more likely when it is close. A cleared level is safe. The encounter introduction says whether you were asleep, on watch or awake. New Dungeons setting **Camp encounter chance** (10 % per hour). Not while an encounter waits or a foe hunts you. Update Base, Dungeons and Encounter together. See [Camping in a dungeon](README.md#camping-in-a-dungeon).
+
+- **Leave a cleared dungeon from anywhere** (Dungeons 0.14.0, Base 0.159.0): once the boss is beaten, **Leave** replaces **Flee** everywhere in the place. You walk back out along the shortest way (its steps pass on the clock), and unlike Flee the place keeps your map and beaten foes. No more backtracking through every level. See [Dungeons](README.md#dungeons).
+
+- **Teleport by click** (Base 0.160.0, Dungeons 0.15.0): with Base **Cheats** on, clicking a tile outside your move options asks **Teleport to: X,Y** (**Teleport** / **Cancel**). Works on the world map (any walkable tile) and on the Local Map in dungeons (any floor tile you have seen, not onto a foe or an armed trap). No time passes and no encounter is rolled; in a dungeon, foes stay put and hunters lose you. Not while an encounter waits in a dungeon or an interrupted journey or passage waits for Continue. Update Base and Dungeons together. See [Cheats](README.md#cheats).
+
 - **Explore inside dungeons** (Base 0.158.0, Dungeons 0.13.0): an **Explore** button on the Local Map opens a new chapter in the story at your spot inside the dungeon. It describes the place, the light and only what you can see from there, with distances. Open the map again to walk on. See [Dungeons](README.md#dungeons).
 
 ### Fixed
+
+- **Postponed Story time question threw the clock back** (Base 0.158.2): a Story time question you postponed kept the gap from the turn that asked it. Choosing **Sync** later, after more story turns had moved the clock, shifted the clock by that old gap. The clock could end up hours behind the story, and the next turn's time estimate then went wrong (for example, a 4-minute scene at night was counted as a jump to the next morning). Now Sync and Keep change nothing once the clock has moved since the question, and a later turn whose time fits the clock removes the old question. The time question also tells the AI not to add time just to bring the clock in line with the story.
 
 - **Clock stood still inside dungeons** (Base 0.158.1, Dungeons 0.13.1): the time spent walking a Local Map only reached the clock when you left, so the clock didn't move while you were inside, and an **Explore** scene got the time you entered. Now every full minute inside passes on the clock right away. Leaving adds only the rest. See [Dungeons](README.md#dungeons).
 

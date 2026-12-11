@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 7c4e2b19-5d83-4a6f-b0e1-3f9a8d6c2e47
 name: EFD-Dungeons
-version: 0.13.1
+version: 0.15.0
 author: EFD
 description: Explorable dungeons, caves, tombs, ruins and cemeteries for EFD, with seeded maps walked cell by cell with light and sight, encounters, lootables, doors, keys and traps, entered with Enter on the EFD-Base map; requires EFD-Core v0.30.0, EFD-Base v0.139.0, EFD-Dungeons-Data v0.6.0 and EFD-Inventory v0.15.0 for loot and lights.
 memoryLimit: 32
 ---*/
-/* EFD-Dungeons v0.13.1 - explorable dungeons, caves, tombs, ruins and cemeteries for EFD, with seeded maps walked cell by cell with light and sight. Requires EFD-Core v0.30.0, EFD-Base v0.158.1 (the Local Map; v0.140.0 without Stealth, Run and Explore) and EFD-Dungeons-Data v0.13.0 (the places, their levels, encounter pools, door shares and lootables); EFD-Inventory v0.15.0 takes the loot and has the lights; EFD-Character v0.24.0 rolls the concealed Stealth and Run checks. */
+/* EFD-Dungeons v0.15.0 - explorable dungeons, caves, tombs, ruins and cemeteries for EFD, with seeded maps walked cell by cell with light and sight. Requires EFD-Core v0.30.0, EFD-Base v0.160.0 (the Local Map; v0.159.0 without the teleport cheat, v0.158.1 without camping inside, v0.140.0 without Stealth, Run and Explore) and EFD-Dungeons-Data v0.13.0 (the places, their levels, encounter pools, door shares and lootables); EFD-Inventory v0.15.0 takes the loot and has the lights; EFD-Character v0.24.0 rolls the concealed Stealth and Run checks. */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -1280,7 +1280,7 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
 (async()=>{
   const host=api.v1;
   const CHARACTER_CHANNEL='efd-character-v1',INVENTORY_CHANNEL='efd-inventory-v1';
-  const VERSION='0.13.1',SETTINGS_KEY='efd-dungeons-settings-v1',STATE_KEY='efd-dungeons-v1',CHANNEL='efd-dungeons-v1',BASE_CHANNEL='efd-base-v1',PREFIX='efd-dungeons';
+  const VERSION='0.15.0',SETTINGS_KEY='efd-dungeons-settings-v1',STATE_KEY='efd-dungeons-v1',CHANNEL='efd-dungeons-v1',BASE_CHANNEL='efd-base-v1',PREFIX='efd-dungeons';
   const DATA_CHANNEL='efd-dungeons-data-v1',DATA_CHUNK_SIZE=16384,DATA_MAX_PARTS=64;
   const log=(message:string)=>host.log('EFD-Dungeons: '+message);
   const plain=(v:any)=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -1301,16 +1301,18 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     // radius (walking steps); visible ones wander each turn by this chance.
     {id:'controlRadius',type:'numberInput',caption:'Control radius (steps)',description:'How many walking steps away an encounter notices you (noise adds to it)',defaultValue:5,min:1,max:20,integer:true},
     {id:'wanderChance',type:'numberInput',caption:'Wander chance (%)',description:'The chance per turn that an encounter not hunting you moves one tile',defaultValue:33,min:0,max:100,integer:true},
+    // v0.14.0 (Christian 2026-12-11): camping inside; only the roaming foes of the level can find the camp.
+    {id:'campChance',type:'numberInput',caption:'Camp encounter chance (%)',description:'The chance per hour of Wait or Sleep inside that a roaming foe of this level close by finds you; farther ones less, none once every roaming foe is beaten',defaultValue:10,min:0,max:100,integer:true},
     {id:'worldSeed',type:'textInput',caption:'World seed',description:'Every dungeon map follows from this text and the place. Each story starts with a random one; change it for new layouts (not while inside a dungeon).',defaultValue:'',placeholder:'any text'},
     {id:'cheatLeave',type:'checkbox',caption:'Cheat: Leave from anywhere',defaultValue:[],options:[{title:'active',value:'active'}]},
     {id:'cheatReveal',type:'checkbox',caption:'Cheat: Show the whole level',defaultValue:[],options:[{title:'active',value:'active'}]},
     {id:'cheatReset',type:'checkbox',caption:'Cheat: Reset button',description:'A Reset dungeon button on the Local Map: the place forgets everything (map, beaten foes, opened chests) and you stand at the entrance again',defaultValue:[],options:[{title:'active',value:'active'}]},
-    {id:'about',type:'text',text:'Enter an explorable place (a cave, tomb, ruin, cemetery, fort, temple, mine or vault) with Enter on the EFD-Base map. The dungeon shows in the EFD-Base map dialog as the Local Map: click a neighbouring tile with a green border to step there. Red marks foes (crimson the boss), gold marks chests; stepping onto a foe opens the encounter in the story, then choose Defeated or Avoided. Leave at the entrance, or Flee from anywhere (the place forgets your map and beaten foes return); the time spent passes on the map clock.'}
+    {id:'about',type:'text',text:'Enter an explorable place (a cave, tomb, ruin, cemetery, fort, temple, mine or vault) with Enter on the EFD-Base map. The dungeon shows in the EFD-Base map dialog as the Local Map: click a neighbouring tile with a green border to step there. Red marks foes (crimson the boss), gold marks chests; stepping onto a foe opens the encounter in the story, then choose Defeated or Avoided. Leave at the entrance (from anywhere once the place is cleared), or Flee from anywhere (the place forgets your map and beaten foes return); the time spent passes on the map clock. The Camp row (Enter, Wait, Sleep) works inside too: only roaming foes of the level can find your camp.'}
   ];
   const isFlag=(v:any)=>Array.isArray(v)&&(v.length===0||v.length===1&&typeof v[0]==='string');
   const validSetting:Record<string,(v:any)=>boolean>={
     stepSeconds:v=>Number.isInteger(v)&&v>=1&&v<=60,sightRange:v=>Number.isInteger(v)&&v>=2&&v<=30,lightRadius:v=>Number.isInteger(v)&&v>=1&&v<=10,
-    darkvisionRange:v=>Number.isInteger(v)&&v>=1&&v<=20,restockDays:v=>Number.isInteger(v)&&v>=0&&v<=365,controlRadius:v=>Number.isInteger(v)&&v>=1&&v<=20,wanderChance:v=>Number.isInteger(v)&&v>=0&&v<=100,cheatLeave:isFlag,cheatReveal:isFlag,cheatReset:isFlag,
+    darkvisionRange:v=>Number.isInteger(v)&&v>=1&&v<=20,restockDays:v=>Number.isInteger(v)&&v>=0&&v<=365,controlRadius:v=>Number.isInteger(v)&&v>=1&&v<=20,wanderChance:v=>Number.isInteger(v)&&v>=0&&v<=100,campChance:v=>Number.isInteger(v)&&v>=0&&v<=100,cheatLeave:isFlag,cheatReveal:isFlag,cheatReset:isFlag,
     worldSeed:v=>typeof v==='string'&&v.trim().length>=1&&v.length<=64
   };
   const savedSettings=await host.storyStorage.get(SETTINGS_KEY);
@@ -1472,7 +1474,7 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     const darkHere=!litAt(l,state.active.x,state.active.y);
     const lines=[current.place.name,l.name+(current.levels.length>1?' ('+(state.active.level+1)+' of '+current.spec.levels.length+')':''),
       (l.overground?(current.daylight?'Open sky, daylight':'Open sky, night'):darkHere?'Dark here':'Lit here')+(carrying()?', you carry a light':'')+(darkRange()?', darkvision '+darkRange()*2+' m':''),
-      'Time inside: '+minutesSpent()+' min ('+state.active.steps+' steps of '+settings.stepSeconds+' s)'];
+      'Time inside: '+minutesSpent()+' min ('+state.active.steps+' steps of '+settings.stepSeconds+' s)'+(Number.isInteger(state.active.camped)&&state.active.camped>0?', camped '+state.active.camped+' min':'')];
     if(t)lines.push(t.kind==='stairs-down'?'Stairs lead down here.':t.kind==='stairs-up'?'Stairs lead up here.':'A way on: '+t.kind+'.');
     else if(atEntrance())lines.push('The way out is here.');
     const p=pendingSpot(),s=spotHere();
@@ -1484,7 +1486,7 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     const st=stanceOf();if(st)lines.push(st.kind==='stealth'?'Sneaking.':'Running.');
     const chase=chaseList(),hunters=spotsOf(state.active.level).filter(t=>chase.has(t.uid)&&hunts(t)&&seenFoe(t)).map(t=>t.name);
     if(hunters.length)lines.push('Hunted by '+[...new Set(hunters)].join(', ')+'.');
-    if(visitRecord().cleared)lines.push('Cleared.');
+    if(visitRecord().cleared)lines.push(atEntrance()||p?'Cleared.':'Cleared. Leave walks you back out from here.');
     if(p){}
     else if(s?.kind==='chest')lines.push(article(s.name)+(lootOf(s)&&!has('looted',s.uid)?', opened':'')+(s.locked&&!has('unlocked',s.uid)?', locked'+(s.lockKey&&hasKey(s.lockKey)?' (you have its key)':''):'')+(s.trapped&&has('found',s.uid)&&!has('disarmed',s.uid)?', trapped':'')+'.');
     return lines.join('\n');
@@ -1684,15 +1686,21 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
   }
   // Stepping onto an encounter: the visit waits, and EFD-Base hands the encounter to the narrative.
   // v0.12.0: an encounter ends Stealth or Run; chased says it hunted the protagonist down, moving how they went.
-  async function trigger(s:Spot,ambush:boolean,chased=false){
+  // v0.14.0: a foe that found the camp is not broadcast; the packet goes back to EFD-Base with the camp reply, which
+  // hands it over after the clock has moved (camp, asleep, watch say how it finds the protagonist).
+  async function trigger(s:Spot,ambush:boolean,chased=false,camp?:{asleep:boolean;watch?:any}){
     const moving=stanceOf()?.kind==='stealth'?'sneaking':stanceOf()?.kind==='run'?'running':undefined;
     state.active={...state.active,pending:{uid:s.uid},stance:null};
     if(ambush)mark('found',s.uid);
     await save();
     const l=loadLevel(state.active.level);
-    try{await host.messaging.broadcast({type:'efd-dungeons/encounter',protocol:1,uid:s.uid,id:s.id,name:s.name,kind:s.kind,grade:gradeOf(s),boss:!!s.boss,ambush,...(s.stance?{stance:s.stance}:{}),...(chased?{chased:true}:{}),...(moving?{moving}:{}),
-      place:current!.place.name,level:l.name,dark:!litAt(l,state.active.x,state.active.y)&&!carrying()&&!darkRange()},BASE_CHANNEL);}catch(error){log('Encounter hand-off: '+String(error));}
-    log('Encounter: '+s.name+' ('+gradeOf(s)+(s.boss?', boss':'')+(ambush?', ambush':'')+(chased?', hunted you down':'')+(s.stance?', '+s.stance:'')+').');
+    const packet={type:'efd-dungeons/encounter',protocol:1,uid:s.uid,id:s.id,name:s.name,kind:s.kind,grade:gradeOf(s),boss:!!s.boss,ambush,...(s.stance?{stance:s.stance}:{}),...(chased?{chased:true}:{}),...(moving?{moving}:{}),
+      ...(camp?{camp:true,asleep:camp.asleep===true,...(camp.watch?{watch:camp.watch}:{})}:{}),
+      place:current!.place.name,level:l.name,dark:!litAt(l,state.active.x,state.active.y)&&!carrying()&&!darkRange()};
+    log('Encounter: '+s.name+' ('+gradeOf(s)+(s.boss?', boss':'')+(ambush?', ambush':'')+(chased?', hunted you down':'')+(camp?', found the camp':'')+(s.stance?', '+s.stance:'')+').');
+    if(camp)return packet;
+    try{await host.messaging.broadcast(packet,BASE_CHANNEL);}catch(error){log('Encounter hand-off: '+String(error));}
+    return packet;
   }
   const spend=(seconds:number)=>{state.active={...state.active,extra:(state.active.extra??0)+seconds};};
   // ---------- Stealth, running and moving encounters (v0.12.0, concept/dungeon-stealth.md, Christian 2026-12-11) ----------
@@ -2095,7 +2103,10 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     return state.active.steps;
   }
   // Leave on the way out (or anywhere with the Leave cheat); Flee everywhere else, so nobody is ever stuck inside.
-  const exitOf=()=>atEntrance()||flag('cheatLeave')?{kind:'leave',text:'Leave'}:{kind:'flee',text:'Flee'};
+  // v0.14.0 (Christian 2026-12-11): once the place is cleared, Leave works from anywhere too (not while an encounter
+  // waits): the walk back along the shortest way out takes its steps, and nothing is forgotten.
+  const leaveFree=()=>atEntrance()||flag('cheatLeave')||visitRecord().cleared===true&&!state.active?.pending;
+  const exitOf=()=>leaveFree()?{kind:'leave',text:'Leave'}:{kind:'flee',text:'Flee'};
   function traversalHere(){if(!current||!state.active)return undefined;const l=loadLevel(state.active.level);return tileAt(l,state.active.x,state.active.y);}
   // Tile art (v0.11.0, concept/dungeon-art.md): the keys of every cell come from the engine's artGrid (ground, walls,
   // features, rims, decor, lights, traversals) by the place's look; lootables, encounters, traps and doors go on top.
@@ -2195,11 +2206,14 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
       const keys=[...art[y][x]];for(const k of objects.get(idx)??[])if(v==='v'||k.startsWith('door.')||k.startsWith('loot.'))keys.push(k);
       artCells.push(keys.map(idOf));
     }
+    // v0.15.0 (EFD-Base Cheats): open = per window cell '1' where a teleport may land (teleportable), else '0'.
+    let open='';
+    for(let y=minY;y<minY+VIEW;y++)for(let x=minX;x<minX+VIEW;x++)open+=teleportable(x,y)?'1':'0';
     const t=traversalHere();
-    return {type:'efd-dungeons/frame',protocol:1,active:true,art:{keys:keyList,cells:artCells},vis,place:current.place.name,level:state.active.level,levelKey:current.key+':'+current.spec.seed+':'+state.active.level,
+    return {type:'efd-dungeons/frame',protocol:1,active:true,art:{keys:keyList,cells:artCells},vis,open,place:current.place.name,level:state.active.level,levelKey:current.key+':'+current.spec.seed+':'+state.active.level,
       x:px,y:py,minX,minY,size:VIEW,cells,moves,stairs:t&&!state.active.pending?{kind:t.kind,text:t.kind==='stairs-up'?'Go up':'Go down'}:null,sides,keys:visitRecord().keys.length,light:{available:lightItem,on:lightOn},
       stance:{stealth:stanceOf()?.kind==='stealth',run:stanceOf()?.kind==='run',locked:stanceLocked()||!!state.active.pending},
-      scene:state.active.pending?null:sceneData(),cleared:visitRecord().cleared===true,actions:actions(),pending:state.active.pending?{name:pendingSpot()?.name??''}:null,canLeave:atEntrance()||flag('cheatLeave'),exit:exitOf(),info:infoText(),minutes:minutesSpent()};
+      scene:state.active.pending?null:sceneData(),cleared:visitRecord().cleared===true,actions:actions(),pending:state.active.pending?{name:pendingSpot()?.name??''}:null,canLeave:leaveFree(),exit:exitOf(),camp:campState(),info:infoText(),minutes:minutesSpent()};
   }
   async function sendFrame(target=baseId){
     if(!target)return;
@@ -2222,6 +2236,59 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     if(busy)return;busy=true;
     try{await work();reportTime();}catch(error){log(String(error));try{await host.ui.toast('Dungeon: '+String((error as any)?.message??error),{type:'warning'});}catch{}}
     finally{busy=false;}
+  }
+
+  // ---------- Camping (v0.14.0, Christian 2026-12-11) ----------
+  // EFD-Base's Camp row works inside too (Enter, Wait, Sleep). EFD-Base owns the clock and the rest; this script only
+  // says whether and when a foe finds the camp: only the encounters of this level that roam (live, seen or not hidden,
+  // not hazards, not the boss, who keeps to its lair), and only those that can walk here (no closed door between). Per
+  // hour each one finds the camp by Camp encounter chance, times reach / its walking steps (reach = twice the control
+  // radius, at most 1), so a camp far from everyone is quieter; once every roaming foe here is beaten, nothing comes.
+  // Not while an encounter waits or something hunts the protagonist. The foe stands next to the camp and the encounter
+  // waits like any other (Defeated / Avoided); camp minutes are not dungeon steps (EFD-Base moves the clock itself).
+  function campState(){
+    if(!current||!state.active)return {ok:false};
+    const why=state.active.pending?'An encounter waits.':chaseList().size?'Something is hunting you.':'';
+    return why?{ok:false,why}:{ok:true};
+  }
+  function campRoamers(){
+    const l=loadLevel(state.active.level),dist=stepsFromMe(4096),reach=2*settings.controlRadius,out:{s:Spot;w:number}[]=[];
+    for(const s of spotsOf(state.active.level)){
+      if(!movable(s)||!seenFoe(s)||s.boss)continue;
+      const d=dist.get(s.y*l.W+s.x);if(d===undefined)continue;
+      out.push({s,w:Math.min(1,reach/Math.max(1,d))});
+    }
+    return out;
+  }
+  const chance=()=>(host.random.int(1,1000000)-1)/1000000;
+  async function camp(data:any){
+    if(!current||!state.active)throw new Error('Not in a dungeon.');
+    const st=campState();if(!st.ok)throw new Error(st.why??'You cannot camp here now.');
+    const minutes=Math.round(Number(data.minutes));if(!Number.isInteger(minutes)||minutes<1||minutes>1440)throw new Error('Camp takes 1 to 1440 minutes.');
+    const hours=Array.isArray(data.hours)?data.hours:[];
+    const roamers=campRoamers(),c=settings.campChance/100;
+    let hit:{s:Spot;minute:number;hour:number}|undefined;
+    for(let h=0;h*60<minutes&&!hit&&roamers.length&&c>0;h++){
+      const len=Math.min(60,minutes-h*60),p=(1-roamers.reduce((q,r)=>q*(1-c*r.w),1))*len/60;
+      if(chance()>=p)continue;
+      let x=chance()*roamers.reduce((a,r)=>a+r.w,0),s=roamers[roamers.length-1].s;
+      for(const r of roamers){x-=r.w;if(x<0){s=r.s;break;}}
+      hit={s,minute:h*60+Math.max(1,Math.ceil(chance()*len)),hour:h};
+    }
+    const used=hit?hit.minute:minutes;
+    // Camping ends Stealth or Run; nobody noticed anybody meanwhile.
+    state.active={...state.active,camped:(Number.isInteger(state.active.camped)?state.active.camped:0)+used,stance:null,near:[],noise:null};
+    let encounter:any=null;
+    if(hit){
+      const l=loadLevel(state.active.level),shut=shutEdges(state.active.level),px=state.active.x,py=state.active.y,blocked=occupied(hit.s);
+      const next=DIRS.map(([dx,dy])=>[px+dx,py+dy]).filter(([x,y])=>walkable(cell(l,x,y))&&!shut.has(edgeKey(px,py,x,y))&&!blocked.has(y*l.W+x)&&cell(l,x,y)!=='E'&&!/[0-9]/.test(cell(l,x,y)));
+      if(next.length){const [x,y]=next[0];setPos(hit.s,x,y);}
+      const hour=plain(hours[hit.hour])?hours[hit.hour]:{};
+      const watch=plain(hour.watch)?(hour.watch.protagonist===true?{protagonist:true}:typeof hour.watch.by==='string'?{by:hour.watch.by.slice(0,120)}:undefined):undefined;
+      encounter=await trigger(hit.s,false,false,{asleep:hour.asleep===true,...(watch?{watch}:{})});
+    }else await save();
+    log((data.kind==='sleep'?'Slept':'Waited')+' in '+current.place.name+' for '+used+' minutes'+(hit?' until '+hit.s.name+' found the camp':'')+' ('+roamers.length+' roaming foe(s) on this level).');
+    return {minutes:used,encounter};
   }
 
   // ---------- Walking ----------
@@ -2251,6 +2318,25 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     state.active={...state.active,x,y,steps:state.active.steps+1};
     computeView();await passive();return 'moved';
   }
+  // ---------- Teleport (v0.15.0, Christian 2026-12-11) ----------
+  // With EFD-Base's Cheats on, a click on a Local Map tile outside the moves asks "Teleport to: X,Y". A teleport lands
+  // only on a known floor tile of this level (seen, in sight or shown by the reveal cheat) without a live foe or an
+  // armed trap, never while an encounter waits. It is not a turn: no steps (so no time), foes stay where they are, no
+  // passive Perception; hunters lose the protagonist (as on the stairs).
+  function teleportable(x:number,y:number){
+    if(!current||!state.active||state.active.pending)return false;
+    const l=loadLevel(state.active.level);
+    if(x<0||y<0||x>=l.W||y>=l.H||x===state.active.x&&y===state.active.y)return false;
+    const idx=y*l.W+x;if(!(visible.has(idx)||l.seen[idx]||flag('cheatReveal'))||!walkable(cell(l,x,y)))return false;
+    return !spotsOf(state.active.level).some(s=>s.x===x&&s.y===y&&(liveFoe(s)||armedTrap(s)));
+  }
+  async function teleport(x:number,y:number){
+    if(!current||!state.active){await paintAll();return;}
+    if(!teleportable(x,y)){await paintAll();return;}
+    state.active={...state.active,x,y,chase:[],near:[]};
+    log('Teleported to '+x+','+y+' on '+loadLevel(state.active.level).name+'.');
+    computeView();remember();await save();await paintAll();
+  }
   async function takeTraversal(){
     if(!current||!state.active){await paintAll();return;}
     if(state.active.pending){await paintAll();return;}
@@ -2265,8 +2351,11 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
   }
   async function leave(fled?:{steps:number}){
     if(!current||!state.active){await paintAll();return;}
-    if(!fled&&!atEntrance()&&!flag('cheatLeave')){await paintAll();return;}
+    if(!fled&&!leaveFree()){await paintAll();return;}
     if(fled)state.active={...state.active,steps:state.active.steps+fled.steps,pending:null};
+    // v0.14.0: Leave from a cleared place walks the way out (the Leave cheat still leaves at once).
+    let walked=0;
+    if(!fled&&!atEntrance()&&!flag('cheatLeave')){walked=wayOut();state.active={...state.active,steps:state.active.steps+walked};}
     const total=minutesSpent(),told=Number.isInteger(state.active.reported)?state.active.reported:0,minutes=Math.max(0,total-told),place=current.place.name;
     remember();
     // Fleeing costs the progress (Christian 2026-12-08): the place forgets what was mapped, and foes beaten there come
@@ -2275,11 +2364,12 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     // (v0.9.0) Beaten bosses stay beaten; the time of leaving starts the restock wait.
     const visit=visitRecord();
     if(fled){visit.seen={};restock();visit.fled=(Number.isInteger(visit.fled)?visit.fled:0)+1;}
-    if(Number.isFinite(current.enteredAt))visit.leftAt=current.enteredAt+total;
+    if(Number.isFinite(current.enteredAt))visit.leftAt=current.enteredAt+total+(Number.isInteger(state.active.camped)?state.active.camped:0);
     state.active=null;await save();current=null;visible=new Set();
     await sendFrame();
-    try{await host.messaging.broadcast({type:'efd-dungeons/left',protocol:1,place,minutes,total,...(fled?{fled:true,wayOut:fled.steps}:{})},BASE_CHANNEL);}catch(error){log('Leave report: '+String(error));}
-    log((fled?'Fled ':'Left ')+place+' after '+total+' minutes'+(fled?' ('+fled.steps+' steps back to the way out)':'')+'.');
+    try{await host.messaging.broadcast({type:'efd-dungeons/left',protocol:1,place,minutes,total,...(fled?{fled:true,wayOut:fled.steps}:{}),...(walked?{walked}:{})},BASE_CHANNEL);}catch(error){log('Leave report: '+String(error));}
+    log((fled?'Fled ':'Left ')+place+' after '+total+' minutes'+(fled?' ('+fled.steps+' steps back to the way out)':walked?' (walked '+walked+' steps back out of the cleared place)':'')+'.');
+    if(walked)await toast(place+' is cleared: you walk back out ('+walked+' steps).');
   }
   // Flee (v0.5.0, Christian 2026-12-08): leave from anywhere; the run back along the way out takes its steps, and the
   // place forgets what was mapped (see leave).
@@ -2353,9 +2443,17 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     // The Local Map in EFD-Base (v0.4.0): a frame on request, a step to a neighbour, the stairs here, Leave.
     if(data.type==='efd-dungeons/frame-request'){baseId=sender;void run(async()=>{await restore(typeof data.daylight==='boolean'?data.daylight:undefined);await sendFrame(sender);});return;}
     if(data.type==='efd-dungeons/step'&&Number.isInteger(data.dx)&&Number.isInteger(data.dy)){baseId=sender;void run(()=>step(data.dx,data.dy));return;}
+    if(data.type==='efd-dungeons/teleport'&&Number.isInteger(data.x)&&Number.isInteger(data.y)){baseId=sender;void run(()=>teleport(data.x,data.y));return;}
     if(data.type==='efd-dungeons/stairs'){baseId=sender;void run(takeTraversal);return;}
     if(data.type==='efd-dungeons/leave'){baseId=sender;void run(()=>leave());return;}
     if(data.type==='efd-dungeons/flee'){baseId=sender;void run(flee);return;}
+    // v0.14.0: Wait or Sleep from EFD-Base's Camp row -> efd-dungeons/camped {ok, minutes, encounter|null, error}.
+    if(data.type==='efd-dungeons/camp'&&typeof data.requestId==='string'&&data.requestId.length<=100){
+      baseId=sender;
+      const reply=(packet:any)=>Promise.resolve(host.messaging.send(sender,{type:'efd-dungeons/camped',protocol:1,requestId:data.requestId,...packet},CHANNEL)).catch((error:any)=>log('Camp reply: '+String(error)));
+      void (async()=>{if(busy)throw new Error('The dungeon is busy.');busy=true;try{await restore();return await camp(data);}finally{busy=false;}})().then(async(result:any)=>{await reply({ok:true,...result});await sendFrame(sender);},error=>{log('Camp: '+String(error));return reply({ok:false,error:String((error as any)?.message??error)});});
+      return;
+    }
     if(data.type==='efd-dungeons/stance'&&typeof data.kind==='string'&&typeof data.on==='boolean'){baseId=sender;void run(()=>setStance(data.kind,data.on));return;}
     if(data.type==='efd-dungeons/light'&&typeof data.on==='boolean'){baseId=sender;lightOn=data.on;void run(async()=>{if(current&&state.active){computeView();remember();}await paintAll();});return;}
     // Inspect (for tests and debugging): the encounters and chests of the active level with what happened to them.

@@ -34,6 +34,7 @@ This is a **beta**. Expect rough edges, and keep backups of stories you care abo
 - [Encounters](#encounters)
 - [Dungeons](#dungeons)
   - [Turns, stealth and running](#turns-stealth-and-running)
+  - [Camping in a dungeon](#camping-in-a-dungeon)
 - [Promotion](#promotion)
 - [Right-click menu](#right-click-menu)
 - [What the AI reads](#what-the-ai-reads)
@@ -235,7 +236,7 @@ Visit..., Explore, Camp Enter and encounters from the map (while travelling, cam
 While you play, the suite keeps track for you:
 - **Time**: after every story response, it asks the AI how much time the response itself narrated and moves the clock by that. What you typed counts as your intent, not as something that happened: "we wait for nightfall" passes time only once the response tells of the wait. Undo and retry take that time back.
 - **Sleep in the story** counts as sleep, also a night that spans several turns (falling asleep, sleeping on, waking at dawn). It cures Exhaustion like sleeping in camp.
-- **Story time**: the AI also says what time of day the story itself suggests. When that is more than an hour away from the clock (for example the story speaks of dusk while the clock says noon), a **Story time** decision asks whether to **Sync to** that time (the clock moves; moving forward counts as story time for weather and status effects, moving back undoes nothing) or **Keep tracked time** (it asks again only if the gap grows by another hour). You can also **Postpone Decision**.
+- **Story time**: the AI also says what time of day the story itself suggests. When that is more than an hour away from the clock (for example the story speaks of dusk while the clock says noon), a **Story time** decision asks whether to **Sync to** that time (the clock moves; moving forward counts as story time for weather and status effects, moving back undoes nothing) or **Keep tracked time** (it asks again only if the gap grows by another hour). You can also **Postpone Decision**. A postponed question belongs to the turn that asked it: once the story has moved the clock on, **Sync** and **Keep** change nothing, and the next turn asks again if the story and the clock still differ. A later turn whose time fits the clock removes the old question.
 - **Weather** changes as time passes and is written into the Author's Note.
 - **Leaving a settlement** in the story ends the scene, so the next Visit starts fresh.
 - **Encounters** can happen during story time too (see [Encounters](#encounters)).
@@ -470,9 +471,10 @@ Caves, crypts, barrows, vaults, temples, mines, strongholds, ruins, cemeteries, 
 
 1. Stand on a tile with an explorable place. The map's Tile row shows **Enter**.
 2. The map switches to the **Local Map** of the place. Click a green-bordered neighbour to step there, as on the world map.
-3. **Go down** / **Go up** on stairs. **Leave** at the way out. Anywhere else, **Flee** runs you back out (you are never stuck; the place forgets your map and beaten foes return, but loot stays taken).
+3. **Go down** / **Go up** on stairs. **Leave** at the way out. Anywhere else, **Flee** runs you back out (you are never stuck; the place forgets your map and beaten foes return, but loot stays taken). Once the place is **cleared**, **Leave** works from anywhere: you walk back out along the shortest way (its steps pass on the clock) and the place remembers everything.
 4. The **View** switch shows the Global Map while you are inside, to look only.
 5. **Explore** steps into the story right where you stand: a new chapter describes the spot, its light and what you can see from there (foes, lootables, doors, stairs), and nothing the map doesn't show. Play on in the story, then open the map again to walk on; the Local Map is where you left it. Not while an encounter waits.
+6. **Camp** works inside too: see [Camping in a dungeon](#camping-in-a-dungeon).
 
 **What you see**: black is unseen, dim is seen before, full colour is in sight now. Blue is stairs, green the way out. Sight is always limited: light sources on the level, your own light (tick **Light** when you carry a torch or lantern), or darkvision for Deep Dwarfs, Drow and Night Goblins.
 
@@ -501,10 +503,19 @@ Two checkboxes under the Local Map change how you move. Only one can be on at a 
 
 Hidden checks earn practice like any other check, without a practice line on the skill check.
 
+### Camping in a dungeon
+
+The Local Map has its own **Camp** row with **Enter**, **Wait** and **Sleep**, which work like on the world map: **Enter** opens a new chapter with you resting at your spot, and **Wait** and **Sleep** pass the time you choose, with the same sleep window and night watches as an outdoor camp.
+
+- **Only the dungeon's own foes can find you**, never the region's encounters. A foe that comes is one of the foes still roaming this level: not the boss (it keeps to its lair), not hidden ambushers (they stay put), and none behind a closed door. Foes close by are more likely to come than far ones. Once every roaming foe on the level is beaten, nobody comes, so a cleared level is a safe place to rest.
+- **The chance**: each roaming foe finds your camp by the **Camp encounter chance** per hour (10 % by default), and less when it is far away. The foe then stands next to you and the encounter starts in the story, saying whether you were asleep, on watch or awake. Afterwards choose **Defeated** or **Avoided** as usual.
+- Not while an encounter waits or a foe is hunting you: shake it off first.
+
 ### Dungeon settings
 
 - **Step time**, **Sight range**, **Light radius**, **Darkvision range**, **Restock (days)**.
 - **Control radius** (5 steps): how close you can come before a foe notices you. **Wander chance** (33 %): how often a foe that isn't hunting you moves.
+- **Camp encounter chance** (10 %): the chance per hour of Wait or Sleep that a roaming foe close by finds your camp (see [Camping in a dungeon](#camping-in-a-dungeon)).
 - **World seed**: every story gets its own dungeon layouts. Change it for new ones.
 - **Cheat: Leave from anywhere**, **Cheat: Show the whole level**, **Cheat: Reset button**.
 
@@ -554,6 +565,7 @@ These entries are rewritten by the scripts. **Edit them through the EFD dialogs,
 Each module has its own cheat setting, off by default:
 
 - **Base: Cheats**: every move takes one minute, night does not stop you, no rations are used, **Teleport to...** moves you anywhere, and the Tile Info section of the EFD sidebar shows the Current Scene line of the Author's Note.
+  - **Teleport by click**: click a tile outside your move options and a small dialog asks **Teleport to: X,Y** with **Teleport** and **Cancel**. On the world map this works on any tile you could walk on (not water or other impassable tiles); hovering shows *Teleport to:* and a crosshair. In a dungeon, on the Local Map, it works on any floor tile you have already seen (or the whole level with the Dungeons cheat *Show the whole level*), but not onto a foe or an armed trap. A teleport passes no time and rolls no encounter. On the world map the weather is rolled for your new surroundings and the scene of the old tile ends. In a dungeon, foes do not move and anything hunting you loses you. Not possible while an encounter waits in a dungeon, while an interrupted journey or passage waits for **Continue**, or on the world map during a dungeon visit.
 - **Character, Relationships: Cheats**: edit values freely. Character cheats also stop practice marks.
 - **Inventory: Cheats**: add and edit items by hand (Add Item sheet, Edit button), change the coin purse and rations by hand, and generate another starting kit.
 - **Journal: Cheat**: the Story content sheet.

@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 0d6a8f3e-7b21-4c59-9e14-a3f5b8c27d90
 name: EFD-Encounter
-version: 0.17.0
+version: 0.18.0
 author: EFD
 description: Encounters for EFD timed actions, with hourly rolls from the tile danger of EFD-Base, the encounter table of EFD-Encounter-Data and an introduction written into the story; requires EFD-Core v0.37.0 and EFD-Base v0.95.0.
 memoryLimit: 32
 ---*/
-/* EFD-Encounter v0.17.0 - encounters for EFD timed actions and narrative time: hourly rolls from the tile danger EFD-Base reports, the encounter table of EFD-Encounter-Data, and an introduction written through EFD-Core into the story. Requires EFD-Core v0.17.0 (v0.42.0 for chapter:true), EFD-Base v0.95.0 (v0.113.0 for narrative encounters) and EFD-Encounter-Data v0.2.0 (v0.3.0 for where.weather and placeChance); the end question (v0.13.0) needs EFD-Core v0.33.0, its Encounter resolved decision (v0.14.0) EFD-Core v0.37.0. */
+/* EFD-Encounter v0.18.0 - encounters for EFD timed actions and narrative time: hourly rolls from the tile danger EFD-Base reports, the encounter table of EFD-Encounter-Data, and an introduction written through EFD-Core into the story. Requires EFD-Core v0.17.0 (v0.42.0 for chapter:true), EFD-Base v0.95.0 (v0.113.0 for narrative encounters) and EFD-Encounter-Data v0.2.0 (v0.3.0 for where.weather and placeChance); the end question (v0.13.0) needs EFD-Core v0.33.0, its Encounter resolved decision (v0.14.0) EFD-Core v0.37.0. */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.17.0',SETTINGS_KEY='efd-encounter-settings-v1',STATE_KEY='efd-encounter-state-v1',ACTIVE_KEY='efd-encounter-active-v1';
+  const VERSION='0.18.0',SETTINGS_KEY='efd-encounter-settings-v1',STATE_KEY='efd-encounter-state-v1',ACTIVE_KEY='efd-encounter-active-v1';
   // Active encounter (v0.6.0): the last encounter written into the story, kept in historyStorage so undo takes it back.
   // EFD-Character asks for it to offer its sheet as the target of a skill check. It lapses ACTIVE_HOURS of story time later.
   const ACTIVE_HOURS=12;
@@ -665,7 +665,10 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     const entry=record.entry,scene=record.scene;
     const description=entry.entryId?(await sheetText(entry.entryId))||entry.summary||entry.name:entry.summary??entry.name;
     const result=await core.analyze(INTRO_INSTRUCTIONS,{
-      scene:{dungeon:true,activity:(scene.moving==='sneaking'?'sneaking through ':scene.moving==='running'?'running through ':'exploring ')+scene.place,where:scene.place+', '+scene.level,region:scene.region,...(scene.dark?{dark:true}:{}),timeOfDay:scene.timeOfDay,date:scene.date,time:scene.time},
+      scene:{dungeon:true,activity:scene.camp?dungeonCampActivity(scene):(scene.moving==='sneaking'?'sneaking through ':scene.moving==='running'?'running through ':'exploring ')+scene.place,where:scene.place+', '+scene.level,region:scene.region,...(scene.dark?{dark:true}:{}),
+        // v0.18.0: a foe of the place found the camp inside it (EFD-Dungeons 0.14.0 through Base 0.159.0).
+        ...(scene.camp?{camp:true,...(scene.asleep?{asleep:true}:{}),...(scene.watch?{watch:scene.watch.protagonist?{protagonist:true}:{by:scene.watch.by,...(record.fortune==='misfortune'?{surprised:true}:{})}}:{})}:{}),
+        timeOfDay:scene.timeOfDay,date:scene.date,time:scene.time},
       ...(record.party?.length?{party:record.party}:{}),
       encounter:{name:entry.name,kind:record.kind,description,stance:record.stance,group:record.group,fortune:record.fortune,...(scene.boss?{boss:true}:{}),...(scene.ambush?{ambush:true}:{}),...(scene.chased?{chased:true}:{}),people:entry.races==='region'?'people of the region':entry.races==='city'?'people of the settlement':undefined}
     },{maxTokens:768});
@@ -674,6 +677,12 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     return text;
   }
   const SCENE_TEXT=(v:any,max=160)=>typeof v==='string'&&v.length<=max;
+  // v0.18.0: resting in a makeshift camp inside the place: awake, asleep, or on watch while the others sleep.
+  function dungeonCampActivity(scene:any){
+    if(scene.watch?.protagonist)return 'keeping watch over a makeshift camp inside '+scene.place+' while the others sleep';
+    if(scene.asleep)return 'asleep in a makeshift camp inside '+scene.place;
+    return 'resting in a makeshift camp inside '+scene.place+', awake';
+  }
   async function stage(packet:any){
     const sc=packet.scene;
     if(typeof packet.id!=='string'||!plain(sc)||!SCENE_TEXT(sc.place)||!SCENE_TEXT(sc.level)||!(sc.region===undefined||SCENE_TEXT(sc.region))||!(sc.timeOfDay===undefined||TIMES.includes(sc.timeOfDay)))throw new Error('Invalid stage request.');
@@ -691,9 +700,11 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     const rollId=host.uuid();pending.clear();
     const scene={place:sc.place,level:sc.level,region:sc.region,timeOfDay:sc.timeOfDay,date:sc.date,time:sc.time,dark:sc.dark===true,boss:sc.boss===true,ambush:sc.ambush===true,...(placed?{stance:placed}:{}),
       // v0.17.0 (EFD-Dungeons 0.12.0 through Base 0.157.0): it hunted the protagonist down; they were sneaking or running.
-      ...(sc.chased===true?{chased:true}:{}),...(sc.moving==='sneaking'||sc.moving==='running'?{moving:sc.moving}:{})};
+      ...(sc.chased===true?{chased:true}:{}),...(sc.moving==='sneaking'||sc.moving==='running'?{moving:sc.moving}:{}),
+      // v0.18.0 (EFD-Dungeons 0.14.0 through Base 0.159.0): it found the camp; asleep, and who keeps watch.
+      ...(sc.camp===true?{camp:true,asleep:sc.asleep===true,...(plain(sc.watch)&&sc.watch.protagonist===true?{watch:{protagonist:true}}:plain(sc.watch)&&SCENE_TEXT(sc.watch.by,120)?{watch:{by:sc.watch.by}}:{})}:{})};
     // When the introduction cannot be written, this line opens the scene instead (v0.12.1).
-    const fallback=(scene.ambush?'Without warning, in ':'In ')+scene.place+' ('+scene.level+'), '+(scene.chased?entry.name+' catches up with you':'you come upon '+entry.name)+(scene.boss?', the master of this place':placed==='friendly'?', who means you no harm':placed==='neutral'?', who keeps a wary distance':'')+'.';
+    const fallback=(scene.ambush?'Without warning, in ':'In ')+scene.place+' ('+scene.level+'), '+((scene as any).camp?entry.name+' comes upon your camp':scene.chased?entry.name+' catches up with you':'you come upon '+entry.name)+(scene.boss?', the master of this place':placed==='friendly'?', who means you no harm':placed==='neutral'?', who keeps a wary distance':'')+'.';
     const record:any={rollId,activity:'dungeon',entry,kind:entry.kind,stance,group,fortune,party,scene,seed:fallback,intro:undefined};
     record.intro=writeIntro(record);record.intro.catch(()=>{});
     pending.set(rollId,record);
