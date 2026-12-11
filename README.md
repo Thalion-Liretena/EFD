@@ -169,6 +169,7 @@ Walking on from one place to another inside the same settlement continues the sc
 - **Travel animation**: instant or normal.
 - **Weather effects**: draw the weather on the map, or not.
 - **Core sleep**: 6 to 9 hours, the deep-sleep part of every night in camp.
+- **Travel Speed**: *fast* halves the time of every move on the map (after weather and roads) and of every Fast Travel trip; fares stay the same.
 - **Cheats**: see [Cheats](#cheats).
 - **Sync Map**: reload the map data from EFD-Map (after updating it).
 

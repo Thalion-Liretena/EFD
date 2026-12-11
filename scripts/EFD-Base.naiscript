@@ -2,13 +2,13 @@
 compatibilityVersion: naiscript-1.0
 id: 37670e83-f0ee-4d28-9826-853ec1e0e543
 name: EFD-Base
-version: 0.153.0
+version: 0.154.0
 author: EFD
 description: EFD map foundation with central script registration; requires EFD-Core v0.13.0, EFD-Theme and EFD-Map v0.2.0; rolls encounters through EFD-Encounter when it is enabled.
 memoryLimit: 128
 ---*/
 /*
- * EFD-Base v0.153.0
+ * EFD-Base v0.154.0
  * Map with a fixed centered 11x11 viewport. Requires EFD-Core, EFD-Theme and EFD-Map.
  * Reads the EFD World (the map definition), the tiles, climate zones and the travel and weather rules from EFD-Map
  * (in parts, once per session, never stored; in the Lorebook they slowed context building). Reads the Suite category
@@ -1672,7 +1672,7 @@ function createEfdWeather(){
   };
 
   // BEGIN BASE SETTINGS
-  const baseSettings = {"elements":[{"id":"currentDate","type":"textInput","caption":"Current Date","defaultValue":"1208-04-11","placeholder":"YYYY-MM-DD"},{"id":"currentTime","type":"textInput","caption":"Current Time","defaultValue":"08:13","placeholder":"HH:MM"},{"id":"travelAnimation","type":"radio","caption":"Travel animation","defaultValue":200,"options":[{"title":"instant","value":0},{"title":"normal","value":200}]},{"id":"weatherEffects","type":"radio","caption":"Weather effects","defaultValue":1,"options":[{"title":"off","value":0},{"title":"on","value":1}]},{"id":"coreSleep","type":"radio","caption":"Core sleep","defaultValue":480,"options":[{"title":"6 hours","value":360},{"title":"7 hours","value":420},{"title":"8 hours","value":480},{"title":"9 hours","value":540}]},{"id":"movementCheat","type":"checkbox","caption":"Cheats","defaultValue":[],"options":[{"title":"active","value":"active"}]},{"id":"synchronizeMap","type":"button","caption":"Sync Map"}]};
+  const baseSettings = {"elements":[{"id":"currentDate","type":"textInput","caption":"Current Date","defaultValue":"1208-04-11","placeholder":"YYYY-MM-DD"},{"id":"currentTime","type":"textInput","caption":"Current Time","defaultValue":"08:13","placeholder":"HH:MM"},{"id":"travelAnimation","type":"radio","caption":"Travel animation","defaultValue":200,"options":[{"title":"instant","value":0},{"title":"normal","value":200}]},{"id":"weatherEffects","type":"radio","caption":"Weather effects","defaultValue":1,"options":[{"title":"off","value":0},{"title":"on","value":1}]},{"id":"coreSleep","type":"radio","caption":"Core sleep","defaultValue":480,"options":[{"title":"6 hours","value":360},{"title":"7 hours","value":420},{"title":"8 hours","value":480},{"title":"9 hours","value":540}]},{"id":"travelSpeed","type":"radio","caption":"Travel Speed","defaultValue":1,"options":[{"title":"fast","value":0.5},{"title":"normal","value":1}]},{"id":"movementCheat","type":"checkbox","caption":"Cheats","defaultValue":[],"options":[{"title":"active","value":"active"}]},{"id":"synchronizeMap","type":"button","caption":"Sync Map"}]};
   // END BASE SETTINGS
   const settingsKey='efd-base-settings-v1';
   function clockDate(value:string){
@@ -1683,11 +1683,11 @@ function createEfdWeather(){
   const validTime=(value:any)=>typeof value==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
   // Movement Cheat (checkbox): ['active'] makes every allowed move take one minute, for exploring the map.
   // Core sleep (Base v0.132.0): the length of the sleep window at the end of every camp.
-  const CORE_SLEEP_OPTIONS=[360,420,480,540];
+  const CORE_SLEEP_OPTIONS=[360,420,480,540];const TRAVEL_SPEED_OPTIONS=[0.5,1];
   const validCheat=(value:any)=>Array.isArray(value)&&(value.length===0||value.length===1&&value[0]==='active');
   const savedClock=await api.v1.storyStorage.get(settingsKey);
-  let clock:any={epoch:Number.isSafeInteger(savedClock?.epoch)?savedClock.epoch:0,currentDate:clockDate(savedClock?.currentDate??'')?savedClock.currentDate:'1208-04-11',currentTime:validTime(savedClock?.currentTime)?savedClock.currentTime:'08:13',travelAnimation:[0,200].includes(savedClock?.travelAnimation)?savedClock.travelAnimation:200,weatherEffects:[0,1].includes(savedClock?.weatherEffects)?savedClock.weatherEffects:1,coreSleep:CORE_SLEEP_OPTIONS.includes(savedClock?.coreSleep)?savedClock.coreSleep:480,storyTimeCheck:[0,30,60,120].includes(savedClock?.storyTimeCheck)?savedClock.storyTimeCheck:60,...(Number.isSafeInteger(savedClock?.storyGap?.epoch)&&Number.isSafeInteger(savedClock?.storyGap?.minutes)?{storyGap:{epoch:savedClock.storyGap.epoch,minutes:savedClock.storyGap.minutes}}:{}),movementCheat:validCheat(savedClock?.movementCheat)?savedClock.movementCheat:[]};
-  if(savedClock?.currentDate!==clock.currentDate||savedClock?.currentTime!==clock.currentTime||savedClock?.travelAnimation!==clock.travelAnimation||savedClock?.weatherEffects!==clock.weatherEffects||savedClock?.coreSleep!==clock.coreSleep||savedClock?.storyTimeCheck!==clock.storyTimeCheck||JSON.stringify(savedClock?.movementCheat)!==JSON.stringify(clock.movementCheat))await api.v1.storyStorage.set(settingsKey,clock);
+  let clock:any={epoch:Number.isSafeInteger(savedClock?.epoch)?savedClock.epoch:0,currentDate:clockDate(savedClock?.currentDate??'')?savedClock.currentDate:'1208-04-11',currentTime:validTime(savedClock?.currentTime)?savedClock.currentTime:'08:13',travelAnimation:[0,200].includes(savedClock?.travelAnimation)?savedClock.travelAnimation:200,weatherEffects:[0,1].includes(savedClock?.weatherEffects)?savedClock.weatherEffects:1,coreSleep:CORE_SLEEP_OPTIONS.includes(savedClock?.coreSleep)?savedClock.coreSleep:480,travelSpeed:TRAVEL_SPEED_OPTIONS.includes(savedClock?.travelSpeed)?savedClock.travelSpeed:1,storyTimeCheck:[0,30,60,120].includes(savedClock?.storyTimeCheck)?savedClock.storyTimeCheck:60,...(Number.isSafeInteger(savedClock?.storyGap?.epoch)&&Number.isSafeInteger(savedClock?.storyGap?.minutes)?{storyGap:{epoch:savedClock.storyGap.epoch,minutes:savedClock.storyGap.minutes}}:{}),movementCheat:validCheat(savedClock?.movementCheat)?savedClock.movementCheat:[]};
+  if(savedClock?.currentDate!==clock.currentDate||savedClock?.currentTime!==clock.currentTime||savedClock?.travelAnimation!==clock.travelAnimation||savedClock?.weatherEffects!==clock.weatherEffects||savedClock?.coreSleep!==clock.coreSleep||savedClock?.travelSpeed!==clock.travelSpeed||savedClock?.storyTimeCheck!==clock.storyTimeCheck||JSON.stringify(savedClock?.movementCheat)!==JSON.stringify(clock.movementCheat))await api.v1.storyStorage.set(settingsKey,clock);
   function clockSettings(){return {elements:baseSettings.elements.map(element=>({...element,currentValue:clock[element.id]}))};}
   function formatClock(datePattern:string,timePattern:string,timeValue=clock.currentTime,dateValue=clock.currentDate){
     const date=clockDate(dateValue)!,pad=(n:number)=>String(n).padStart(2,'0');
@@ -1749,15 +1749,16 @@ function createEfdWeather(){
       else if(change.elementId==='travelAnimation'){if(![0,200].includes(change.currentValue))throw new Error('Invalid travel animation timing.');}
       else if(change.elementId==='weatherEffects'){if(![0,1].includes(change.currentValue))throw new Error('Invalid weather effects setting.');}
       else if(change.elementId==='coreSleep'){if(!CORE_SLEEP_OPTIONS.includes(change.currentValue))throw new Error('Invalid core sleep setting.');}
+      else if(change.elementId==='travelSpeed'){if(!TRAVEL_SPEED_OPTIONS.includes(change.currentValue))throw new Error('Invalid travel speed setting.');}
       else if(change.elementId==='storyTimeCheck'){if(![0,30,60,120].includes(change.currentValue))throw new Error('Invalid story time check setting.');}
       else if(change.elementId==='movementCheat'){if(!validCheat(change.currentValue))throw new Error('Invalid movement cheat setting.');}
       else throw new Error('Unknown Base setting.');
       const next={...clock,[change.elementId]:change.currentValue,...(['currentDate','currentTime'].includes(change.elementId)?{epoch:(clock.epoch??0)+1}:{})};await api.v1.storyStorage.set(settingsKey,next);clock=next;
       if(change.elementId==='weatherEffects')renderWeather?.();
-      if(change.elementId==='movementCheat')await renderMap?.();
+      if(change.elementId==='movementCheat'||change.elementId==='travelSpeed')await renderMap?.();
       // A new date or time gets the weather of that moment (the map keeps showing the snapshot time otherwise).
       if((change.elementId==='currentDate'||change.elementId==='currentTime')&&climate){try{await rollWeather();}catch(error){log('Weather: '+String(error));}await renderMap?.();}
-      try{if(!['travelAnimation','weatherEffects','coreSleep','storyTimeCheck','movementCheat'].includes(change.elementId))await syncClockNote();}finally{await status();}
+      try{if(!['travelAnimation','weatherEffects','coreSleep','travelSpeed','storyTimeCheck','movementCheat'].includes(change.elementId))await syncClockNote();}finally{await status();}
       return {currentValue:change.currentValue};
     });
     clockTail=work.then(()=>{},()=>{});return work;
@@ -2942,6 +2943,14 @@ function createEfdWeather(){
   // Cost of moving from the current tile to `tile`: weather now decides blocking, the cost averages the weather
   // now and the forecast at the arrival time of a first estimate. Memoized per clock, weather and position.
   const travelCostCache=new Map<string,any>();let travelCostStamp='',travelCostRules:any;
+  // Travel Speed (Base v0.154.0, Christian 2026-12-11): "fast" halves the final map move time, after every other
+  // modifier and outside all caps (terrain, weather, road caps). Blocked moves stay blocked. Fast Travel trips (caravan,
+  // river boat, ship) take half the time too (passageCost); their fares don't change.
+  const travelSpeed=()=>TRAVEL_SPEED_OPTIONS.includes(clock.travelSpeed)?clock.travelSpeed:1;
+  function faster(cost:any){
+    const speed=travelSpeed();if(!cost.allowed||speed===1)return cost;
+    const hours=cost.hours*speed;return {...cost,hours,minutes:Math.max(1,Math.round(hours*60))};
+  }
   function travelCost(tile:Tile|undefined){
     const cost=baseTravelCost(tile),locked=journeyLock();
     if(!locked||!tile||!cost.allowed)return cost;
@@ -2952,19 +2961,19 @@ function createEfdWeather(){
   function baseTravelCost(tile:Tile|undefined){
     const from=currentTile();
     if(!from||!tile||!position||!world||Math.abs(from.x-tile.x)+Math.abs(from.y-tile.y)!==1)return travel.step(from,tile,travelRules);
-    const stamp=[clock.currentDate,clock.currentTime,weatherState?.seed,weatherState?.snapshot?.date,weatherState?.snapshot?.time,position.tileId,position.bank?.start,clock.movementCheat?.length].join('|');
+    const stamp=[clock.currentDate,clock.currentTime,weatherState?.seed,weatherState?.snapshot?.date,weatherState?.snapshot?.time,position.tileId,position.bank?.start,clock.movementCheat?.length,travelSpeed()].join('|');
     if(stamp!==travelCostStamp||travelRules!==travelCostRules){travelCostStamp=stamp;travelCostRules=travelRules;travelCostCache.clear();}
     if(travelCostCache.has(tile.id))return travelCostCache.get(tile.id);
     const crossing=(id:string)=>crossingKind(id);
     const now={from:{now:conditionNow(from)},to:{now:conditionNow(tile)}};
-    let cost=travel.step(from,tile,travelRules,{weather:now,bank:position.bank,crossing});
+    let cost=faster(travel.step(from,tile,travelRules,{weather:now,bank:position.bank,crossing}));
     // Movement Cheat: allowed moves take one minute; blocked moves (weather, rivers, water) stay blocked.
     if(cost.allowed&&clock.movementCheat?.length)cost={...cost,hours:1/60,minutes:1};
     else if(cost.allowed&&climate&&weatherState){
       try{
         const plan=journey.plan(clock.currentDate,clock.currentTime,cost.minutes,position.y,world.height,world.latitude,position.layer==='underground');
         const at=plan.end;
-        cost=travel.step(from,tile,travelRules,{weather:{from:{...now.from,arrival:conditionAt(from,at.currentDate,at.currentTime)},to:{...now.to,arrival:conditionAt(tile,at.currentDate,at.currentTime)}},bank:position.bank,crossing});
+        cost=faster(travel.step(from,tile,travelRules,{weather:{from:{...now.from,arrival:conditionAt(from,at.currentDate,at.currentTime)},to:{...now.to,arrival:conditionAt(tile,at.currentDate,at.currentTime)}},bank:position.bank,crossing}));
       }catch(error){log('Travel forecast: '+String(error));}
     }
     travelCostCache.set(tile.id,cost);
@@ -4268,10 +4277,10 @@ function createEfdWeather(){
     return out.sort((a,b)=>a.tiles-b.tiles||a.name.localeCompare(b.name));
   }
   const passageModes=()=>(['caravan','river','sea'] as PassageMode[]).filter(mode=>passageRoutes(mode).length>0);
-  // Fare in copper and travel minutes of a route; the journey plan gives the days shown and the clock time used.
+  // Fare in copper and travel minutes of a route (halved by Travel Speed fast, Base v0.154.0); the journey plan gives the days shown and the clock time used.
   function passageCost(mode:PassageMode,tiles:number){
     const rule=travelRules.passages[mode];
-    return {copper:Math.max(rule.minimumCopper,tiles*rule.copperPerTile),minutes:Math.max(1,Math.round(tiles*rule.tileHours*60))};
+    return {copper:Math.max(rule.minimumCopper,tiles*rule.copperPerTile),minutes:Math.max(1,Math.round(tiles*rule.tileHours*travelSpeed()*60))};
   }
   function passagePlan(mode:PassageMode,minutes:number,start=clock){
     return journey.plan(start.currentDate,start.currentTime,minutes,position!.y,world!.height,world!.latitude,travelRules.passages[mode].aroundTheClock||position!.layer==='underground');
