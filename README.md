@@ -259,7 +259,7 @@ The **Character** button opens your sheet.
 - **Overview**: identity (name, race, sex, age, role, origin), persona (character, capabilities, agenda, secrets) and body. The race is chosen from the 26 races of Iskara.
 - **Attributes**: Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma, from 1 (Weak) to 5 (Exceptional). Click a name to see what it does.
 - **Skills**: 25 skills, from 0 (Untrained) to 5 (Master), each tied to one attribute. Click a name for its description. The **Skills** section of the **EFD** panel (NovelAI's right sidebar, **…** tab) lets you pick skills while you write, with your five most recently used skills.
-- **Status**: your current status effects (below), with **Drink**, **Eat**, **Treat Wounds** and **Treat Poison**.
+- **Status**: your current status effects (below), with **Drink**, **Eat**, **Treat Wounds**, **Treat Poison** and **Treat Sickness**.
 - **Confirm Character**: the checks your character must pass, **Select Region**, **Generate Starting Equipment** and **Confirm Character**. After confirmation you can no longer set attributes, skills and race by hand; from then on they improve through use (see [Getting better](#getting-better)).
 - **Import / Export**: copy your character out as text, or paste one in.
 
@@ -323,14 +323,23 @@ Every level of a negative effect is −1 on all skill checks.
 | Effect | Comes from | Goes away |
 | --- | --- | --- |
 | Thirsty, Hungry (1–3) | A midnight without water or food. | Drinking or eating. |
-| Wounded (up to 1 + Constitution) | A significant wound in the story (the AI is asked after each response), traps. One wound too many makes you **Incapacitated**. | Treat Wounds (once a day), a nightly recovery roll, **Assess Healing**. |
+| Wounded (up to 1 + Constitution) | A significant wound in the story (the AI is asked after each response), traps. One wound too many makes you **Incapacitated**. | Treat Wounds (once a day, uses medical supplies), a nightly recovery roll, **Assess Healing**. |
 | Exhausted (1–3) | 24 hours awake without 6 hours of sleep. | 6 hours of sleep in one stretch, restoring magic (**Assess Healing**). |
-| Sick (1–3) | Untreated wounds that fester. | The nightly recovery roll, **Assess Healing**. |
-| Poisoned (1–3) | Poison in the story, traps. | Treat Poison (once a day), the nightly recovery roll, **Assess Healing**. |
+| Sick (1–3) | Untreated wounds that fester. | Treat Sickness (once a day, uses medical supplies), the nightly recovery roll, **Assess Healing**. |
+| Poisoned (1–3) | Poison in the story, traps. | Treat Poison (once a day, uses medical supplies), the nightly recovery roll, **Assess Healing**. |
 | Well Rested (+1) | A full night's sleep in a settlement. | The next midnight. |
 | Incapacitated | Too many wounds. No skill checks, no travel. | Any wound healing. |
 
-Healing in the story counts when you select it and choose **Assess Healing** in the right-click menu (see [Right-click menu](#right-click-menu)). Healed wounds or poison count as that day's treatment, so they do not fester.
+### Treating with medical supplies
+
+**Treat Wounds**, **Treat Poison** and **Treat Sickness** are Medicine checks you can try once a day each. Each one needs medical supplies that fit. You must carry them, on your body or in a bag you wear. Items that are stored or dropped don't count.
+
+- Every **Medical** item in the Inventory says what it **treats**: wounds (bandages, salves, splints), poison (antidotes) or sickness (fever remedies, tonics). A bandage never treats poison.
+- A Treat button is greyed out while you carry nothing that fits, or when EFD-Inventory is not installed.
+- Clicking it opens a list of your fitting supplies. Choose one and press the **Treat** button, or press **Cancel** or close the dialog to keep everything.
+- One of the chosen item is used up, whether the check succeeds or not. A success removes 1 level, and a critical success removes 2.
+
+Healing in the story counts when you select it and choose **Assess Healing** in the right-click menu (see [Right-click menu](#right-click-menu)). Healed wounds, poison or sickness count as that day's treatment, so wounds do not fester.
 
 At each midnight you eat and drink one day of rations, unless you already did. Waiting, sleeping and travelling **on the map** inside a settlement cost no rations. When the midnight passes **in the story** (also in town), a **Meals** decision asks first: **Had food and drink** (you ate at an inn or a friend's table; no rations used) or **Deduct rations**. **Postpone Decision** keeps it for later (see [Decisions](#decisions)); moving on the map or another map action deducts them.
 
@@ -358,7 +367,7 @@ Every item row has:
 - **Edit** (only with Inventory Cheats on) and **Delete**.
 - **Repair**: try to mend it yourself with a Crafting check. A fitting tool makes it easier. Once per item per full sleep. A critical failure makes it worse.
 
-Item types: Clothing, Armor, Accessory, Bag, Weapon, Survival, Light, Tool, Consumable, Material, Valuable, Document, Other. A carried **Light** item (torch, lantern) lets you light your way in dungeons.
+Item types: Clothing, Armor, Accessory, Bag, Weapon, Survival, Light, Tool, Consumable, Medical, Material, Valuable, Document, Other. A carried **Light** item (torch, lantern) lets you light your way in dungeons. A **Medical** item (bandages, salves, antidotes, remedies) shows what it **treats** (wounds, poison and/or sickness) and is used by the Treat buttons on the Status page (see [Treating with medical supplies](#treating-with-medical-supplies)). Items you already had become Medical by their name when you update. With Inventory Cheats on, **Edit** lets you change the type and what an item treats.
 
 New items from trades, loot or the AI always arrive in **Unassigned**, so you decide where they go.
 

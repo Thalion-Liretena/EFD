@@ -17,8 +17,8 @@ Echoes of the First Dawn is released as one package with one **EFD version**. Ea
 | EFD-Base | 0.158.1 |
 | EFD-Theme | 0.32.0 |
 | EFD-Map | 0.3.2 |
-| EFD-Character | 0.24.0 |
-| EFD-Inventory | 0.20.2 |
+| EFD-Character | 0.25.0 |
+| EFD-Inventory | 0.21.0 |
 | EFD-Journal | 0.12.1 |
 | EFD-Encounter | 0.17.0 |
 | EFD-Encounter-Data | 0.8.0 |
@@ -29,6 +29,8 @@ Echoes of the First Dawn is released as one package with one **EFD version**. Ea
 | EFD-Dungeons-Theme | 0.6.0 |
 
 ### New
+
+- **Medical supplies for treatments** (Character 0.25.0, Inventory 0.21.0): the Inventory has a new item type, **Medical**. Each Medical item says what it **treats**: wounds, poison and/or sickness. The AI sets this for new items, and items you already have get it from their name. **Treat Wounds** and **Treat Poison** now need a fitting medical item that you carry. The button opens a list of your fitting supplies, you choose one and press **Treat**, and one of that item is used up. There is a new **Treat Sickness** for Sick, which works the same way. Update Character and Inventory together. See [Treating with medical supplies](README.md#treating-with-medical-supplies).
 
 - **Travelling stances** (Base 0.155.0, Encounter 0.15.0): a **Stance** row on the map with **Avoid notice**, **Normal** and **At the double**, for map moves only (not Fast Travel). Avoid notice takes × 1.2 the time and rolls Stealth: a success halves the encounter chance on the move. At the double rolls Athletics: a success takes × 0.8 the time, and the encounter chance rises by 75 % either way. A check counts until the next camp or the end of the travel. Encounter introductions and the Current Scene line say how you travelled. New Encounter settings **Avoid notice** (50 %) and **At the double** (175 %). See [Travelling stances](README.md#travelling-stances).
 

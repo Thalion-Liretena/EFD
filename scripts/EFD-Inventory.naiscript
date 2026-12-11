@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 654d6687-1edf-4ae5-836d-0c035a2b7bb0
 name: EFD-Inventory
-version: 0.20.2
+version: 0.21.0
 author: EFD
 description: Coin purse, rations, worn, dropped and stored items and custom containers for EFD, projected into the always-on Inventory lorebook entry, plus Fetch transaction (buying, selling and giving) and Fetch mending offer for selected story text, Repair with a Crafting check and fares for EFD-Base Fast Travel and found items from EFD-Dungeons; requires EFD-Core v0.25.0.
 memoryLimit: 32
 ---*/
-/* EFD-Inventory v0.20.2 - coin purse, rations, worn, dropped and stored items and custom containers, projected into the always-on Inventory lorebook entry, Fetch transaction and Fetch mending offer for selected story text, and Repair with a Crafting check. Requires EFD-Core v0.25.0. */
+/* EFD-Inventory v0.21.0 - coin purse, rations, worn, dropped and stored items and custom containers, projected into the always-on Inventory lorebook entry, Fetch transaction and Fetch mending offer for selected story text, and Repair with a Crafting check. Requires EFD-Core v0.25.0. */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.20.2',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
+  const VERSION='0.21.0',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
   const TYPES=[
     // Types tell the AI what an item is. Clothing and armor share the layers; only they and accessories can be worn on their own.
     {id:'clothing',name:'Clothing',wearable:true,layered:true},
@@ -259,6 +259,9 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     {id:'light',name:'Light',wearable:false},
     {id:'tool',name:'Tool',wearable:false},
     {id:'consumable',name:'Consumable',wearable:false},
+    // Medical (v0.21.0): bandages, salves, healing herbs, splints, antidotes. EFD-Character's Treat Wounds and Treat Poison
+    // use up one carried medical item.
+    {id:'medical',name:'Medical',wearable:false},
     {id:'material',name:'Material',wearable:false},
     {id:'valuable',name:'Valuable',wearable:false},
     {id:'document',name:'Document',wearable:false},
@@ -282,7 +285,28 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   const upgrade=(it:any)=>isObject(it)&&it.type==='container'?{...it,type:'other',container:true}:it;
 
   // ---------- Story storage ----------
-  function defaults(){return {schemaVersion:1,startingEquipment:false,coins:{gold:0,silver:0,copper:0},rations:{food:0,water:0},items:[] as any[],nextId:1,projection:{inventory:''},repairs:{} as Record<string,number>};}
+  function defaults(){return {schemaVersion:1,startingEquipment:false,coins:{gold:0,silver:0,copper:0},rations:{food:0,water:0},items:[] as any[],nextId:1,projection:{inventory:''},repairs:{} as Record<string,number>,medicalSorted:true};}
+  // Medical supplies (v0.21.0): items stored before the Medical type existed, and found items typed by older scripts, become
+  // Medical when their name says they heal. Only Consumable, Survival and Other items that hold nothing are changed.
+  const MEDICAL_WORDS=/\b(bandages?|salves?|poultices?|splints?|antidotes?|remed(y|ies)|tinctures?|ointments?|balms?|medicines?|medicinal|healing|healer'?s|herbal|physic|tourniquets?|styptics?|dressings?|lint|gauze|suture|first[- ]aid)\b/i;
+  // Treats (v0.21.0, Christian 2026-12-11): what a Medical item can treat, so a bandage never treats poison. The AI names
+  // it when an item arrives; otherwise the name and description decide, and a Medical item nothing matches treats wounds.
+  const TREATS=[{id:'wounds',name:'Wounds'},{id:'poison',name:'Poison'},{id:'sickness',name:'Sickness'}];
+  const TREAT_WORDS:Record<string,RegExp>={
+    wounds:/\b(bandages?|splints?|salves?|ointments?|balms?|poultices?|dressings?|gauze|lint|sutures?|stitch(es|ing)?|styptics?|tourniquets?|wound|wounds|first[- ]aid|healer'?s|healing)\b/i,
+    poison:/\b(antidotes?|antivenoms?|antitoxins?|theriacs?|bezoars?|charcoal|emetics?|purgatives?|poisons?|venoms?|snakebite)\b/i,
+    sickness:/\b(fevers?|feverfew|willow[- ]bark|tonics?|remed(y|ies)|cures?|physic|sickness|illness|disease|plague|cough|infections?|fester(ing)?|healer'?s|medicines?)\b/i
+  };
+  function treatsOf(it:any){
+    const given=Array.isArray(it?.treats)?TREATS.map(t=>t.id).filter(id=>it.treats.includes(id)):[];
+    if(given.length)return given;
+    const text=String(it?.name??'')+' '+String(it?.description??'');
+    const guessed=TREATS.map(t=>t.id).filter(id=>TREAT_WORDS[id].test(text));
+    return guessed.length?guessed:['wounds'];
+  }
+  const treatsText=(list:string[])=>list.join(', ');
+  const looksMedical=(it:any)=>['consumable','survival','other'].includes(it?.type)&&!it.container&&MEDICAL_WORDS.test(String(it?.name??''));
+  const sortMedical=(items:any[])=>{for(const it of items)if(looksMedical(it)){it.type='medical';it.treats=treatsOf(it);}};
   const whole=(v:any,min:number,max:number)=>Number.isInteger(v)&&v>=min&&v<=max;
   // Checks one item; returns an error text or undefined. Locations are checked against the whole list later.
   function itemError(item:any,label:string){
@@ -296,10 +320,11 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(typeof item.location!=='string')return label+' has no location.';
     if(item.dropped!==undefined&&typeof item.dropped!=='boolean')return label+' has an invalid dropped flag.';
     if(item.container!==undefined&&typeof item.container!=='boolean')return label+' has an invalid container flag.';
+    if(item.treats!==undefined&&(!Array.isArray(item.treats)||!item.treats.every((t:any)=>TREATS.some(x=>x.id===t))))return label+' has an unknown treats list. Use wounds, poison or sickness.';
   }
   function cleanItem(item:any){
     return {id:item.id,name:item.name.trim(),type:item.type,count:item.count,description:(item.description??'').trim(),
-      ...(layered(item.type)?{layer:item.layer??'middle'}:{}),container:item.container===true||item.type==='bag',location:item.location,dropped:item.dropped===true};
+      ...(layered(item.type)?{layer:item.layer??'middle'}:{}),...(item.type==='medical'?{treats:treatsOf(item)}:{}),container:item.container===true||item.type==='bag',location:item.location,dropped:item.dropped===true};
   }
   // Repairs the relations of an item list: unknown or looping containers fall back to Unassigned,
   // non-wearables cannot be worn, and dropped only applies to items carried on the body.
@@ -336,6 +361,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(typeof saved.projection?.inventory==='string')state.projection.inventory=saved.projection.inventory;
     // Repair (v0.16.0): the rest count of each item's last own repair try.
     if(isObject(saved.repairs))for(const [id,n] of Object.entries(saved.repairs))if(ids.has(id)&&whole(n,0,1e9))state.repairs[id]=n as number;
+    // Once per story: older items with a healing name become Medical; later hand edits are kept.
+    if(saved.medicalSorted!==true)sortMedical(state.items);
     return state;
   }
   const saved=await host.storyStorage.get(STORAGE_KEY);
@@ -391,7 +418,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     return items.map((i,index)=>({i,index})).sort((a,b)=>rank(a.i)-rank(b.i)||a.index-b.index).map(x=>x.i);
   }
   function itemLine(it:any){
-    const kind=layered(it.type)?it.type+', '+(it.layer??'middle')+' layer':it.type==='other'?(isContainer(it)?'container':''):it.type;
+    const kind=layered(it.type)?it.type+', '+(it.layer??'middle')+' layer':it.type==='other'?(isContainer(it)?'container':''):it.type==='medical'?'medical, treats '+treatsText(treatsOf(it)):it.type;
     let line=it.name+(it.count>1?' ×'+it.count:'')+(kind?' ('+kind+')':'');
     if(it.description)line+=': '+it.description.replace(/\s*\r?\n\s*/g,' ');
     return line;
@@ -485,7 +512,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   }
   // Form drafts live in memory. A revision in the element IDs remounts the inputs after Add, Save or Cancel.
   let formRevision=0,editing:any=null,addMessage='';
-  const emptyDraft=()=>({name:'',type:'other',layer:'middle',container:false,count:1,description:'',target:'unassigned'});
+  const emptyDraft=()=>({name:'',type:'other',layer:'middle',container:false,count:1,description:'',target:'unassigned',treats:[] as string[]});
   let addDraft:any=emptyDraft();
   function typeOptions(){return TYPES.map(t=>({title:t.name,value:t.id}));}
   // Every place an item can be added to; Coin Purse and Rations hold only coins and rations.
@@ -501,6 +528,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       {id:id('container'),type:'checkbox',caption:'Is container',options:[{title:'Yes',value:true}],currentValue:draft.container?[true]:[],visibleWhen:{elementId:id('type'),values:TYPES.filter(t=>t.id!=='bag').map(t=>t.id)}},
       // Bags are always containers: the same checkbox, checked and disabled.
       {id:id('bagbox'),type:'checkbox',caption:'Is container',options:[{title:'Yes',value:true}],currentValue:[true],disabled:true,visibleWhen:{elementId:id('type'),values:['bag']}},
+      // Treats (v0.21.0): only for Medical items; nothing ticked lets the name and description decide.
+      {id:id('treats'),type:'checkbox',caption:'Treats',options:TREATS.map(t=>({title:t.name,value:t.id})),currentValue:Array.isArray(draft.treats)?draft.treats:[],visibleWhen:{elementId:id('type'),values:['medical']}},
       {id:id('count'),type:'numberInput',caption:'Count',min:1,max:LIMITS.count,integer:true,currentValue:draft.count},
       {id:id('description'),type:'multilineTextInput',caption:'Description',placeholder:'Optional',maxLength:LIMITS.description,currentValue:draft.description}
     ];
@@ -518,7 +547,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   }
   function row(it:any,options:{from?:boolean}={}){
     const ancestor=droppedAncestor(it),tags:string[]=[];
-    if(!(it.type==='other'&&isContainer(it)))tags.push(typeName(it.type)+(layered(it.type)?', '+(it.layer??'middle'):''));
+    if(!(it.type==='other'&&isContainer(it)))tags.push(typeName(it.type)+(layered(it.type)?', '+(it.layer??'middle'):'')+(it.type==='medical'?', treats '+treatsText(treatsOf(it)):''));
     if(isContainer(it)){const n=inside(it.id).length;tags.push(...(it.type==='bag'?[]:['Container']),n===1?'1 item':n+' items');}
     if(it.dropped)tags.push('dropped');else if(ancestor)tags.push('dropped with '+ancestor.name);
     if(triedThisRest(it))tags.push('repair after a rest');
@@ -586,13 +615,14 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     for(const n of navigation())if(n.pageId!==except)try{await core.updateView(VIEW,n.pageId,page(n.pageId).elements);}catch(error){log('view refresh: '+String(error));}
   }
   function formField(elementId:string){
-    const m=/^(add|edit)-(name|type|layer|container|count|description|target)-(\d+)$/.exec(elementId);
+    const m=/^(add|edit)-(name|type|layer|container|treats|count|description|target)-(\d+)$/.exec(elementId);
     return m?{form:m[1],field:m[2],revision:Number(m[3])}:undefined;
   }
   function fieldError(field:string,value:any){
     if(field==='name')return typeof value==='string'&&value.length<=LIMITS.name?undefined:'Use at most '+LIMITS.name+' characters.';
     if(field==='type')return TYPES.some(t=>t.id===value)?undefined:'Choose a type.';
     if(field==='container')return Array.isArray(value)&&value.every(v=>v===true)?undefined:'Choose Yes or nothing.';
+    if(field==='treats')return Array.isArray(value)&&value.every(v=>TREATS.some(t=>t.id===v))?undefined:'Choose wounds, poison or sickness.';
     if(field==='layer')return LAYERS.some(l=>l.id===value)?undefined:'Choose a layer.';
     if(field==='count')return whole(value,1,LIMITS.count)?undefined:'Enter a whole number from 1 to '+LIMITS.count+'.';
     if(field==='target')return targetOptions().some(o=>o.value===value)?undefined:'Choose a target.';
@@ -617,7 +647,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(f&&f.revision===formRevision){
       const error=fieldError(f.field,currentValue);if(error)return {errors:{[elementId]:error}};
       const draft=f.form==='edit'?editing?.draft:addDraft;
-      if(draft)draft[f.field]=f.field==='container'?currentValue.length>0:currentValue;
+      if(draft)draft[f.field]=f.field==='container'?currentValue.length>0:f.field==='treats'?[...currentValue]:currentValue;
       return {currentValue};
     }
     // An input from a replaced form revision: accept it without storing it.
@@ -627,7 +657,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   function draftItem(draft:any,location:string,id:string){
     const name=String(draft.name??'').trim();
     if(!name)throw new Error('Enter a name.');
-    const candidate={id,name,type:draft.type,count:draft.count,description:String(draft.description??'').trim(),...(layered(draft.type)?{layer:draft.layer}:{}),container:draft.container===true||draft.type==='bag',location,dropped:false};
+    const description=String(draft.description??'').trim();
+    const candidate={id,name,type:draft.type,count:draft.count,description,...(layered(draft.type)?{layer:draft.layer}:{}),...(draft.type==='medical'?{treats:treatsOf({name,description,treats:draft.treats})}:{}),container:draft.container===true||draft.type==='bag',location,dropped:false};
     const error=itemError(candidate,'The item');if(error)throw new Error(error);
     if(location==='worn'&&!wearable(candidate))throw new Error('Only clothing, armor, accessories and containers can be worn.');
     return candidate;
@@ -647,7 +678,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       if(draft.container&&containers().length>=LIMITS.containers)throw new Error('The inventory holds at most '+LIMITS.containers+' containers.');
       const added=draftItem(draft,place,'i'+state.nextId);state.items.push(added);state.nextId++;
       // Keep type, layer and target for the next item; clear the rest.
-      addDraft={...emptyDraft(),type:draft.type,layer:draft.layer,target:draft.target};
+      addDraft={...emptyDraft(),type:draft.type,layer:draft.layer,target:draft.target,treats:draft.treats};
       addMessage='Added '+added.name+(added.count>1?' ×'+added.count:'')+' to '+placeTitle(place)+'.';formRevision++;
     }else if(elementId==='edit-cancel'||elementId==='edit-form'&&kind==='close'){editing=null;formRevision++;return;}
     else if(elementId==='edit-save'){
@@ -668,7 +699,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       else if(kind==='repair'){void repairItem(it.id);return;}
       else if(kind==='edit'){
         if(!cheats())throw new Error('Editing items needs Cheats in the Inventory settings.');
-        editing={pageId,itemId:it.id,draft:{name:it.name,type:it.type,layer:it.layer??'middle',container:isContainer(it),count:it.count,description:it.description}};formRevision++;return;
+        editing={pageId,itemId:it.id,draft:{name:it.name,type:it.type,layer:it.layer??'middle',container:isContainer(it),count:it.count,description:it.description,treats:it.type==='medical'?treatsOf(it):[]}};formRevision++;return;
       }else if(kind==='delete'){
         for(const child of inside(it.id)){child.location='unassigned';child.dropped=false;}
         state.items=state.items.filter((i:any)=>i.id!==it.id);
@@ -684,7 +715,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // ---------- Import / Export ----------
   function exportInventory(){
     return {format:'efd-inventory',formatVersion:2,coins:clone(state.coins),rations:clone(state.rations),
-      items:state.items.map((i:any)=>({id:i.id,name:i.name,type:i.type,count:i.count,description:i.description,...(i.layer?{layer:i.layer}:{}),container:isContainer(i),location:i.location,dropped:i.dropped}))};
+      items:state.items.map((i:any)=>({id:i.id,name:i.name,type:i.type,count:i.count,description:i.description,...(i.layer?{layer:i.layer}:{}),...(i.treats?{treats:[...i.treats]}:{}),container:isContainer(i),location:i.location,dropped:i.dropped}))};
   }
   // Checks the whole document before anything changes; the first problem is reported.
   function importInventory(text:string){
@@ -710,7 +741,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       while(!PLACES.includes(cursor.location)){cursor=byId.get(cursor.location);if(seen.has(cursor.id))throw new Error(label+' is inside itself.');seen.add(cursor.id);}
     });
     if(items.filter(isContainer).length>LIMITS.containers)throw new Error('The inventory holds at most '+LIMITS.containers+' containers.');
-    const next=normalize({schemaVersion:1,startingEquipment:state.startingEquipment,coins:doc.coins??{},rations:doc.rations??{},items,projection:state.projection,repairs:state.repairs});
+    const next=normalize({schemaVersion:1,startingEquipment:state.startingEquipment,coins:doc.coins??{},rations:doc.rations??{},items,projection:state.projection,repairs:state.repairs,medicalSorted:items.some((it:any)=>it.type==='medical')});
     state=next;editing=null;addDraft=emptyDraft();addMessage='';formRevision++;
   }
 
@@ -731,7 +762,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     'rationsGiven: rations the protagonist sells or hands over, in whole days.',
     'itemsGiven: items the protagonist sells, trades away, pays with or gives away. A plain purchase paid in coins gives no items: itemsGiven stays [] unless the passage says the protagonist hands over that very item. data.inventory lists what the protagonist owns, numbered by n; give the n of the matching entry and how many of it change hands (at most its count). Only items from data.inventory, each n once; leave out what matches nothing there.',
     'itemsReceived: every other object handed to the protagonist, one entry per kind of item with its count. Coins and rations are not items.',
-    'type is one of: '+TYPES.map(t=>t.id).join(', ')+' (light: torches, lanterns, candles). layer (under, middle or outer) only for clothing and armor. container is true for items made to hold other items (bags, pouches, chests).',
+    'type is one of: '+TYPES.map(t=>t.id).join(', ')+' (light: torches, lanterns, candles; medical: bandages, salves, healing herbs, splints, antidotes and other healing supplies). For a medical item add treats, a list of what it can treat: wounds (bandages, salves, splints, styptics), poison (antidotes, antivenom) and/or sickness (fever remedies, cures, tonics). layer (under, middle or outer) only for clothing and armor. container is true for items made to hold other items (bags, pouches, chests).',
     'description: a short description from the story (material, look, condition), at most 200 characters, or "".',
     'Leave out what is only looked at, offered and refused, or merely promised, and invent nothing. Use 0 and [] when nothing changes hands.'
   ].join(' ');
@@ -743,7 +774,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   function txItem(raw:any){
     const it=isObject(raw)?raw:{},type=TYPES.some(t=>t.id===it.type)?it.type:'other';
     return {key:'k'+(++txSerial),name:String(it.name??'').trim().slice(0,LIMITS.name),type,layer:LAYERS.some(l=>l.id===it.layer)?it.layer:'middle',
-      container:it.container===true||type==='bag',count:wholeIn(it.count,1,LIMITS.count),description:String(it.description??'').trim().slice(0,LIMITS.description)};
+      container:it.container===true||type==='bag',count:wholeIn(it.count,1,LIMITS.count),description:String(it.description??'').trim().slice(0,LIMITS.description),
+      treats:Array.isArray(it.treats)?it.treats.filter((t:any)=>TREATS.some(x=>x.id===t)):[]};
   }
   // Items the protagonist can hand over: everything but Unassigned (lost or already given away), numbered for the AI.
   const TX_OWNED=200;
@@ -1243,7 +1275,9 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     strength=next;void refreshPages();void announceStatus();
   });
   const carriedLight=()=>state.items.some((it:any)=>it.type==='light'&&!it.dropped&&rootPlace(it)==='worn');
-  const statusPacket=()=>({type:'efd-inventory/status',protocol:1,available:true,version:VERSION,light:carriedLight(),startingEquipment:state.startingEquipment,rations:clone(state.rations),max:{food:rationMax('food'),water:rationMax('water')}});
+  // Medical supplies carried on the body (v0.21.0), for Treat Wounds and Treat Poison in EFD-Character.
+  const carriedMedical=()=>state.items.filter((it:any)=>it.type==='medical'&&!it.dropped&&rootPlace(it)==='worn').slice(0,30).map((it:any)=>({id:it.id,name:it.name,count:it.count,treats:treatsOf(it)}));
+  const statusPacket=()=>({type:'efd-inventory/status',protocol:1,available:true,version:VERSION,light:carriedLight(),medical:carriedMedical(),startingEquipment:state.startingEquipment,rations:clone(state.rations),max:{food:rationMax('food'),water:rationMax('water')}});
   // Kit size and the minimum of everyday belongings in the bag; the prompt and the validation share them.
   // v0.18.0 (Christian 2026-12-08): the AI answers in slots. Layers come from the slot, containers hold their contents
   // directly (no ids or location links), and a failed check is asked once more with the reason.
@@ -1268,7 +1302,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     'Include at least one bag. Put at least '+BAG_MIN+' ordinary everyday belongings in it that this person would really carry, chosen for role, origin and race: for example fire-starting kit, eating knife, cup or bowl, blanket or bedroll, spare socks or shirt, sewing kit, comb, soap, cord, whetstone, small tools of the trade or a personal keepsake. These everyday things matter as much as clothes and weapon.',
     'Include a weapon matching role, origin, race and capabilities, inside a container such as a sheath, sword belt or bow case, with ammunition when needed.',
     'A content item may itself hold items with its own contents list (a pouch inside the bag), one level deep only.',
-    'Every content item needs a type: '+TYPES.filter((t:any)=>!t.layered).map(t=>t.id).join(', ')+'. Use light for torches, lanterns and candles.',
+    'Every content item needs a type: '+TYPES.filter((t:any)=>!t.layered).map(t=>t.id).join(', ')+'. Use light for torches, lanterns and candles, and medical for bandages, salves, healing herbs and antidotes. A medical item also gets treats: a list of wounds, poison and/or sickness that it can treat.',
     'Give EVERY item a specific short name (max 40 characters) and one concise description (materials, appearance, condition and fit; max 80 characters). Add count only when more than 1.',
     'Use '+KIT_MIN+' to '+KIT_MAX+' items in total, counting containers and their contents. Fit the budget with brief descriptions, never by combining garments or leaving the bag nearly empty.',
     'Do not include coins, food or drinking water: the code grants 10 silver, 10 copper, 2 days of food and 2 days of water. Waterskins are assumed.',
@@ -1302,7 +1336,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       if(typeof raw.description!=='string'||!raw.description.trim())throw new Error(raw.name.trim()+' needs a description.');
       const type=typeof raw.type==='string'&&TYPES.some(t=>t.id===raw.type.trim().toLowerCase())?raw.type.trim().toLowerCase():fallback;
       const count=Number.isInteger(raw.count)&&raw.count>=1?Math.min(raw.count,LIMITS.count):1;
-      const it=draftItem({name:raw.name.slice(0,LIMITS.name),description:raw.description.slice(0,LIMITS.description),type,count,...extra},location,'i'+(next++));
+      const it=draftItem({name:raw.name.slice(0,LIMITS.name),description:raw.description.slice(0,LIMITS.description),type,count,treats:raw.treats,...extra},location,'i'+(next++));
       added.push(it);return it;
     };
     for(const layer of ['under','middle','outer']){
@@ -1411,7 +1445,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       try{
         const list=Array.isArray(data.items)?data.items.slice(0,30):[];let nextId=state.nextId;const added:any[]=[];
         for(const raw of list){
-          const type=TYPES.some(t=>t.id===raw?.type)?raw.type:'other';
+          let type=TYPES.some(t=>t.id===raw?.type)?raw.type:'other';
+          if(looksMedical({type,name:raw?.name}))type='medical';
           const count=Math.max(1,Math.min(LIMITS.count,Math.floor(Number(raw?.count)||1)));
           const draft={name:String(raw?.name??'').trim().slice(0,LIMITS.name),type,count,description:String(raw?.description??'').trim().slice(0,LIMITS.description),layer:'middle',container:type==='bag'};
           if(!draft.name)continue;
@@ -1434,6 +1469,30 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       await host.messaging.send(sender,{type:'efd-inventory/received',protocol:1,requestId:data.requestId,...reply},STATUS_CHANNEL);
     });
     consumeTail=run.catch(error=>log('receive: '+String(error)));
+  }
+  // Use one medical item (v0.21.0, EFD-Character Treat Wounds/Treat Poison): one of a stack, the item goes when the last
+  // one is used. Only a carried Medical item can be used; what a used-up container held moves to Unassigned.
+  function useItem(sender:string,data:any){
+    const run=consumeTail.then(async()=>{
+      let reply:any;
+      const it=typeof data.itemId==='string'?item(data.itemId):null;
+      if(!it||it.type!=='medical'||it.dropped||rootPlace(it)!=='worn')reply={ok:false,error:'That medical item is no longer carried.'};
+      else if(typeof data.treats==='string'&&!treatsOf(it).includes(data.treats))reply={ok:false,error:it.name+' does not treat '+data.treats+'.'};
+      else{
+        const name=it.name;
+        if(it.count>1)it.count-=1;
+        else{
+          for(const child of inside(it.id)){child.location='unassigned';child.dropped=false;}
+          state.items=state.items.filter((i:any)=>i.id!==it.id);delete state.repairs[it.id];
+          if(editing?.itemId===it.id)editing=null;
+          repair(state.items);
+        }
+        await commit();void host.timers.setTimeout(()=>refreshPages(),0);
+        reply={ok:true,name,left:state.items.includes(it)?it.count:0};
+      }
+      await host.messaging.send(sender,{type:'efd-inventory/item-used',protocol:1,requestId:data.requestId,...reply},STATUS_CHANNEL);
+    });
+    consumeTail=run.catch(error=>log('use item: '+String(error)));
   }
   async function announceStatus(){try{await host.messaging.broadcast(statusPacket(),STATUS_CHANNEL);}catch(error){log('status broadcast failed: '+String(error));}}
   // Fares (EFD-Base v0.120.0 Fast Travel): a price in copper paid from the purse, smallest coins first; the seller gives
@@ -1469,6 +1528,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(message.data.type==='efd-inventory/add'&&typeof message.data.requestId==='string'){addRations(message.fromScriptId,message.data);return;}
     if(message.data.type==='efd-inventory/receive'&&typeof message.data.requestId==='string'){receiveItems(message.fromScriptId,message.data);return;}
     if(message.data.type==='efd-inventory/pay'&&typeof message.data.requestId==='string'){payRequest(message.fromScriptId,message.data);return;}
+    if(message.data.type==='efd-inventory/use-item'&&typeof message.data.requestId==='string'){useItem(message.fromScriptId,message.data);return;}
     if(message.data.type==='efd-inventory/purse'&&typeof message.data.requestId==='string'){void Promise.resolve(host.messaging.send(message.fromScriptId,{type:'efd-inventory/purse-result',protocol:1,requestId:message.data.requestId,coins:clone(state.coins)},STATUS_CHANNEL)).catch((error:any)=>log('purse reply failed: '+String(error)));return;}
     if(message.data.type!=='efd-inventory/status-request')return;
     void Promise.resolve(host.messaging.send(message.fromScriptId,statusPacket(),STATUS_CHANNEL)).catch((error:any)=>log('status reply failed: '+String(error)));
