@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 65cece1c-f654-4798-9be0-6dfc6bfdaf02
 name: EFD-Character
-version: 0.23.0
+version: 0.24.0
 author: EFD
 description: Character generation, protagonist sheet, status effects, the Meals decision for days that end in the story, Assess Healing, skill advancement through use, import/export, attributes, skills, Text Adventure skill checks and the Skills section of the EFD sidebar; requires EFD-Core v0.33.0 (v0.38.0 for the sidebar).
 memoryLimit: 32
 ---*/
-/* EFD-Character v0.23.0 - character generation, protagonist sheet, status effects, Assess Healing, skill advancement, import/export, Protagonist lorebook entries, skill checks and the Skills section of the EFD sidebar. Requires EFD-Core v0.33.0 (v0.37.0 for the Meals decision, v0.38.0 for the sidebar). */
+/* EFD-Character v0.24.0 - character generation, protagonist sheet, status effects, Assess Healing, skill advancement, import/export, Protagonist lorebook entries, skill checks and the Skills section of the EFD sidebar. Requires EFD-Core v0.33.0 (v0.37.0 for the Meals decision, v0.38.0 for the sidebar). */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.23.0',STORAGE_KEY='efd-character-v1';
+  const VERSION='0.24.0',STORAGE_KEY='efd-character-v1';
 
   // Fixed EFD catalogue. Stable IDs let later systems reference attributes and skills.
   const ATTRIBUTES=[
@@ -1031,6 +1031,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     return lines.join('\n');
   }
   const ICONS:Record<string,string>={'Critical failure':'❌❌','Failure':'❌','Draw':'🟰','Success':'✅','Critical success':'✅✅'};
+  const concealedText=(skill:string,reason:string)=>'❔ '+skill+' — ?\n📝 '+reason+'\n🎯 ?';
   function toastText(check:any){
     const a=check.assessment;
     if(a.kind==='unsupported')return '⚠️ '+check.skill+' — No skill roll\n📝 '+a.reason+(check.initiative?'\n⚔️ Initiative: '+check.initiative+(check.initiativeFallback?' [fallback]':''):'');
@@ -1736,7 +1737,14 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       const check=resolveCheck({kind:'check',grade:grade.name,reason,application:'non-combat'},skill,'balanced');
       // v0.14.0: quiet checks (EFD-Dungeons passive Perception) show no toast, so they give nothing away.
       // Quiet checks earn no practice: the player did not choose them.
-      if(data.quiet!==true){
+      // v0.24.0: concealed checks (EFD-Dungeons Stealth and Run, concept/dungeon-stealth.md) are chosen by the player:
+      // the toast names the skill with "?" for grade and result, practice counts silently (no practice line).
+      if(data.concealed===true){
+        const result=practice(check);
+        await host.ui.toast(concealedText(check.skill,reason),{id:'efd-character-check',type:'info',autoClose:8000});
+        log(skill.name+' (concealed) '+check.outcome+' '+check.total+': '+reason);
+        if(result.marked)await advanced(result.notes);
+      }else if(data.quiet!==true){
         const line=practiceLine(check),result=practice(check);
         await host.ui.toast(toastText(check)+(line?'\n'+line:''),{id:'efd-character-check',type:'info',autoClose:15000});
         if(result.marked)await advanced(result.notes);

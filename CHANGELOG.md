@@ -14,25 +14,31 @@ Echoes of the First Dawn is released as one package with one **EFD version**. Ea
 | Script | Version |
 | --- | --- |
 | EFD-Core | 0.42.0 |
-| EFD-Base | 0.156.0 |
+| EFD-Base | 0.158.1 |
 | EFD-Theme | 0.32.0 |
 | EFD-Map | 0.3.2 |
-| EFD-Character | 0.23.0 |
+| EFD-Character | 0.24.0 |
 | EFD-Inventory | 0.20.2 |
 | EFD-Journal | 0.12.1 |
-| EFD-Encounter | 0.16.0 |
+| EFD-Encounter | 0.17.0 |
 | EFD-Encounter-Data | 0.8.0 |
 | EFD-Relationships | 0.4.0 |
 | EFD-Promotion | 0.1.0 |
-| EFD-Dungeons | 0.11.4 |
-| EFD-Dungeons-Data | 0.12.0 |
+| EFD-Dungeons | 0.13.1 |
+| EFD-Dungeons-Data | 0.13.0 |
 | EFD-Dungeons-Theme | 0.6.0 |
 
 ### New
 
 - **Travelling stances** (Base 0.155.0, Encounter 0.15.0): a **Stance** row on the map with **Avoid notice**, **Normal** and **At the double**, for map moves only (not Fast Travel). Avoid notice takes × 1.2 the time and rolls Stealth: a success halves the encounter chance on the move. At the double rolls Athletics: a success takes × 0.8 the time, and the encounter chance rises by 75 % either way. A check counts until the next camp or the end of the travel. Encounter introductions and the Current Scene line say how you travelled. New Encounter settings **Avoid notice** (50 %) and **At the double** (175 %). See [Travelling stances](README.md#travelling-stances).
 
+- **Stealth, running and moving foes in dungeons** (Dungeons 0.12.0, Dungeons-Data 0.13.0, Base 0.157.0, Character 0.24.0, Encounter 0.17.0): the Local Map now runs in turns. Foes you can see wander around their spot. Every foe notices you within its **control radius** (5 walking steps), then hunts you one tile a turn until it reaches you and the encounter starts. You shake it off by getting far enough away, by sneaking, or by beating it. Hidden ambushers wait and strike from the next tile. New **Stealth** and **Run** checkboxes roll hidden checks against Routine; you see only a **?**. Stealth is compared with each foe's Physical challenge. Run moves two tiles a turn, and failures are loud. Forcing a door or chest is loud too, instead of pulling a random foe straight into an encounter. Encounter introductions say when a foe hunted you down and whether you were sneaking or running. New Dungeons settings **Control radius** and **Wander chance**. The dungeon roster now carries each encounter's Physical, Magical and Social grades. Update Dungeons, Dungeons-Data, Base, Character and Encounter together. See [Turns, stealth and running](README.md#turns-stealth-and-running).
+
+- **Explore inside dungeons** (Base 0.158.0, Dungeons 0.13.0): an **Explore** button on the Local Map opens a new chapter in the story at your spot inside the dungeon. It describes the place, the light and only what you can see from there, with distances. Open the map again to walk on. See [Dungeons](README.md#dungeons).
+
 ### Fixed
+
+- **Clock stood still inside dungeons** (Base 0.158.1, Dungeons 0.13.1): the time spent walking a Local Map only reached the clock when you left, so the clock didn't move while you were inside, and an **Explore** scene got the time you entered. Now every full minute inside passes on the clock right away. Leaving adds only the rest. See [Dungeons](README.md#dungeons).
 
 - **Companions in story-time encounters** (Base 0.155.1, Encounter 0.15.1): an encounter during story time now tells the AI which companions are with you, as map encounters already did. Every encounter introduction now says that without companions you have none and that the AI must not invent any. See [Encounters](README.md#encounters).
 

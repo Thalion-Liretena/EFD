@@ -33,6 +33,7 @@ This is a **beta**. Expect rough edges, and keep backups of stories you care abo
 - [Relationships](#relationships)
 - [Encounters](#encounters)
 - [Dungeons](#dungeons)
+  - [Turns, stealth and running](#turns-stealth-and-running)
 - [Promotion](#promotion)
 - [Right-click menu](#right-click-menu)
 - [What the AI reads](#what-the-ai-reads)
@@ -462,21 +463,39 @@ Caves, crypts, barrows, vaults, temples, mines, strongholds, ruins, cemeteries, 
 2. The map switches to the **Local Map** of the place. Click a green-bordered neighbour to step there, as on the world map.
 3. **Go down** / **Go up** on stairs. **Leave** at the way out. Anywhere else, **Flee** runs you back out (you are never stuck; the place forgets your map and beaten foes return, but loot stays taken).
 4. The **View** switch shows the Global Map while you are inside, to look only.
+5. **Explore** steps into the story right where you stand: a new chapter describes the spot, its light and what you can see from there (foes, lootables, doors, stairs), and nothing the map doesn't show. Play on in the story, then open the map again to walk on; the Local Map is where you left it. Not while an encounter waits.
 
 **What you see**: black is unseen, dim is seen before, full colour is in sight now. Blue is stairs, green the way out. Sight is always limited: light sources on the level, your own light (tick **Light** when you carry a torch or lantern), or darkvision for Deep Dwarfs, Drow and Night Goblins.
 
 **What you find**:
 - **Foes** (red) and a **boss** (crimson) on the last level. Some lie in ambush. Stepping onto one opens the scene in the story; afterwards choose **Defeated**, **Avoided** (or **Parted ways** for the rare friendly or neutral ones).
 - **Lootables** (gold): chests, sarcophagi, crates, altars and more. **Loot** asks the AI what is inside; **Take all** puts it in your Inventory, **Leave** leaves it there for later.
-- **Doors**: **Open door**, **Use key**, **Pick lock** (Thievery), **Force** (Athletics, loud). The boss carries the key to its treasure chest.
+- **Doors**: **Open door**, **Use key**, **Pick lock** (Thievery), **Force** (Athletics, loud: foes nearby hear it). The boss carries the key to its treasure chest.
 - **Traps** and hidden doors: you may spot them as you pass (passive Perception), or use **Search**. **Disarm trap** with Thievery.
 - A place is **cleared** once its boss is beaten. Places restock after a while.
 
-Every step and action takes a little time, which passes on the clock when you leave.
+Every step and action takes a little time (8 seconds a step by default), and the clock moves on with every full minute you spend inside.
+
+### Turns, stealth and running
+
+The Local Map runs in **turns**. A turn is one step (two while running), the stairs, or a door, trap, chest or **Search** action. After each of your turns the foes act:
+
+- **Foes move.** Foes you can see wander a little around their spot (the boss too). Friendly and neutral ones wander but never come after you. Hidden ambushers stay where they are.
+- **Foes notice you.** Every foe watches the area around it, 5 walking steps by default (the **control radius**, not through closed doors). When you come within it, it notices you, unless you are sneaking well enough.
+- **Noticed, they hunt you.** A foe that noticed you comes one tile closer each turn, and when it reaches you, the encounter starts in the story. It sometimes takes a wrong turn, so you can get away. Foes cannot open closed doors. A hidden ambusher that noticed you strikes once you are on the next tile.
+- **Shaking them off**: get more than its radius + 2 steps away (run), beat it in a fight, or check **Stealth** and sneak away (see below).
+
+Two checkboxes under the Local Map change how you move. Only one can be on at a time, and after you tick one, neither can change until your next turn. Both end when an encounter starts or you leave.
+
+- **Stealth** rolls a hidden Stealth check. You never see the result (the skill check shows only **?**), and it counts for as long as Stealth is on. A foe whose Physical challenge your roll beats doesn't notice you. A failed roll means you only think you are sneaking. A critical failure is so loud that every foe notices you from 2 steps farther. Ticked while foes hunt you, Stealth is your escape roll: the foes it beats lose you, and if any keep hunting, Stealth switches itself off after one turn.
+- **Run** rolls a hidden Athletics check and lets you move **two tiles** a turn (click any green tile two steps away). A failed roll still runs, but loudly: foes notice you from 2 steps farther. A critical failure trips you up: the run ends at once, and foes notice you from 4 steps farther for one turn. A hunting foe that your roll beats keeps to one tile a turn; one that it doesn't beat runs two tiles too.
+
+Hidden checks earn practice like any other check, without a practice line on the skill check.
 
 ### Dungeon settings
 
 - **Step time**, **Sight range**, **Light radius**, **Darkvision range**, **Restock (days)**.
+- **Control radius** (5 steps): how close you can come before a foe notices you. **Wander chance** (33 %): how often a foe that isn't hunting you moves.
 - **World seed**: every story gets its own dungeon layouts. Change it for new ones.
 - **Cheat: Leave from anywhere**, **Cheat: Show the whole level**, **Cheat: Reset button**.
 
