@@ -2,13 +2,13 @@
 compatibilityVersion: naiscript-1.0
 id: 37670e83-f0ee-4d28-9826-853ec1e0e543
 name: EFD-Base
-version: 0.154.0
+version: 0.155.0
 author: EFD
 description: EFD map foundation with central script registration; requires EFD-Core v0.13.0, EFD-Theme and EFD-Map v0.2.0; rolls encounters through EFD-Encounter when it is enabled.
 memoryLimit: 128
 ---*/
 /*
- * EFD-Base v0.154.0
+ * EFD-Base v0.155.0
  * Map with a fixed centered 11x11 viewport. Requires EFD-Core, EFD-Theme and EFD-Map.
  * Reads the EFD World (the map definition), the tiles, climate zones and the travel and weather rules from EFD-Map
  * (in parts, once per session, never stored; in the Lorebook they slowed context building). Reads the Suite category
@@ -1684,9 +1684,12 @@ function createEfdWeather(){
   // Movement Cheat (checkbox): ['active'] makes every allowed move take one minute, for exploring the map.
   // Core sleep (Base v0.132.0): the length of the sleep window at the end of every camp.
   const CORE_SLEEP_OPTIONS=[360,420,480,540];const TRAVEL_SPEED_OPTIONS=[0.5,1];
+  // Travelling stances (Base v0.155.0): how the protagonist moves on the map. Kept with the Base settings, set on the map.
+  const TRAVEL_STANCES=['avoid','normal','double'];
+  const validStanceCheck=(value:any)=>!!value&&typeof value==='object'&&['avoid','double'].includes(value.stance)&&typeof value.ok==='boolean'&&typeof value.outcome==='string'&&value.outcome.length<=40&&Number.isSafeInteger(value.epoch);
   const validCheat=(value:any)=>Array.isArray(value)&&(value.length===0||value.length===1&&value[0]==='active');
   const savedClock=await api.v1.storyStorage.get(settingsKey);
-  let clock:any={epoch:Number.isSafeInteger(savedClock?.epoch)?savedClock.epoch:0,currentDate:clockDate(savedClock?.currentDate??'')?savedClock.currentDate:'1208-04-11',currentTime:validTime(savedClock?.currentTime)?savedClock.currentTime:'08:13',travelAnimation:[0,200].includes(savedClock?.travelAnimation)?savedClock.travelAnimation:200,weatherEffects:[0,1].includes(savedClock?.weatherEffects)?savedClock.weatherEffects:1,coreSleep:CORE_SLEEP_OPTIONS.includes(savedClock?.coreSleep)?savedClock.coreSleep:480,travelSpeed:TRAVEL_SPEED_OPTIONS.includes(savedClock?.travelSpeed)?savedClock.travelSpeed:1,storyTimeCheck:[0,30,60,120].includes(savedClock?.storyTimeCheck)?savedClock.storyTimeCheck:60,...(Number.isSafeInteger(savedClock?.storyGap?.epoch)&&Number.isSafeInteger(savedClock?.storyGap?.minutes)?{storyGap:{epoch:savedClock.storyGap.epoch,minutes:savedClock.storyGap.minutes}}:{}),movementCheat:validCheat(savedClock?.movementCheat)?savedClock.movementCheat:[]};
+  let clock:any={epoch:Number.isSafeInteger(savedClock?.epoch)?savedClock.epoch:0,currentDate:clockDate(savedClock?.currentDate??'')?savedClock.currentDate:'1208-04-11',currentTime:validTime(savedClock?.currentTime)?savedClock.currentTime:'08:13',travelAnimation:[0,200].includes(savedClock?.travelAnimation)?savedClock.travelAnimation:200,weatherEffects:[0,1].includes(savedClock?.weatherEffects)?savedClock.weatherEffects:1,coreSleep:CORE_SLEEP_OPTIONS.includes(savedClock?.coreSleep)?savedClock.coreSleep:480,travelSpeed:TRAVEL_SPEED_OPTIONS.includes(savedClock?.travelSpeed)?savedClock.travelSpeed:1,storyTimeCheck:[0,30,60,120].includes(savedClock?.storyTimeCheck)?savedClock.storyTimeCheck:60,...(Number.isSafeInteger(savedClock?.storyGap?.epoch)&&Number.isSafeInteger(savedClock?.storyGap?.minutes)?{storyGap:{epoch:savedClock.storyGap.epoch,minutes:savedClock.storyGap.minutes}}:{}),...(['avoid','double'].includes(savedClock?.travelStance)?{travelStance:savedClock.travelStance}:{}),...(validStanceCheck(savedClock?.stanceCheck)?{stanceCheck:{stance:savedClock.stanceCheck.stance,ok:savedClock.stanceCheck.ok,outcome:savedClock.stanceCheck.outcome,epoch:savedClock.stanceCheck.epoch}}:{}),movementCheat:validCheat(savedClock?.movementCheat)?savedClock.movementCheat:[]};
   if(savedClock?.currentDate!==clock.currentDate||savedClock?.currentTime!==clock.currentTime||savedClock?.travelAnimation!==clock.travelAnimation||savedClock?.weatherEffects!==clock.weatherEffects||savedClock?.coreSleep!==clock.coreSleep||savedClock?.travelSpeed!==clock.travelSpeed||savedClock?.storyTimeCheck!==clock.storyTimeCheck||JSON.stringify(savedClock?.movementCheat)!==JSON.stringify(clock.movementCheat))await api.v1.storyStorage.set(settingsKey,clock);
   function clockSettings(){return {elements:baseSettings.elements.map(element=>({...element,currentValue:clock[element.id]}))};}
   function formatClock(datePattern:string,timePattern:string,timeValue=clock.currentTime,dateValue=clock.currentDate){
@@ -2948,8 +2951,64 @@ function createEfdWeather(){
   // river boat, ship) take half the time too (passageCost); their fares don't change.
   const travelSpeed=()=>TRAVEL_SPEED_OPTIONS.includes(clock.travelSpeed)?clock.travelSpeed:1;
   function faster(cost:any){
-    const speed=travelSpeed();if(!cost.allowed||speed===1)return cost;
+    const speed=travelSpeed()*stanceTimeFactor();if(!cost.allowed||speed===1)return cost;
     const hours=cost.hours*speed;return {...cost,hours,minutes:Math.max(1,Math.round(hours*60))};
+  }
+  // Travelling stances (Base v0.155.0, Christian 2026-12-11), map moves only (never Fast Travel):
+  // - Avoid notice: x1.2 travel time. A Stealth check at the start of a stretch of travel; on a success the encounter
+  //   chance of the travel hours drops (EFD-Encounter's Avoid notice factor), on a failure it stays as usual.
+  // - At the double: an Athletics check; on a success x0.8 travel time, on a failure the usual time. The encounter
+  //   chance rises either way (EFD-Encounter's At the double factor).
+  // A check counts until the night camp of a journey or the end of the travel: anything else that passes time (camp,
+  // explore, forage, the narrative, an encounter) or a change of stance asks for a new one. It is kept with the clock
+  // epoch it is valid for, so every other clock change ends it on its own. Multiplies with Travel Speed.
+  const STANCE_SKILL:Record<string,string>={avoid:'stealth',double:'athletics'},STANCE_GRADE='Routine';
+  const STANCE_NAME:Record<string,string>={avoid:'Avoid notice',normal:'Normal',double:'At the double'};
+  const travelStance=()=>TRAVEL_STANCES.includes(clock.travelStance)?clock.travelStance:'normal';
+  const stanceCheckNow=()=>{const c=clock.stanceCheck,stance=travelStance();return stance!=='normal'&&validStanceCheck(c)&&c.stance===stance&&c.epoch===(clock.epoch??0)?c:undefined;};
+  function stanceTimeFactor(){
+    const stance=travelStance();
+    if(stance==='avoid')return 1.2;
+    if(stance==='double')return stanceCheckNow()?.ok===false?1:0.8;
+    return 1;
+  }
+  // What EFD-Encounter and the scene get: the stance and whether its check succeeded.
+  const stanceData=()=>{const stance=travelStance(),check=stanceCheckNow();return stance==='normal'||!check?undefined:{stance,ok:check.ok};};
+  const isSuccess=(outcome:string)=>outcome==='Success'||outcome==='Critical success';
+  // Rolls the stance check when the stance needs one and none counts now. Without EFD-Character it counts as failed.
+  async function ensureStanceCheck(){
+    const stance=travelStance();if(stance==='normal'||stanceCheckNow())return;
+    const skill=STANCE_SKILL[stance];let grade=STANCE_GRADE;
+    try{const preferences=await core.preferences(),names=FORAGE_GRADES.map(g=>g[0]);const index=names.indexOf(STANCE_GRADE)+(DIFFICULTY_STEP[preferences?.difficulty]??0);grade=names[Math.max(0,Math.min(names.length-1,index))];}catch(error){log('Difficulty unavailable, using Balanced: '+String(error));}
+    let outcome='Failure';
+    try{
+      if(!characterScriptId)throw new Error('EFD-Character is not available.');
+      const result=await ask(characterScriptId,CHARACTER_CHANNEL,{type:'efd-character/check',skill,grade,reason:stance==='avoid'?'Avoid notice while travelling, until the next camp.':'Travel at the double, until the next camp.'},'efd-character/check-result');
+      if(!result.ok)throw new Error(result.error??'The check failed.');
+      outcome=String(result.outcome);
+    }catch(error){log('Stance check: '+String(error)+' Counted as a failure.');await api.v1.ui.toast((stance==='avoid'?'Stealth':'Athletics')+' check unavailable: '+String((error as any)?.message??error)+' It counts as a failure.',{type:'warning'});}
+    clock={...clock,stanceCheck:{stance,ok:isSuccess(outcome),outcome,epoch:clock.epoch??0}};
+    await api.v1.storyStorage.set(settingsKey,clock);
+    log('Stance check ('+STANCE_NAME[stance]+'): '+outcome+'.');
+  }
+  // After a move: the check goes on counting at the new clock, unless the move had a night camp or an encounter.
+  function carryStanceCheck(advanced:any,plan:any,hit:any){
+    const check=stanceCheckNow(),{stanceCheck:_old,...rest}=advanced;
+    return check&&!hit&&!(plan.sleepMinutes>0)?{...rest,stanceCheck:{...check,epoch:advanced.epoch}}:rest;
+  }
+  async function setTravelStance(stance:string){
+    if(!TRAVEL_STANCES.includes(stance)||stance===travelStance()||moving||relocationBusy())return;
+    const {stanceCheck:_drop,travelStance:_was,...rest}=clock;
+    clock=stance==='normal'?rest:{...rest,travelStance:stance};
+    await api.v1.storyStorage.set(settingsKey,clock);
+    await status();await renderMap?.();
+  }
+  function stanceStatusText(){
+    const stance=travelStance(),check=stanceCheckNow();
+    if(stance==='normal')return '';
+    const skill=stance==='avoid'?'Stealth':'Athletics';
+    if(!check)return skill+' check on the next move.';
+    return skill+' '+check.outcome.toLowerCase()+(stance==='avoid'?(check.ok?': unnoticed, fewer encounters':': slower, but seen as usual'):(check.ok?': faster, more encounters':': the usual pace, more encounters'))+' until the next camp.';
   }
   function travelCost(tile:Tile|undefined){
     const cost=baseTravelCost(tile),locked=journeyLock();
@@ -2961,7 +3020,7 @@ function createEfdWeather(){
   function baseTravelCost(tile:Tile|undefined){
     const from=currentTile();
     if(!from||!tile||!position||!world||Math.abs(from.x-tile.x)+Math.abs(from.y-tile.y)!==1)return travel.step(from,tile,travelRules);
-    const stamp=[clock.currentDate,clock.currentTime,weatherState?.seed,weatherState?.snapshot?.date,weatherState?.snapshot?.time,position.tileId,position.bank?.start,clock.movementCheat?.length,travelSpeed()].join('|');
+    const stamp=[clock.currentDate,clock.currentTime,weatherState?.seed,weatherState?.snapshot?.date,weatherState?.snapshot?.time,position.tileId,position.bank?.start,clock.movementCheat?.length,travelSpeed(),stanceTimeFactor()].join('|');
     if(stamp!==travelCostStamp||travelRules!==travelCostRules){travelCostStamp=stamp;travelCostRules=travelRules;travelCostCache.clear();}
     if(travelCostCache.has(tile.id))return travelCostCache.get(tile.id);
     const crossing=(id:string)=>crossingKind(id);
@@ -3602,7 +3661,7 @@ function createEfdWeather(){
     if(!span)return {camp:false,asleep:false};
     return {camp:true,asleep:span.state==='asleep',...(span.state==='watch'?{watch:{protagonist:true}}:span.watcher?{watch:{by:span.watcher}}:{})};
   }
-  async function rollEncounter(activity:string,segments:{kind:string;minutes:number}[],from:Tile|undefined,to:Tile|undefined,initial:any,passage?:PassageTrip){
+  async function rollEncounter(activity:string,segments:{kind:string;minutes:number}[],from:Tile|undefined,to:Tile|undefined,initial:any,passage?:PassageTrip,stance?:{stance:string;ok:boolean}){
     if(!encounterScriptId||!from||!to||!world)return undefined;
     const total=segments.reduce((sum,g)=>sum+g.minutes,0);if(total<=0)return undefined;
     try{
@@ -3613,11 +3672,11 @@ function createEfdWeather(){
       const spans=activity==='forage'?[]:restPlan(restSource,!passage);
       hours=hours.map((hour,index)=>({...hour,...restAt(spans,(index*60+Math.min(index*60+60,total))/2)}));
       if(passage)hours=hours.map(hour=>passageHour(hour,passage));
-      const reply=await ask(encounterScriptId,ENCOUNTER_CHANNEL,{type:'efd-encounter/roll',activity,hours,...partyData(),...(passage?{passage:{mode:passage.mode,chance:travelRules.passages.encounterChance,company:passage.company,way:passageWay(passage)}}:{})},'efd-encounter/rolled',20000);
+      const reply=await ask(encounterScriptId,ENCOUNTER_CHANNEL,{type:'efd-encounter/roll',activity,hours,...partyData(),...(stance&&!passage?{travelStance:stance}:{}),...(passage?{passage:{mode:passage.mode,chance:travelRules.passages.encounterChance,company:passage.company,way:passageWay(passage)}}:{})},'efd-encounter/rolled',20000);
       const hit=reply?.hit;
       if(!hit||typeof hit.rollId!=='string'||!Number.isInteger(hit.minutes)||hit.minutes<1)return undefined;
       const state=Number.isInteger(hit.hour)?hours[hit.hour]:undefined;
-      return {...hit,minutes:Math.min(hit.minutes,total),camp:state?.camp===true,asleep:state?.asleep===true,watch:state?.watch};
+      return {...hit,minutes:Math.min(hit.minutes,total),camp:state?.camp===true,asleep:state?.asleep===true,watch:state?.watch,...(stance&&!passage?{travelStance:stance}:{})};
     }catch(error){log('Encounter roll: '+String(error));return undefined;}
   }
   const encounterPacket=(type:string,hit:any,extra:any={})=>({type,protocol:1,requestId:api.v1.uuid(),rollId:hit.rollId,...extra});
@@ -3634,8 +3693,11 @@ function createEfdWeather(){
   function restActivity(activity:string,hit:any){
     if(activity==='sleep')return hit?.watch?.protagonist?'Keeping watch in camp':hit?.asleep?'Asleep in camp':'Resting in camp';
     if(activity==='travel-sleep')return hit?.watch?.protagonist?'Keeping watch in the night camp of a journey':hit?.asleep?'Asleep in the night camp of a journey':'Camping overnight on a journey';
+    // Base v0.155.0: the travelling stance tells the story how the protagonist moved when it happened.
+    if(activity==='travel'&&hit?.travelStance)return STANCE_SCENE[hit.travelStance.stance+(hit.travelStance.ok?'':'-failed')]??'Travelling';
     return ENCOUNTER_ACTIVITY[activity]??'Resting';
   }
+  const STANCE_SCENE:Record<string,string>={avoid:'Travelling quietly and unseen, keeping to cover and away from the paths','avoid-failed':'Travelling, trying to stay unseen but leaving more trace than hoped',double:'Travelling at the double, pressing on at a hard pace','double-failed':'Travelling at the double, tiring and slower than hoped'};
   // A new chapter needs "***" only after some story, and never right after another "***" (v0.136.2: an encounter whose
   // introduction failed left a bare separator, and the next hand-off stacked another one on it).
   function chapterNeeded(records:any){
@@ -4512,16 +4574,18 @@ function createEfdWeather(){
     if(!j.remainingMinutes)return;
     moving=true;movementLock=true;let done=false,encounter:any,usedDialog=false,encounterActivity='travel';
     try{
+      // Base v0.155.0: the rest of the way keeps its time; the stance check decides the encounter chance.
+      await ensureStanceCheck();
       const work=clockTail.then(async()=>{
         const before=clock,tile=currentTile(),minutes=clock.movementCheat?.length?1:j.remainingMinutes!;
         const plan=journey.plan(before.currentDate,before.currentTime,minutes,position!.y,world!.height,world!.latitude,position!.layer==='underground');
-        const hit=await rollEncounter('travel',plan.segments,tile,tile,before);
+        const hit=await rollEncounter('travel',plan.segments,tile,tile,before,undefined,stanceData());
         const elapsed=hit?hit.minutes:plan.totalMinutes;
         if(plan.sleepMinutes>0){usedDialog=true;if(!await animateJourney(plan,before,elapsed)){discardEncounter(hit);return;}}
         const segments:{kind:string;minutes:number}[]=[];let left=elapsed;
         for(const segment of plan.segments){const n=Math.min(segment.minutes,left);if(n>0)segments.push({kind:segment.kind,minutes:n});left-=n;}
         const travelled=segments.filter(segment=>segment.kind==='travel').reduce((sum,segment)=>sum+segment.minutes,0),rest=plan.travelMinutes-travelled;
-        const advanced=clockAfterMinutes(elapsed);
+        const advanced=carryStanceCheck(clockAfterMinutes(elapsed),plan,hit);
         await api.v1.storyStorage.set(settingsKey,advanced);
         if(hit&&rest>=1){pendingJourney={...j,remainingMinutes:rest};await api.v1.storyStorage.set(JOURNEY_KEY,{schemaVersion:1,...pendingJourney});}
         else{pendingJourney=undefined;await api.v1.storyStorage.set(JOURNEY_KEY,null);}
@@ -4545,6 +4609,8 @@ function createEfdWeather(){
       }finally{await status();await renderMap?.();}
     }
   }
+  const stanceIcon=(stance:string)=>stance===travelStance()?'check-circle':'circle';
+  const stanceParts=()=>[...TRAVEL_STANCES.map(stance=>({type:'button',id:PREFIX+'-stance-'+stance,iconId:stanceIcon(stance),disabled:relocationBusy()})),{type:'text',id:PREFIX+'-stance-status',text:stanceStatusText()}] as UIPart[];
   const journeyContinueParts=()=>[{type:'row',id:PREFIX+'-journey-row',style:{display:journeyNow()?'flex':'none'}},{type:'button',id:PREFIX+'-journey-continue',disabled:relocationBusy()||characterBlocksTravel()||passageOpen(),style:{display:journeyNow()?'inline-flex':'none'}}] as UIPart[];
   function traversalTargets(): Tile[] {
     const ids=new Set<string>();
@@ -4642,6 +4708,7 @@ function createEfdWeather(){
       { type: 'button', id: PREFIX + '-tile-travel', disabled: relocationBusy()||travelBlocked(), style: {display:traversalTargets().length?'inline-flex':'none'} },
       ...passageButtonParts(),
       ...journeyContinueParts(),
+      ...stanceParts(),
       { type:'text',id:PREFIX+'-cheat-caption',style:{display:clock.movementCheat?.length?'block':'none'} },
       { type: 'button', id: PREFIX + '-teleport', disabled: relocationBusy(), style:{display:clock.movementCheat?.length?'inline-flex':'none'} },
       { type: 'button', id: PREFIX + '-tile-explore', text: exploring ? 'Exploring...' : 'Explore', disabled: visitBusy() },
@@ -4676,7 +4743,7 @@ function createEfdWeather(){
     if(characterBlocksTravel()){await api.v1.ui.toast(characterMessageNow(),{type:'warning'});return;}
     if(await passageUnderway())return;
     if(nightBlocksTravel()&&!resume)return;
-    const c = neighbor(dx,dy,resume);
+    let c = neighbor(dx,dy,resume);
     if (!c.tile || !position || !world) return;
     if(!c.reachable){
       if(c.cost.blocked==='journey'){const target=world.byId.get(pendingJourney!.targetTileId);await api.v1.ui.toast('Finish your journey first: only the tile you were travelling to'+(target?' ('+target.x+':'+target.y+')':'')+' can be chosen until you get there.',{type:'warning'});return;}
@@ -4685,6 +4752,11 @@ function createEfdWeather(){
     moving = true;movementLock=true;let arrived=false,encounter:any,encounterActivity='travel';
     void chapterOnMove();
     try {
+      // Base v0.155.0: a Stealth or Athletics check for the stance, then the move costs what the outcome says.
+      if(travelStance()!=='normal'&&!stanceCheckNow()){
+        await ensureStanceCheck();c=neighbor(dx,dy,resume);
+        if(!c.tile||!c.reachable){await status();return;}
+      }
       // Drop the outlines before anything else happens (draw repaints the cells around the player).
       await renderMap?.();
       const direction=dx>0?'east':dx<0?'west':dy>0?'south':'north',bank=travel.nextBank(currentTile(),c.tile,direction,position.bank);
@@ -4692,7 +4764,7 @@ function createEfdWeather(){
       const work=clockTail.then(async()=>{
         const fromTile=currentTile(),before=clock,plan=journey.plan(clock.currentDate,clock.currentTime,c.cost.minutes,position!.y,world!.height,world!.latitude,position!.layer==='underground');
         // An encounter stops the journey at its hour: past half the travel time on the target tile, otherwise back on the start.
-        const hit=await rollEncounter('travel',plan.segments,currentTile(),c.tile,before);
+        const hit=await rollEncounter('travel',plan.segments,currentTile(),c.tile,before,undefined,stanceData());
         const elapsed=hit?hit.minutes:plan.totalMinutes;
         if(plan.sleepMinutes>0&&!await animateJourney(plan,before,elapsed)){discardEncounter(hit);return;}
         if(journeyDialog?.isClosed()){discardEncounter(hit);return;}
@@ -4700,7 +4772,7 @@ function createEfdWeather(){
         for(const g of plan.segments){const m=Math.min(g.minutes,left);if(m>0)segments.push({kind:g.kind,minutes:m});left-=m;}
         const travelled=segments.filter(g=>g.kind==='travel').reduce((sum,g)=>sum+g.minutes,0);
         const reached=!hit||travelled>=plan.travelMinutes/2;
-        const advanced=clockAfterMinutes(elapsed);
+        const advanced=carryStanceCheck(clockAfterMinutes(elapsed),plan,hit);
         await api.v1.storyStorage.set(settingsKey,advanced);
         if(reached){
           try{await savePosition(next);}catch(error){await api.v1.storyStorage.set(settingsKey,before);throw error;}
@@ -5123,6 +5195,12 @@ function createEfdWeather(){
             { type: 'button', id: PREFIX + '-journey-continue', text: 'Continue journey', iconId: 'play', disabled: relocationBusy()||characterBlocksTravel()||passageOpen(), style: { display: journeyNow() ? 'inline-flex' : 'none' }, callback: () => run(continueJourney) }
           ] },
           characterInfo(),
+          // Base v0.155.0: the travelling stance for map moves; the check line says what the last check gave.
+          { type: 'row', spacing: 'start', alignment: 'center', style: { gap: '12px', flexWrap: 'wrap' }, content: [
+            { type: 'text', text: 'Stance' },
+            ...TRAVEL_STANCES.map(stance=>({ type: 'button' as const, id: PREFIX + '-stance-' + stance, text: STANCE_NAME[stance], iconId: stanceIcon(stance), disabled: relocationBusy(), callback: () => run(()=>setTravelStance(stance)) })),
+            { type: 'text', id: PREFIX + '-stance-status', text: stanceStatusText(), noTemplate: true }
+          ] },
           { type: 'row', spacing: 'start', alignment: 'center', style: { gap: '12px' }, content: [
             { type: 'text', text: 'Camp' },
             { type: 'container', style: { position: 'relative', display: 'inline-flex', width: 'fit-content' }, content: [

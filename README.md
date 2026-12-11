@@ -2,7 +2,7 @@
 
 # Echoes of the First Dawn (public beta)
 
-**EFD 0.1.0**. What changed between versions is in the [changelog](CHANGELOG.md).
+**EFD 0.2.0** (unreleased). What changed between versions is in the [changelog](CHANGELOG.md).
 
 Echoes of the First Dawn (EFD) is a narrative RPG suite for NovelAI, set on Iskara, the grimdark continent of *The Black Inheritance*. You travel Iskara on a tile map, with a real clock, day and night, seasons and weather. When you camp, explore, visit a place, enter a dungeon or meet someone on the road, the suite hands the scene to the NovelAI story with everything the AI needs to know: where you are, what time it is, what the weather does and what just happened.
 
@@ -25,6 +25,7 @@ This is a **beta**. Expect rough edges, and keep backups of stories you care abo
 - [Decisions](#decisions)
 - [Settings (Core)](#settings-core)
 - [Map (Base)](#map-base)
+  - [Travelling stances](#travelling-stances)
 - [Character](#character)
   - [Skill checks](#skill-checks) and [Combat](#combat)
 - [Inventory](#inventory)
@@ -196,6 +197,7 @@ The **Map** button opens the map dialog: an 11 × 11 tile view of Iskara in the 
 - **Date and time**, sunrise, sunset and daylight.
 - **Water** and **Food**: how many days of rations you carry (from Inventory).
 - **Journey**: **Continue journey** appears when an encounter interrupted a journey.
+- **Stance**: how you travel on the map. See [Travelling stances](#travelling-stances).
 - **Camp**: **Enter**, **Wait** and **Sleep** (not inside settlements).
   - **Enter** steps into the story at a campsite on your tile.
   - **Wait** and **Sleep** pass time. Type minutes or a target time, or use the presets (next sunrise, noon, sunset, midnight). Sleep is what cures Exhaustion; 6 hours in one stretch are needed. With companions, the night is split into watches.
@@ -207,6 +209,23 @@ The **Map** button opens the map dialog: an 11 × 11 tile view of Iskara in the 
   - **Travel to...** (at surface and underground gates) changes between the surface and the Deep Accord tunnels.
 - **Fast Travel** (at caravanserais, trade posts, river landings and harbors): **Caravan**, **River boat** and **Ship**. Each lists the next stops with region, travel time, direction and fare. **Travel** pays the fare from your purse and takes you there; time passes, weather rolls, and only hostile encounters can stop the trip. An interrupted passage can be continued for free.
 - **Cheat**: only with Cheats on (see [Cheats](#cheats)).
+
+### Travelling stances
+
+Choose a stance in the **Stance** row of the map. It stays until you change it and applies to moves on the map only, never to Fast Travel.
+
+| Stance | Travel time | Check | Encounters on the move |
+| --- | --- | --- | --- |
+| **Avoid notice** | × 1.2 | **Stealth** | Success: half as likely. Failure: as usual, but still slower. |
+| **Normal** | as usual | none | as usual |
+| **At the double** | Success: × 0.8. Failure: as usual. | **Athletics** | 75 % more likely either way. |
+
+- The check is rolled on the first move in the stance (a Routine check, one grade easier or harder with the Difficulty setting) and counts **until the next camp or the end of the travel**: the night camp of a journey, camping, foraging, Explore and the other tile actions, stepping into the story, an encounter, or changing the stance. The next move after that rolls again. The line next to the buttons shows the last result.
+- Night camp hours keep their usual encounter chance; only the hours on the move change.
+- The tile tooltip shows the travel time with the stance: *At the double* shows the faster time until a failed check says otherwise.
+- **Travel Speed** (Settings > Base) multiplies on top: *fast* and *At the double* together take 0.5 × 0.8 = 0.4 of the time.
+- An encounter on the way tells the story how you travelled: sneaking, you usually notice them first; at the double, they hear you coming. The **Current Scene** line in the Author's Note says it too, for example *Travelling at the double, pressing on at a hard pace*.
+- The encounter numbers are the **Avoid notice** and **At the double** settings of EFD-Encounter.
 
 ### Stepping into the story
 
@@ -430,6 +449,7 @@ Encounters happen on their own; there is no Encounter button.
 - **Narrative cooldown / chance / chance growth**: encounters during story time.
 - **Cooldown spread**: how much the cooldown varies.
 - **Travelling**, **Awake in camp**, **Asleep**: how likely encounters are in each situation.
+- **Avoid notice** (default 50 %) and **At the double** (default 175 %): the share of the Travelling chance in these [travelling stances](#travelling-stances). Avoid notice counts only after a successful Stealth check.
 - **End encounter**: ends the active encounter by hand, if the dialog did not come.
 - **Cheat: Trigger Encounter for next timed action**.
 

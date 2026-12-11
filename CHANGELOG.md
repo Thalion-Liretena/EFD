@@ -7,6 +7,33 @@ Echoes of the First Dawn is released as one package with one **EFD version**. Ea
 
 ---
 
+## EFD 0.2.0 (unreleased)
+
+**Lorebook changed:** no.
+
+| Script | Version |
+| --- | --- |
+| EFD-Core | 0.41.2 |
+| EFD-Base | 0.155.0 |
+| EFD-Theme | 0.32.0 |
+| EFD-Map | 0.3.2 |
+| EFD-Character | 0.23.0 |
+| EFD-Inventory | 0.20.2 |
+| EFD-Journal | 0.12.1 |
+| EFD-Encounter | 0.15.0 |
+| EFD-Encounter-Data | 0.8.0 |
+| EFD-Relationships | 0.4.0 |
+| EFD-Promotion | 0.1.0 |
+| EFD-Dungeons | 0.11.4 |
+| EFD-Dungeons-Data | 0.12.0 |
+| EFD-Dungeons-Theme | 0.6.0 |
+
+### New
+
+- **Travelling stances** (Base 0.155.0, Encounter 0.15.0): a **Stance** row on the map with **Avoid notice**, **Normal** and **At the double**, for map moves only (not Fast Travel). Avoid notice takes × 1.2 the time and rolls Stealth: a success halves the encounter chance on the move. At the double rolls Athletics: a success takes × 0.8 the time, and the encounter chance rises by 75 % either way. A check counts until the next camp or the end of the travel. Encounter introductions and the Current Scene line say how you travelled. New Encounter settings **Avoid notice** (50 %) and **At the double** (175 %). See [Travelling stances](README.md#travelling-stances).
+
+---
+
 ## EFD 0.1.0 (2026-12-11)
 
 The first versioned public beta. Everything below is new in this sense; later versions list only what changed.
