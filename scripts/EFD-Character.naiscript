@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 65cece1c-f654-4798-9be0-6dfc6bfdaf02
 name: EFD-Character
-version: 0.22.0
+version: 0.23.0
 author: EFD
 description: Character generation, protagonist sheet, status effects, the Meals decision for days that end in the story, Assess Healing, skill advancement through use, import/export, attributes, skills, Text Adventure skill checks and the Skills section of the EFD sidebar; requires EFD-Core v0.33.0 (v0.38.0 for the sidebar).
 memoryLimit: 32
 ---*/
-/* EFD-Character v0.22.0 - character generation, protagonist sheet, status effects, Assess Healing, skill advancement, import/export, Protagonist lorebook entries, skill checks and the Skills section of the EFD sidebar. Requires EFD-Core v0.33.0 (v0.37.0 for the Meals decision, v0.38.0 for the sidebar). */
+/* EFD-Character v0.23.0 - character generation, protagonist sheet, status effects, Assess Healing, skill advancement, import/export, Protagonist lorebook entries, skill checks and the Skills section of the EFD sidebar. Requires EFD-Core v0.33.0 (v0.37.0 for the Meals decision, v0.38.0 for the sidebar). */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.22.0',STORAGE_KEY='efd-character-v1';
+  const VERSION='0.23.0',STORAGE_KEY='efd-character-v1';
 
   // Fixed EFD catalogue. Stable IDs let later systems reference attributes and skills.
   const ATTRIBUTES=[
@@ -1768,6 +1768,48 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(message.data.type!=='efd-character/status-request')return;
     void Promise.resolve(host.messaging.send(message.fromScriptId,statusPacket(),STATUS_CHANNEL)).catch((error:any)=>log('status reply failed: '+String(error)));
   });
+
+  // ---------- A selected skill needs an action (v0.23.0, Christian 2026-12-11) ----------
+  // A turn submitted with a skill selected but without a Do or Say action (an empty submit, which continues the story,
+  // or story-mode text) would run without a check and silently keep the skill for later. The response is stopped and a
+  // dialog asks for an action that uses the skill. Only player-started generations count (Core's own requests and its
+  // restarted generation are script-started), never inline or toolbox generations, and never a retry of a checked
+  // action on the same history node (collect reuses that action). Incapacitated characters make no checks, so they
+  // are not stopped either.
+  const turnInputs=new Map<string,{text:string;mode:string}>();
+  let actionNotice:any;
+  await host.hooks.register('onTextAdventureInput',(p:any)=>{
+    if(typeof p?.continuityId!=='string')return;
+    turnInputs.set(p.continuityId,{text:typeof p.inputText==='string'?p.inputText.trim():'',mode:String(p.mode??'')});bound(turnInputs);
+  });
+  await host.hooks.register('onGenerationRequested',async(p:any)=>{
+    const input=turnInputs.get(p?.continuityId);turnInputs.delete(p?.continuityId);
+    if(p?.scriptInitiated!==false||p.inlineGeneration===true||p.toolboxMode)return;
+    const skill=SKILLS.find(s=>s.id===state.checks.selectedSkill);
+    if(!skill||state.status.incapacitated)return;
+    if(input?.text&&['action','dialogue'].includes(input.mode))return;
+    const nodeId=await host.document.history.currentNodeId();
+    if(state.checks.attempts.some((a:any)=>a.nodeId===nodeId&&a.skillId===skill.id))return;
+    log('skill check: '+skill.name+' is selected but the turn has no Do or Say action; the response was stopped.');
+    void showActionNotice(skill,input);
+    return {stopGeneration:true};
+  });
+  async function closeActionNotice(){const old=actionNotice;actionNotice=undefined;try{if(old&&!old.isClosed())await old.close();}catch{}}
+  async function showActionNotice(skill:any,input:{text:string;mode:string}|undefined){
+    const story=!!input?.text&&input.mode==='story';
+    const text=(story?'Story text cannot carry a skill check.':'You submitted no action.')+' '+skill.name+' is selected for a skill check, so the response was stopped.\n\n'
+      +'Switch the input to Do or Say, write what you do or say that uses '+skill.name+', and submit it. To continue without a check, deselect the skill.';
+    try{
+      await closeActionNotice();
+      actionNotice=await host.ui.modal.open({title:'Skill check needs an action',size:'small',content:[
+        {type:'text',text,noTemplate:true},
+        {type:'row',content:[
+          {type:'button',text:'OK',callback:()=>{void closeActionNotice();}},
+          {type:'button',text:'Deselect skill',callback:async()=>{await closeActionNotice();await chooseSkill(null);}}
+        ]}
+      ]});
+    }catch(error){log('skill check notice: '+String(error));try{await host.ui.toast(text,{type:'warning'});}catch{}}
+  }
 
   // ---------- Core connection ----------
   const core=createEfdCoreClient(host,{onError:error=>log(String(error))});

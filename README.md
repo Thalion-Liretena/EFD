@@ -2,6 +2,8 @@
 
 # Echoes of the First Dawn (public beta)
 
+**EFD 0.1.0**. What changed between versions is in the [changelog](CHANGELOG.md).
+
 Echoes of the First Dawn (EFD) is a narrative RPG suite for NovelAI, set on Iskara, the grimdark continent of *The Black Inheritance*. You travel Iskara on a tile map, with a real clock, day and night, seasons and weather. When you camp, explore, visit a place, enter a dungeon or meet someone on the road, the suite hands the scene to the NovelAI story with everything the AI needs to know: where you are, what time it is, what the weather does and what just happened.
 
 The suite adds mechanics only where the AI tends to fail: travel time, weather, rations, wounds, belongings, relationships, skill checks. Everything else (trade, conversation, combat, consequences) stays in the story. There are no hit points; the **Wounded** status stands in for health.
@@ -16,11 +18,15 @@ This is a **beta**. Expect rough edges, and keep backups of stories you care abo
 
 - [Files](#files)
 - [Installation](#installation)
+- [Updating an existing story](#updating-an-existing-story)
 - [Getting started](#getting-started)
 - [The toolbar](#the-toolbar)
+- [The EFD sidebar](#the-efd-sidebar)
+- [Decisions](#decisions)
 - [Settings (Core)](#settings-core)
 - [Map (Base)](#map-base)
 - [Character](#character)
+  - [Skill checks](#skill-checks) and [Combat](#combat)
 - [Inventory](#inventory)
 - [Journal](#journal)
 - [Relationships](#relationships)
@@ -42,6 +48,7 @@ EFD.scenario          everything in one file: story setup, Lorebook and all scri
 Iskara-Map.html       a map of Iskara to look at outside NovelAI (not needed to play)
 Iskara.png            the same map as a picture
 README.md             this guide
+CHANGELOG.md          what changed in each EFD version
 images/               the pictures in this guide
 lorebook/EFD.lorebook the Iskara Lorebook on its own
 scripts/              every script on its own (*.naiscript)
@@ -76,6 +83,36 @@ Everything the suite keeps is saved **per story**. Two stories never share a cha
 
 The suite's AI requests use the model chosen in Core settings (GLM-4.6 by default). NovelAI gives each script a limited AI allowance that refills over a few minutes; if you click many AI actions quickly, a toast may ask you to wait.
 
+## Updating an existing story
+
+`EFD.scenario` always starts a **new** story. To bring a story you are already playing up to a new release without losing your progress, update its scripts (and, if the release changed it, its Lorebook) by hand.
+
+**What is safe where.** Everything the suite keeps about your game (character, inventory, journal, relationships, position, clock, weather, dungeons, settings) is saved in the story's own script storage, not in the scripts and not in the world sheets of the Lorebook. The always-on entries in **EFD Suite (do not edit)** (Protagonist, Inventory, Tasks, News, Relationships, Bond: ...) are written by the scripts from that storage. What you could lose are only edits you made to the world sheets yourself, and sheets you wrote yourself in the shipped categories.
+
+**Before you start**, export the story from NovelAI (story options, *Export*, as a `.story` file) so you have a backup.
+
+### Scripts
+
+1. Open the story and its script settings, where the EFD scripts are listed.
+2. Import each new `.naiscript` from `scripts/` **over** the old one. Every EFD script keeps the same script ID from release to release, so NovelAI treats the new file as a new version of the script that is already there. Import **Core first**, then the others in the order from [Installation](#installation).
+3. **Don't delete the old scripts first.** Script storage belongs to the story, but removing a story script and adding it again is not the same as updating it, and we have not confirmed that NovelAI keeps a removed script's data.
+4. Add any script that is new in this release, enable every script, and grant any new permission it asks for.
+5. Reload the story (open another story and come back) so that all scripts start fresh together.
+6. If `EFD-Map` changed, open **Settings > Base** and press **Sync Map**.
+
+### Lorebook
+
+Only re-import the Lorebook when the release changed it (new or corrected world sheets, new templates). Importing `EFD.lorebook` into a story that already has it **adds** its categories again instead of replacing them, so remove the old copies first:
+
+1. In the story's Lorebook, delete the shipped world categories together with their entries: **Lore**, **Races**, **Nations**, **Regions**, **Cities**, **Faiths**, **Factions**, **Locations**, **Creatures**, **Encounters** and **Characters**. Delete **Arcs**, **Events** and **Quests** only if you wrote nothing there yourself.
+2. **Keep** these: **EFD Suite (do not edit)**, **Promoted Characters**, **Promoted Locations** and any category of your own. In EFD Suite, delete only the entries whose names end in **Template** (Race Template, Nation Template and so on); keep Protagonist, Inventory, Tasks, News, Relationships and every Bond: entry.
+3. Import `lorebook/EFD.lorebook`.
+4. The import brings a second **EFD Suite** category with the new templates. Core folds it into your existing one the next time it touches the Lorebook (it says so in the script log), so you end up with one EFD Suite again. If you still see two after a reload, move the templates over by hand and delete the empty one.
+
+If you edited world sheets yourself, copy those edits out before step 1 and put them back afterwards.
+
+Your known locations, news, tasks and standing do not live in the Lorebook, so re-importing it never resets them.
+
 ## Getting started
 
 1. **Create your character.** A new story opens a *Character Generation* dialog. Press **Character Generator**, choose a race (it sets your starting attributes and skills), fill in your name, sex, age and the rest, and spend your free points: 5 attribute points and 12 skill points.
@@ -98,9 +135,29 @@ EFD adds one row of buttons to the NovelAI script panel:
 | **Journal** | Tasks, quests, news and known locations. |
 | **Relationships** | Bonds, factions and companions. |
 
-The **Button Style** setting in Core switches these between full buttons and icons only.
+The **Button Style** setting in Core switches these between full buttons and icons only. When a question is waiting for you, a **Decisions** button with an alert icon joins the row (see [Decisions](#decisions)).
 
 Most EFD dialogs share one layout: a list of sheets on the left, the selected sheet on the right. Changes save as you make them; there is no Save or Apply button unless a form says so.
+
+## The EFD sidebar
+
+EFD also puts an **EFD** panel into NovelAI's right sidebar. Open the sidebar and choose the **…** tab: the panel sits there, as the scripts cannot open the sidebar for you. It stays visible while you write, and every section can be folded away.
+
+<img src="images/sidebar.png" alt="The EFD panel in NovelAI's right sidebar, with the Tile Info and Skills sections" width="320">
+
+- **Tile Info**: the date and time, your tile (terrain, ground, vegetation, coordinates), nation and region, places on the tile, rivers, and the weather. It updates with every move and as story time passes. With Base Cheats on, it also shows the Current Scene line of the Author's Note.
+- **Skills**: the skill selected for your next skill check, **Select** to choose another, and your five most recently used skills with their rank. The play button in front of a skill arms it for the next check (see [Skill checks](#skill-checks)).
+
+## Decisions
+
+Some questions come up while you play in the story and can wait: whether an encounter is over, whether you had meals tonight, whether the clock should follow the story. They open in a small window that you can move aside.
+
+- Press one of its buttons to decide.
+- **Postpone Decision** (or **Not over yet**), or closing the window with its X, keeps the question for later. A **Decisions** button with an alert icon appears in the EFD toolbar row and flashes briefly. Click it to bring the question back; with several waiting, it lists them.
+- Waiting questions are kept with the story, also after a reload.
+- Map actions (moving, camping, foraging, Explore, Visit..., Enter) and a new encounter clear every waiting question, each in its sensible way: an encounter question ends the encounter, a meals question deducts rations.
+
+The questions are **Encounter resolved** (see [Encounters](#encounters)), **Meals** (see [Status effects](#status-effects)) and **Story time** (see [Stepping into the story](#stepping-into-the-story)).
 
 ## Settings (Core)
 
@@ -156,7 +213,9 @@ The **Map** button opens the map dialog: an 11 × 11 tile view of Iskara in the 
 Visit..., Explore, Camp Enter and encounters on the map always begin a **new chapter**: the suite writes a `***` line, the AI writes one or two opening paragraphs in second person, and the map closes. Then you play on in the story.
 
 While you play, the suite keeps track for you:
-- **Time**: after every story response, it asks the AI how long the response took and moves the clock. Undo and retry take that time back.
+- **Time**: after every story response, it asks the AI how much time the response itself narrated and moves the clock by that. What you typed counts as your intent, not as something that happened: "we wait for nightfall" passes time only once the response tells of the wait. Undo and retry take that time back.
+- **Sleep in the story** counts as sleep, also a night that spans several turns (falling asleep, sleeping on, waking at dawn). It cures Exhaustion like sleeping in camp.
+- **Story time**: the AI also says what time of day the story itself suggests. When that is more than an hour away from the clock (for example the story speaks of dusk while the clock says noon), a **Story time** decision asks whether to **Sync to** that time (the clock moves; moving forward counts as story time for weather and status effects, moving back undoes nothing) or **Keep tracked time** (it asks again only if the gap grows by another hour). You can also **Postpone Decision**.
 - **Weather** changes as time passes and is written into the Author's Note.
 - **Leaving a settlement** in the story ends the scene, so the next Visit starts fresh.
 - **Encounters** can happen during story time too (see [Encounters](#encounters)).
@@ -200,6 +259,31 @@ Skill checks work in **Text Adventure** mode.
 
 Without a selected skill, nothing is rolled. Your standing with a faction makes social checks with its members easier or harder.
 
+A skill check covers **one turn**: once the response is complete, the skill is deselected. Select a skill again for the next action that should be rolled.
+
+If a skill is selected but you submit **no Do or Say action** (an empty submit, which only continues the story, or text in Story mode), the response is stopped and a **Skill check needs an action** window opens. Write what you do or say that uses the skill, or press **Deselect skill** to go on without a check. Retrying a checked response is not affected.
+
+Some actions need no roll: the AI may judge a task **automatic** (clearly trivial, narrated as a success) or **impossible** (narrated as a failure), and the toast says so.
+
+### Combat
+
+There are no hit points, attack rolls or rounds. A fight is played out in the story, one turn at a time, and **every turn of the fight is a skill check**:
+
+1. Select the skill that fits what you do this turn: **Melee**, **Marksmanship** or **Throwing** to attack, **Athletics** or **Acrobatics** to grapple, dodge or break away, **Spellcasting** for a spell, **Intimidation** to make a foe back down, and so on.
+2. Write a single, concrete action ("I swing at the raider's shield arm before he can raise it") and submit it.
+3. The AI judges the exchange. Against a creature or a person with a Lorebook sheet (the active encounter, or anyone named in the scene), the sheet's **Challenge** grade sets the difficulty, one step easier or harder for clear circumstances such as darkness, surprise or wounds. Before the roll it also states what success and failure would mean (the **stakes**).
+4. The dice decide the outcome, and the story narrates it.
+
+**Initiative** decides who acts next after this turn's outcome. For every possible outcome the AI decides beforehand who can press the next concrete action first: you or the opposition. The check toast shows it (⚔️ Initiative).
+- **Protagonist**: the response resolves your action and stops with an opening for you. Nothing is decided for you.
+- **Opposition**: the response resolves your action, and then a capable opponent actually acts (a strike, a charge, a spell, not just a threat). It ends where you can react, so your next turn is usually a defence: select **Acrobatics** to dodge, **Melee** to parry, **Athletics** to hold your ground.
+
+A good hit can win you the initiative; a miss, or a foe who was already attacking, usually hands it to the opposition. Several opponents count together: dropping one does not stop the others.
+
+How you get hurt: when the story describes a significant wound, the suite adds a level of **Wounded** after the response (see [Status effects](#status-effects)). Each level makes every check one point harder, and one wound more than you can take leaves you **Incapacitated**: no skill checks until a wound heals.
+
+When the fight is over (the foe is dead, fled or gives up), the **Encounter resolved** decision asks where to continue (see [Encounters](#encounters)). In a dungeon, choose **Defeated** or **Avoided** on the Local Map.
+
 ### Getting better
 
 There are no experience points or levels. Skills improve by using them, and attributes improve with their skills.
@@ -228,7 +312,7 @@ Every level of a negative effect is −1 on all skill checks.
 
 Healing in the story counts when you select it and choose **Assess Healing** in the right-click menu (see [Right-click menu](#right-click-menu)). Healed wounds or poison count as that day's treatment, so they do not fester.
 
-At each midnight you eat and drink one day of rations, unless you already did. Nights in a settlement cost no rations. When the midnight passes in the story itself, a **Meals** window asks first whether you had food and drink there (no rations used) or whether rations should be deducted; **Postpone Decision** parks it on the panel, and moving on the map or another map action deducts them.
+At each midnight you eat and drink one day of rations, unless you already did. Waiting, sleeping and travelling **on the map** inside a settlement cost no rations. When the midnight passes **in the story** (also in town), a **Meals** decision asks first: **Had food and drink** (you ate at an inn or a friend's table; no rations used) or **Deduct rations**. **Postpone Decision** keeps it for later (see [Decisions](#decisions)); moving on the map or another map action deducts them.
 
 ### Character settings
 
@@ -313,7 +397,7 @@ The **Relationships** button opens these sheets:
 
 - **Add Bond**: name, type (Platonic or Intimate) and a short description of someone who matters. **Create Bond** adds it.
 - **People**: your bonds. The description is what the AI reads about your relationship. A bond links to the person's Lorebook sheet if there is one; otherwise **Promote** can create one.
-- **Companions**: people travelling with you, with status (With you, Waiting at a place, Parted, Dead), role, terms, loyalty and condition. Companions share your rations, keep watch at night, and are present in scenes.
+- **Companions**: people travelling with you, with status (With you, Waiting at a place, Parted, Dead), role, terms, loyalty and condition. Companions share your rations, keep watch at night, and are present in scenes. **Wait Here** and **Part** ask where you leave them (the settlement or place is suggested, any name from the story works); the row then shows "Waiting at ..." with "(here)" when you stand on that tile, and the AI knows where they wait. **Rejoin** brings them back.
 - **Factions**: your standing with each faction of Iskara: Hostile, Wary, Neutral, Friendly or Devoted, with an optional membership and rank. Standing changes one step at a time.
 - **Review**: changes the AI noticed. After each story response, the AI flags passages where a relationship clearly changed. **Review Flagged** or **Review Recent Story** asks the AI for proposals (a new bond, a changed description, standing up or down, joining or leaving the party, loyalty, condition). Each has **Accept** and **Reject**. Nothing changes until you accept.
 - **History**: every change, with date, place and reason.
@@ -337,7 +421,7 @@ Encounters happen on their own; there is no Encounter button.
 - **In the story**: story time rolls for encounters too.
 - When one happens on the map, the action stops, a new chapter starts, and the AI writes two to four sentences that bring the encounter in. During story time, the encounter simply joins the scene you are in. From there you play it out in the story. Nothing is decided for you.
 - Encounters can be hostile, wary, neutral or helpful. The Difficulty setting tips the balance.
-- **When it is over**: after each story response the suite asks the AI whether the encounter has ended (killed, driven off, fled, parted ways, passed). If so, an **Encounter resolved** dialog offers **Back to Map**, **Continue Narration** and **Not over yet**. The first two end the encounter: the Author's Note stops naming it, it is no longer a skill check target, and Back to Map opens the map. **Not over yet** keeps it going and parks the question on the panel: a flashing alert button reopens it whenever you like (closing the window with its X does the same). Moving on the map, camping, foraging, Explore, Visit... or Enter clears a parked question and ends the encounter it was about.
+- **When it is over**: after each story response the suite asks the AI whether the encounter has ended (killed, driven off, fled, parted ways, passed). If so, an **Encounter resolved** decision offers **Back to Map**, **Continue Narration** and **Not over yet**. The first two end the encounter: the Author's Note stops naming it, it is no longer a skill check target, and Back to Map opens the map. **Not over yet** keeps it going and puts the question behind the **Decisions** button (see [Decisions](#decisions)); closing the window with its X does the same. Moving on the map, camping, foraging, Explore, Visit... or Enter clears a waiting question and ends the encounter it was about.
 - If an encounter interrupts a journey, **Continue journey** on the map picks it up again.
 
 ### Encounter settings
@@ -434,3 +518,4 @@ Each module has its own cheat setting, off by default:
 - AI-backed actions use NovelAI's per-script AI allowance. If you click many in a row, you may have to wait for it to refill.
 - Skill checks need Text Adventure mode.
 - Events and quests start only from the Journal cheat sheet for now.
+- NovelAI does not let scripts open the right sidebar; open it yourself and look under the **…** tab for the EFD panel.

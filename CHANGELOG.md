@@ -1,0 +1,50 @@
+# Changelog
+
+Echoes of the First Dawn is released as one package with one **EFD version**. Each EFD version lists the script versions it ships and what changed for players. The scripts keep their own version numbers, which NovelAI shows when you import them.
+
+- A new **minor** EFD version (0.2.0) brings new features; a **patch** version (0.1.1) only fixes things.
+- **Lorebook changed** tells you whether you need to re-import `lorebook/EFD.lorebook` when you update an existing story (see *Updating an existing story* in the [README](README.md#updating-an-existing-story)). Scripts are always updated by importing them over the old ones.
+
+---
+
+## EFD 0.1.0 (2026-12-11)
+
+The first versioned public beta. Everything below is new in this sense; later versions list only what changed.
+
+**Lorebook changed:** first release.
+
+| Script | Version |
+| --- | --- |
+| EFD-Core | 0.41.2 |
+| EFD-Base | 0.154.0 |
+| EFD-Theme | 0.32.0 |
+| EFD-Map | 0.3.2 |
+| EFD-Character | 0.23.0 |
+| EFD-Inventory | 0.20.2 |
+| EFD-Journal | 0.12.1 |
+| EFD-Encounter | 0.14.2 |
+| EFD-Encounter-Data | 0.8.0 |
+| EFD-Relationships | 0.4.0 |
+| EFD-Promotion | 0.1.0 |
+| EFD-Dungeons | 0.11.4 |
+| EFD-Dungeons-Data | 0.12.0 |
+| EFD-Dungeons-Theme | 0.6.0 |
+
+### What is in it
+
+- **Map of Iskara**: tile travel with real travel time, day and night, seasons and weather on the map, camping, waiting and sleeping with night watches, foraging, Visit..., Explore and Enter, Fast Travel by caravan, river boat and ship, and a **Travel Speed** setting (fast halves the time of map moves and Fast Travel trips).
+- **Narrative hand-off**: map actions open a new chapter in the story; story time, sleep and weather follow the story after every response. Your input counts as intent, only the response as fact. A **Story time** decision offers to sync the clock when the story clearly suggests another time of day.
+- **EFD sidebar**: Tile Info and Skills in NovelAI's right sidebar (**…** tab), replacing the old pop-out windows.
+- **Decisions**: questions that can wait (Encounter resolved, Meals, Story time) open in a small window and can be postponed to a **Decisions** button.
+- **Character**: generation with 26 races, attributes and 25 skills, Text Adventure skill checks with difficulty from creature and encounter sheets, combat stakes and initiative, skill advancement through use (practice marks), status effects (Thirsty, Hungry, Wounded, Exhausted, Sick, Poisoned, Well Rested, Incapacitated), **Assess Healing**, import/export.
+- **Skill check safeguard**: a turn submitted with a skill selected but without a Do or Say action is stopped, and a window asks for an action that uses the skill (or lets you deselect it).
+- **Inventory**: worn layers, containers, coin purse and rations, Move/Drop/Repair, **Fetch transaction** for buying, selling and giving away, **Fetch mending offer**; hand edits need Inventory Cheats.
+- **Journal**: tasks and quests, news, known locations; your own arcs, events and quests from the templates (no premade ones in the beta).
+- **Relationships**: bonds, companions (with the place where they wait), faction standing, AI-flagged changes to review.
+- **Encounters**: on the map and in the story, fitting place, time, season and weather; the AI notices when an encounter is over.
+- **Dungeons**: caves, crypts, ruins, vaults and more on a local map, with foes, a boss, loot, doors, keys and traps.
+- **Promotion**: turn people and places from the story into Lorebook sheets.
+
+### Known limits
+
+- The **Story time check** threshold is fixed at one hour for now; the setting for it does not show in Settings > Base yet.
