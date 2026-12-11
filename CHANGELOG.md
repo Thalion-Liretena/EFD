@@ -13,14 +13,14 @@ Echoes of the First Dawn is released as one package with one **EFD version**. Ea
 
 | Script | Version |
 | --- | --- |
-| EFD-Core | 0.41.2 |
-| EFD-Base | 0.155.2 |
+| EFD-Core | 0.42.0 |
+| EFD-Base | 0.156.0 |
 | EFD-Theme | 0.32.0 |
 | EFD-Map | 0.3.2 |
 | EFD-Character | 0.23.0 |
 | EFD-Inventory | 0.20.2 |
 | EFD-Journal | 0.12.1 |
-| EFD-Encounter | 0.15.2 |
+| EFD-Encounter | 0.16.0 |
 | EFD-Encounter-Data | 0.8.0 |
 | EFD-Relationships | 0.4.0 |
 | EFD-Promotion | 0.1.0 |
@@ -39,6 +39,8 @@ Echoes of the First Dawn is released as one package with one **EFD version**. Ea
 - **Encounter resolved question missing after a map encounter** (Encounter 0.15.2): an encounter that stopped a long journey early counted as already over, because its age was measured from the planned end of the whole journey. It now counts from the hour it happened, so the end question is asked and the **Encounter resolved** decision opens when the story ends it.
 
 - **Moves open while a journey waits** (Base 0.155.2): when an encounter interrupted a map journey past half the way, all four moves stayed open next to **Continue journey**, and moving on silently dropped the rest of the way. Now no move is possible until you press **Continue journey**, as with an interrupted Fast Travel passage. Before half the way, only the tile you were travelling to can be chosen, as before. Camp, Forage and Explore stay available. See [Encounters](README.md#encounters).
+
+- **Missing `***` before an encounter** (Core 0.42.0, Base 0.156.0, Encounter 0.16.0): an encounter after foraging, camping, a journey or a Fast Travel passage could start without the chapter separator, because the AI was still writing its introduction and the separator couldn't be written in time. EFD-Core now writes every chapter separator, together with the paragraphs that open the chapter, and never twice in a row. Update Core, Base and Encounter together. See [Stepping into the story](README.md#stepping-into-the-story).
 
 ---
 

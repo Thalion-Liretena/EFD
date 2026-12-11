@@ -2,13 +2,13 @@
 compatibilityVersion: naiscript-1.0
 id: 37670e83-f0ee-4d28-9826-853ec1e0e543
 name: EFD-Base
-version: 0.155.2
+version: 0.156.0
 author: EFD
 description: EFD map foundation with central script registration; requires EFD-Core v0.13.0, EFD-Theme and EFD-Map v0.2.0; rolls encounters through EFD-Encounter when it is enabled.
 memoryLimit: 128
 ---*/
 /*
- * EFD-Base v0.155.2
+ * EFD-Base v0.156.0
  * Map with a fixed centered 11x11 viewport. Requires EFD-Core, EFD-Theme and EFD-Map.
  * Reads the EFD World (the map definition), the tiles, climate zones and the travel and weather rules from EFD-Map
  * (in parts, once per session, never stored; in the Lorebook they slowed context building). Reads the Suite category
@@ -3689,7 +3689,8 @@ function createEfdWeather(){
   // After the timed action is committed: EFD-Encounter writes the introduction into the story; the map closes so the
   // encounter continues in the narrative.
   // Base v0.111.0: an encounter is a hand-off like Visit... and Explore: a new chapter ("***", left out in an empty
-  // story) goes in before EFD-Encounter appends its introduction, the Author's Note ends with
+  // story) opens with the introduction (since v0.156.0 EFD-Encounter writes both through Core's document.chapter, asked
+  // for by chapter:true on begin, so no AI request holding the editor can split them), the Author's Note ends with
   // "Current Scene: <activity> in <place>, encountered <name>", and scene and clock are recorded for undo and retry.
   const ENCOUNTER_ACTIVITY:Record<string,string>={travel:'Travelling','travel-sleep':'Camping overnight on a journey',wait:'Waiting in camp',sleep:'Sleeping in camp',water:'Foraging for water',food:'Foraging for food'};
   // Base v0.132.0: a camp encounter says whether the protagonist was asleep, on watch or still awake in camp.
@@ -3701,16 +3702,11 @@ function createEfdWeather(){
     return ENCOUNTER_ACTIVITY[activity]??'Resting';
   }
   const STANCE_SCENE:Record<string,string>={avoid:'Travelling quietly and unseen, keeping to cover and away from the paths','avoid-failed':'Travelling, trying to stay unseen but leaving more trace than hoped',double:'Travelling at the double, pressing on at a hard pace','double-failed':'Travelling at the double, tiring and slower than hoped'};
-  // A new chapter needs "***" only after some story, and never right after another "***" (v0.136.2: an encounter whose
-  // introduction failed left a bare separator, and the next hand-off stacked another one on it).
-  function chapterNeeded(records:any){
-    if(!Array.isArray(records))return false;
-    const last=[...records].reverse().map((r:any)=>String(r?.section?.text??'').trim()).find(text=>text);
-    return !!last&&last!=='***';
-  }
-  // v0.142.0 (Christian 2026-12-08): a move on the Global or Local Map closes the story's chapter: "***" is written
-  // unless the story is empty or already ends with one. It does not wait for the move and never blocks it.
-  let movePending:Promise<void>=Promise.resolve();
+  // v0.156.0 (Christian 2026-12-11): EFD-Core owns the chapter separator (document.chapter, Core 0.42.0). It writes
+  // "***" only after some story and never right after another one, in the same queued step as the paragraphs that open
+  // the chapter. Base no longer reads the story to decide it.
+  // v0.142.0 (Christian 2026-12-08): a move on the Global or Local Map closes the story's chapter. It does not wait for
+  // the move and never blocks it.
   // v0.145.0 (Christian 2026-12-09): a move, camp, rest, foraging, Explore, Visit..., Enter, a change of tile or a new
   // encounter drops the pending EFD-Core decisions (Core 0.37.0); Core tells each owner, which settles its own state
   // (EFD-Encounter ends the encounter of an open Encounter resolved decision). It never waits and never blocks the action.
@@ -3719,20 +3715,11 @@ function createEfdWeather(){
   }
   function chapterOnMove(){
     dropDecisions('move');
-    movePending=movePending.then(async()=>{
-      try{const records=await core.request('document.read');if(chapterNeeded(records))await core.request('document.write',{action:'appendParagraph',text:'***'});}
-      catch(error){log('Move chapter: '+String(error));}
-    });
-    return movePending;
+    return core.request('document.chapter').then(()=>{},(error:any)=>log('Move chapter: '+String(error)));
   }
   async function beginEncounter(hit:any,activity:string,sceneText?:string){
     if(!encounterScriptId)return;
     dropDecisions('encounter');
-    try{
-      await movePending;
-      const records=await core.request('document.read');
-      if(chapterNeeded(records))await core.request('document.write',{action:'appendParagraph',text:'***'});
-    }catch(error){log('Encounter chapter: '+String(error));}
     try{
       const tile=currentTile(),settlement=settlementOf(tile),name=typeof hit?.name==='string'&&hit.name.trim()?hit.name.trim():'something';
       const place=settlement?.name||(tile?terrainLine(tile):'the wild');
@@ -3740,7 +3727,7 @@ function createEfdWeather(){
       await recordNarrativeClock();
       await syncClockNote();
     }catch(error){log('Encounter scene: '+String(error));}
-    void Promise.resolve(api.v1.messaging.send(encounterScriptId,encounterPacket('efd-encounter/begin',hit,{at:{date:clock.currentDate,time:clock.currentTime}}),ENCOUNTER_CHANNEL)).catch(error=>log('Encounter begin: '+String(error)));
+    void Promise.resolve(api.v1.messaging.send(encounterScriptId,encounterPacket('efd-encounter/begin',hit,{at:{date:clock.currentDate,time:clock.currentTime},chapter:true}),ENCOUNTER_CHANNEL)).catch(error=>log('Encounter begin: '+String(error)));
     for(const dialog of [journeyDialog,campDialog,forageDialog,visitDialog,active])if(dialog&&!dialog.isClosed())try{await dialog.close();}catch(error){log('Closing for the encounter: '+String(error));}
   }
   // v0.144.0 (EFD-Encounter v0.13.0): an encounter ended in the story (resolved and confirmed, or End encounter). The
@@ -4210,10 +4197,8 @@ function createEfdWeather(){
     await setScene({schemaVersion:1,...extra,text:scene,tileId:position?.tileId,anchor:paragraphs.at(-1)?.slice(0,400)});
     await recordNarrativeClock();
     try{await syncClockNote();}catch(error){log('Scene: Author\'s Note: '+String(error));}
-    let needed=false;
-    await movePending;
-    try{needed=chapterNeeded(await core.request('document.read'));}catch{}
-    for(const paragraph of [...(!needed||!chapter?[]:['***']),...paragraphs])await core.request('document.write',{action:'appendParagraph',text:paragraph});
+    if(chapter)await core.request('document.chapter',{paragraphs});
+    else for(const paragraph of paragraphs)await core.request('document.write',{action:'appendParagraph',text:paragraph});
   }
   function settlementOf(tile:Tile|undefined){
     const entry=(tile?.data?.civilization??[]).find((c:any)=>SETTLEMENT_TYPES.has(c?.type));

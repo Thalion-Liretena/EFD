@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 9e617238-9858-41ba-9d72-6f83a19a54d7
 name: EFD-Core
-version: 0.41.2
+version: 0.42.0
 author: EFD
 description: Central EFD panel buttons and sidebar, shared AI cycles and queued Author's Note, Lorebook and document operations.
 memoryLimit: 128
 ---*/
-/* EFD-Core v0.41.2 - shared AI cycles and serialized story edits. */
+/* EFD-Core v0.42.0 - shared AI cycles and serialized story edits. */
 // BEGIN CORE TRANSPORT
 // Shared framed transport; included in Core and its client by core:build.
 function efdCoreTransport(api: any, receive: (sender: string, packet: any) => void) {
@@ -1116,6 +1116,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     }
     if(renamed||merged)host.log('EFD-Core renamed '+renamed+' and merged '+merged+' old EFD world categor'+(renamed+merged===1?'y':'ies')+'.');
   }
+  const CHAPTER_SEPARATOR='***';
   async function edit(method:string,p:any){
     const editEpoch=epoch;
     const checkEpoch=()=>{if(editEpoch!==epoch)fail('Edit cancelled by history navigation.');};
@@ -1186,15 +1187,32 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
       checkEpoch();await host.lorebook.updateEntry(id,patch);return await host.lorebook.entry(id);
     }
     if(method==='document.read')return await host.document.scan(undefined,p.range);
+    // A script AI request (such as an encounter introduction written ahead) or a story generation blocks the editor
+    // for a while: wait for it instead of failing at once (Core 0.34.0), within the client's request timeout.
+    const editorFree=async()=>{
+      if(!(await host.editor.isBlocked()))return;
+      const until=Date.now()+Math.min(config.generationMs*2,80000);
+      while(await host.editor.isBlocked()&&Date.now()<until)await host.timers.sleep(250);
+      if(await host.editor.isBlocked())fail('Editor is blocked; retry after generation ends.');
+    };
+    // Core 0.42.0 (Christian 2026-12-11): Core owns the chapter separator. One queued step reads the story, appends
+    // "***" unless the story is empty or already ends with it, and then the given paragraphs, so a separator is never
+    // doubled, never left without its text by a race, and never split from the scene that opens the chapter.
+    if(method==='document.chapter'){
+      const paragraphs=p.paragraphs===undefined?[]:Array.isArray(p.paragraphs)&&p.paragraphs.length<=40?p.paragraphs.map((t:any)=>text(t,'paragraph text').trim()).filter(Boolean):fail('Invalid chapter paragraphs.');
+      await permission('documentEdit');
+      await editorFree();
+      const sections=await host.document.scan();
+      const last=[...(Array.isArray(sections)?sections:[])].reverse().map((r:any)=>String(r?.section?.text??'').trim()).find(t=>t);
+      const separator=!!last&&last!==CHAPTER_SEPARATOR;
+      checkEpoch();
+      if(separator)await host.document.appendParagraph({text:CHAPTER_SEPARATOR});
+      for(const paragraph of paragraphs)await host.document.appendParagraph({text:paragraph});
+      return {written:true,separator,paragraphs:paragraphs.length};
+    }
     if(method==='document.write'){
       await permission('documentEdit');
-      // A script AI request (such as an encounter introduction written ahead) or a story generation blocks the editor
-      // for a while: wait for it instead of failing at once (Core 0.34.0), within the client's request timeout.
-      if(await host.editor.isBlocked()){
-        const until=Date.now()+Math.min(config.generationMs*2,80000);
-        while(await host.editor.isBlocked()&&Date.now()<until)await host.timers.sleep(250);
-        if(await host.editor.isBlocked())fail('Editor is blocked; retry after generation ends.');
-      }
+      await editorFree();
       if(p.action==='append'){checkEpoch();await host.document.append(text(p.text,'document text'));return {written:true};}
       if(p.action==='appendParagraph'){checkEpoch();await host.document.appendParagraph({text:text(p.text,'paragraph text',true)});return {written:true};}
       if(!['updateParagraph','removeParagraph'].includes(p.action)||!integer(p.sectionId,0,Number.MAX_SAFE_INTEGER))fail('Invalid document action.');
@@ -1533,7 +1551,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     }
     if(method==='lorebook.categories')return queue('mutation',()=>host.lorebook.categories());
     if(method==='lorebook.category.read')return queue('mutation',()=>categoryRead(sender,p));
-    if(method==='core.status')return {name:'EFD-Core',version:'0.41.2',protocol:1,instanceId,capabilities:['script.register','script.settings.update','script.view','script.view.open','script.view.close','script.view.modal','script.view.window','script.view.sidebar','ui.button.register','decision','lorebook.category.read','lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','context.contribute','preferences.get','generation.events','ai.input.action'],subscriptions:subscriptions.size,mutations,analyses,model:preferences.aiModel};
+    if(method==='core.status')return {name:'EFD-Core',version:'0.42.0',protocol:1,instanceId,capabilities:['script.register','script.settings.update','script.view','script.view.open','script.view.close','script.view.modal','script.view.window','script.view.sidebar','ui.button.register','decision','lorebook.category.read','lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','context.contribute','preferences.get','generation.events','ai.input.action','document.chapter'],subscriptions:subscriptions.size,mutations,analyses,model:preferences.aiModel};
     if(method==='ai.subscribe'){
       if(!phases.includes(p.phase))fail('Invalid AI phase.');const id=text(p.subscriptionId,'subscription ID');
       const key=subscriptionKey(sender,id);if(!subscriptions.has(key)&&subscriptions.size>=128)fail('Subscription limit reached.');
@@ -1551,7 +1569,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     }
     if(method==='ai.run')return waitingRequest(p.waiting,()=>demandRun(undefined,p.input??{}));
     if(method==='ai.request'){const task={sender,...taskSpec(p)};return waitingRequest(p.waiting,()=>demandRun(task));}
-    if(['lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','an.read','an.write','an.update','an.delete','lorebook.read','lorebook.update','document.read','document.write'].includes(method))return queue('mutation',()=>edit(method,p));
+    if(['lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','an.read','an.write','an.update','an.delete','lorebook.read','lorebook.update','document.read','document.write','document.chapter'].includes(method))return queue('mutation',()=>edit(method,p));
     fail('Unknown endpoint: '+method);
   }
   async function handle(sender:string,p:any){
@@ -1685,6 +1703,6 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     messages.splice(at,0,rule);return {messages};
   });
   await host.hooks.register('onHistoryNavigated',async()=>{epoch++;hooks.clear();contexts.clear();actions.clear();aliases.clear();stopped.clear();resume=undefined;categorySnapshots.clear();try{await activeSignal?.cancel();}catch(error){host.log('EFD-Core cancellation failed: '+errorText(error));}});
-  await host.hooks.register('onScriptsLoaded',async()=>{await transport.broadcast({protocol:1,type:'efd-core/available',version:'0.41.2',instanceId});});
-  host.log('EFD-Core v0.41.2 ready. Message endpoints on efd-core-v1.');
+  await host.hooks.register('onScriptsLoaded',async()=>{await transport.broadcast({protocol:1,type:'efd-core/available',version:'0.42.0',instanceId});});
+  host.log('EFD-Core v0.42.0 ready. Message endpoints on efd-core-v1.');
 })().catch(error=>api.v1.log('EFD-Core initialization failed: '+String(error)));

@@ -229,7 +229,7 @@ Choose a stance in the **Stance** row of the map. It stays until you change it a
 
 ### Stepping into the story
 
-Visit..., Explore, Camp Enter and encounters on the map always begin a **new chapter**: the suite writes a `***` line, the AI writes one or two opening paragraphs in second person, and the map closes. Then you play on in the story.
+Visit..., Explore, Camp Enter and encounters from the map (while travelling, camping, foraging, on Fast Travel or in a dungeon) always begin a **new chapter**: the suite writes a `***` line, the AI writes one or two opening paragraphs in second person, and the map closes. Then you play on in the story. The `***` line comes together with those paragraphs, and never twice in a row.
 
 While you play, the suite keeps track for you:
 - **Time**: after every story response, it asks the AI how much time the response itself narrated and moves the clock by that. What you typed counts as your intent, not as something that happened: "we wait for nightfall" passes time only once the response tells of the wait. Undo and retry take that time back.
