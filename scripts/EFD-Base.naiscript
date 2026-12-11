@@ -2,13 +2,13 @@
 compatibilityVersion: naiscript-1.0
 id: 37670e83-f0ee-4d28-9826-853ec1e0e543
 name: EFD-Base
-version: 0.155.0
+version: 0.155.1
 author: EFD
 description: EFD map foundation with central script registration; requires EFD-Core v0.13.0, EFD-Theme and EFD-Map v0.2.0; rolls encounters through EFD-Encounter when it is enabled.
 memoryLimit: 128
 ---*/
 /*
- * EFD-Base v0.155.0
+ * EFD-Base v0.155.1
  * Map with a fixed centered 11x11 viewport. Requires EFD-Core, EFD-Theme and EFD-Map.
  * Reads the EFD World (the map definition), the tiles, climate zones and the travel and weather rules from EFD-Map
  * (in parts, once per session, never stored; in the Lorebook they slowed context building). Reads the Suite category
@@ -4140,7 +4140,8 @@ function createEfdWeather(){
       const settlement=settlementOf(tile),place=settlement?.name||terrainLine(tile);
       const sceneText=current?String(current.text).replace(/, encountered .*$/,''):trip?passageScene(trip,asleep):(settlement?'In '+place:'Exploring '+place);
       const story=await recentStory(1750);
-      const reply=await ask(encounterScriptId,ENCOUNTER_CHANNEL,{type:'efd-encounter/roll',activity:'narrative',hours,story,scene:sceneText,...(trip?{passage:{mode:trip.mode,chance:travelRules.passages.encounterChance,company:trip.company,way:passageWay(trip)}}:{})},'efd-encounter/rolled',20000);
+      // Base v0.155.1: the party goes along as with map rolls, so the introduction knows who is there (or that nobody is).
+      const reply=await ask(encounterScriptId,ENCOUNTER_CHANNEL,{type:'efd-encounter/roll',activity:'narrative',hours,story,scene:sceneText,...partyData(),...(trip?{passage:{mode:trip.mode,chance:travelRules.passages.encounterChance,company:trip.company,way:passageWay(trip)}}:{})},'efd-encounter/rolled',20000);
       const hit=reply?.hit;
       if(!hit||typeof hit.rollId!=='string')return;
       const stale=async()=>{try{return nodeId!==undefined&&await api.v1.document.history.currentNodeId()!==nodeId;}catch{return false;}};
