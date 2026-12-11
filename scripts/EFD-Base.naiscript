@@ -2,13 +2,13 @@
 compatibilityVersion: naiscript-1.0
 id: 37670e83-f0ee-4d28-9826-853ec1e0e543
 name: EFD-Base
-version: 0.155.1
+version: 0.155.2
 author: EFD
 description: EFD map foundation with central script registration; requires EFD-Core v0.13.0, EFD-Theme and EFD-Map v0.2.0; rolls encounters through EFD-Encounter when it is enabled.
 memoryLimit: 128
 ---*/
 /*
- * EFD-Base v0.155.1
+ * EFD-Base v0.155.2
  * Map with a fixed centered 11x11 viewport. Requires EFD-Core, EFD-Theme and EFD-Map.
  * Reads the EFD World (the map definition), the tiles, climate zones and the travel and weather rules from EFD-Map
  * (in parts, once per session, never stored; in the Lorebook they slowed context building). Reads the Suite category
@@ -268,9 +268,12 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // still left as remainingMinutes with fromTileId === targetTileId. "Continue journey" resumes either kind, at night
   // too (the plan starts with the rest of the night camp); leaving the tile drops the remainder.
   let pendingJourney:{fromTileId:string;targetTileId:string;progress:number;remainingMinutes?:number}|undefined;
-  // The unfinished journey of the tile the player stands on; journeyLock only while its target is still ahead.
+  // The unfinished journey of the tile the player stands on. Base v0.155.2 (Christian 2026-12-11): it locks moves in
+  // both kinds, like an interrupted passage: with the target ahead only the target can be chosen, and on the reached
+  // tile no move at all until Continue journey has spent the rest of the way (before, leaving dropped the remainder).
   const journeyNow=()=>pendingJourney&&pendingJourney.fromTileId===position?.tileId?pendingJourney:undefined;
-  const journeyLock=()=>{const j=journeyNow();return j&&j.targetTileId!==j.fromTileId?j:undefined;};
+  const journeyLock=journeyNow;
+  const journeyLockMessage=()=>{const j=journeyNow();if(!j||j.targetTileId===j.fromTileId)return 'Your journey was interrupted: use Continue journey on the map before you move on.';const target=world?.byId.get(j.targetTileId);return 'Finish your journey first: only the tile you were travelling to'+(target?' ('+target.x+':'+target.y+')':'')+' can be chosen until you get there.';};
   // An interrupted passage (Base v0.121.0): the protagonist stays at the start until it is continued, free of charge.
   const PASSAGE_KEY = 'efd-base-passage-v1';
   let pendingPassage:{mode:'caravan'|'river'|'sea';fromTileId:string;targetTileId:string;station:string;name:string;remainingMinutes:number;company?:string;from?:string;path?:string;done?:number}|undefined;
@@ -4420,7 +4423,7 @@ function createEfdWeather(){
   // Night on the surface blocks a caravan departure only; boats and ships cast off at any hour.
   async function passageBlocked(mode:PassageMode){
     if(await passageUnderway())return true;
-    if(journeyLock()){await api.v1.ui.toast('Finish your journey first: only the tile you were travelling to can be chosen until you get there.',{type:'warning'});return true;}
+    if(journeyLock()){await api.v1.ui.toast(journeyLockMessage(),{type:'warning'});return true;}
     if(characterBlocksTravel()){await api.v1.ui.toast(characterMessageNow(),{type:'warning'});return true;}
     if(mode==='caravan'&&nightBlocksTravel()){await api.v1.ui.toast(nightTravelMessage,{type:'warning'});return true;}
     if(mode==='caravan'&&partyMounts>0){await api.v1.ui.toast(passageMessages.mount,{type:'warning'});return true;}
@@ -4624,7 +4627,7 @@ function createEfdWeather(){
   async function relocationBlocked(teleport:boolean){
     if(teleport)return false;
     if(await passageUnderway())return true;
-    if(journeyLock()){await api.v1.ui.toast('Finish your journey first: only the tile you were travelling to can be chosen until you get there.',{type:'warning'});return true;}
+    if(journeyLock()){await api.v1.ui.toast(journeyLockMessage(),{type:'warning'});return true;}
     if(characterBlocksTravel()){await api.v1.ui.toast(characterMessageNow(),{type:'warning'});return true;}
     if(nightBlocksTravel()){await api.v1.ui.toast(nightTravelMessage,{type:'warning'});return true;}
     return false;
@@ -4747,7 +4750,7 @@ function createEfdWeather(){
     let c = neighbor(dx,dy,resume);
     if (!c.tile || !position || !world) return;
     if(!c.reachable){
-      if(c.cost.blocked==='journey'){const target=world.byId.get(pendingJourney!.targetTileId);await api.v1.ui.toast('Finish your journey first: only the tile you were travelling to'+(target?' ('+target.x+':'+target.y+')':'')+' can be chosen until you get there.',{type:'warning'});return;}
+      if(c.cost.blocked==='journey'){await api.v1.ui.toast(journeyLockMessage(),{type:'warning'});return;}
       if(c.tile.passable)await api.v1.ui.toast('Travel blocked: no supported walking route.');return;
     }
     moving = true;movementLock=true;let arrived=false,encounter:any,encounterActivity='travel';

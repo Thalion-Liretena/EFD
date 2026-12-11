@@ -14,7 +14,7 @@ Echoes of the First Dawn is released as one package with one **EFD version**. Ea
 | Script | Version |
 | --- | --- |
 | EFD-Core | 0.41.2 |
-| EFD-Base | 0.155.1 |
+| EFD-Base | 0.155.2 |
 | EFD-Theme | 0.32.0 |
 | EFD-Map | 0.3.2 |
 | EFD-Character | 0.23.0 |
@@ -37,6 +37,8 @@ Echoes of the First Dawn is released as one package with one **EFD version**. Ea
 - **Companions in story-time encounters** (Base 0.155.1, Encounter 0.15.1): an encounter during story time now tells the AI which companions are with you, as map encounters already did. Every encounter introduction now says that without companions you have none and that the AI must not invent any. See [Encounters](README.md#encounters).
 
 - **Encounter resolved question missing after a map encounter** (Encounter 0.15.2): an encounter that stopped a long journey early counted as already over, because its age was measured from the planned end of the whole journey. It now counts from the hour it happened, so the end question is asked and the **Encounter resolved** decision opens when the story ends it.
+
+- **Moves open while a journey waits** (Base 0.155.2): when an encounter interrupted a map journey past half the way, all four moves stayed open next to **Continue journey**, and moving on silently dropped the rest of the way. Now no move is possible until you press **Continue journey**, as with an interrupted Fast Travel passage. Before half the way, only the tile you were travelling to can be chosen, as before. Camp, Forage and Explore stay available. See [Encounters](README.md#encounters).
 
 ---
 

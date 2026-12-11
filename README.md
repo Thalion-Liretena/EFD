@@ -196,7 +196,7 @@ The **Map** button opens the map dialog: an 11 × 11 tile view of Iskara in the 
 
 - **Date and time**, sunrise, sunset and daylight.
 - **Water** and **Food**: how many days of rations you carry (from Inventory).
-- **Journey**: **Continue journey** appears when an encounter interrupted a journey.
+- **Journey**: **Continue journey** appears when an encounter interrupted a journey. Until you press it, you cannot move on (only toward the tile you were travelling to, if you had not reached it yet).
 - **Stance**: how you travel on the map. See [Travelling stances](#travelling-stances).
 - **Camp**: **Enter**, **Wait** and **Sleep** (not inside settlements).
   - **Enter** steps into the story at a campsite on your tile.
@@ -442,7 +442,7 @@ Encounters happen on their own; there is no Encounter button.
 - **Companions**: the AI is told which companions are with you (from Relationships), on the map and during story time, and they can react to the encounter on their own. Without companions, the AI is told you have none and must not invent any. Crews and fellow passengers on Fast Travel are strangers, not companions.
 - Encounters can be hostile, wary, neutral or helpful. The Difficulty setting tips the balance.
 - **When it is over**: after each story response the suite asks the AI whether the encounter has ended (killed, driven off, fled, parted ways, passed). If so, an **Encounter resolved** decision offers **Back to Map**, **Continue Narration** and **Not over yet**. The first two end the encounter: the Author's Note stops naming it, it is no longer a skill check target, and Back to Map opens the map. **Not over yet** keeps it going and puts the question behind the **Decisions** button (see [Decisions](#decisions)); closing the window with its X does the same. Moving on the map, camping, foraging, Explore, Visit... or Enter clears a waiting question and ends the encounter it was about.
-- If an encounter interrupts a journey, **Continue journey** on the map picks it up again.
+- If an encounter interrupts a journey, **Continue journey** on the map picks it up again. Moves stay locked until you do, like an interrupted Fast Travel passage; Camp, Forage and Explore stay available.
 
 ### Encounter settings
 
