@@ -20,7 +20,7 @@ Echoes of the First Dawn is released as one package with one **EFD version**. Ea
 | EFD-Character | 0.23.0 |
 | EFD-Inventory | 0.20.2 |
 | EFD-Journal | 0.12.1 |
-| EFD-Encounter | 0.15.1 |
+| EFD-Encounter | 0.15.2 |
 | EFD-Encounter-Data | 0.8.0 |
 | EFD-Relationships | 0.4.0 |
 | EFD-Promotion | 0.1.0 |
@@ -35,6 +35,8 @@ Echoes of the First Dawn is released as one package with one **EFD version**. Ea
 ### Fixed
 
 - **Companions in story-time encounters** (Base 0.155.1, Encounter 0.15.1): an encounter during story time now tells the AI which companions are with you, as map encounters already did. Every encounter introduction now says that without companions you have none and that the AI must not invent any. See [Encounters](README.md#encounters).
+
+- **Encounter resolved question missing after a map encounter** (Encounter 0.15.2): an encounter that stopped a long journey early counted as already over, because its age was measured from the planned end of the whole journey. It now counts from the hour it happened, so the end question is asked and the **Encounter resolved** decision opens when the story ends it.
 
 ---
 

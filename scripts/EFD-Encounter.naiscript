@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 0d6a8f3e-7b21-4c59-9e14-a3f5b8c27d90
 name: EFD-Encounter
-version: 0.15.1
+version: 0.15.2
 author: EFD
 description: Encounters for EFD timed actions, with hourly rolls from the tile danger of EFD-Base, the encounter table of EFD-Encounter-Data and an introduction written into the story; requires EFD-Core v0.37.0 and EFD-Base v0.95.0.
 memoryLimit: 32
 ---*/
-/* EFD-Encounter v0.15.1 - encounters for EFD timed actions and narrative time: hourly rolls from the tile danger EFD-Base reports, the encounter table of EFD-Encounter-Data, and an introduction written through EFD-Core into the story. Requires EFD-Core v0.17.0, EFD-Base v0.95.0 (v0.113.0 for narrative encounters) and EFD-Encounter-Data v0.2.0 (v0.3.0 for where.weather and placeChance); the end question (v0.13.0) needs EFD-Core v0.33.0, its Encounter resolved decision (v0.14.0) EFD-Core v0.37.0. */
+/* EFD-Encounter v0.15.2 - encounters for EFD timed actions and narrative time: hourly rolls from the tile danger EFD-Base reports, the encounter table of EFD-Encounter-Data, and an introduction written through EFD-Core into the story. Requires EFD-Core v0.17.0, EFD-Base v0.95.0 (v0.113.0 for narrative encounters) and EFD-Encounter-Data v0.2.0 (v0.3.0 for where.weather and placeChance); the end question (v0.13.0) needs EFD-Core v0.33.0, its Encounter resolved decision (v0.14.0) EFD-Core v0.37.0. */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.15.1',SETTINGS_KEY='efd-encounter-settings-v1',STATE_KEY='efd-encounter-state-v1',ACTIVE_KEY='efd-encounter-active-v1';
+  const VERSION='0.15.2',SETTINGS_KEY='efd-encounter-settings-v1',STATE_KEY='efd-encounter-state-v1',ACTIVE_KEY='efd-encounter-active-v1';
   // Active encounter (v0.6.0): the last encounter written into the story, kept in historyStorage so undo takes it back.
   // EFD-Character asks for it to offer its sheet as the target of a skill check. It lapses ACTIVE_HOURS of story time later.
   const ACTIVE_HOURS=12;
@@ -580,6 +580,10 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       settings={...settings,cheat:[]};
       try{await host.storyStorage.set(SETTINGS_KEY,settings);await core.updateSettings(settingsSpec());}catch(error){log('Cheat reset: '+String(error));}
     }else refreshSettings();
+    // v0.15.2 (Christian 2026-12-11): a hit stops the timed action at that hour, so the hours after it never happen.
+    // The story time is the hit hour, not the planned end of the whole action: a hit on a 14 hour journey made the new
+    // encounter look 14 hours old, so it lapsed at once and its end question was never asked.
+    if(hit&&validStamp(hit.hour.at))latestAt={date:hit.hour.at.date,time:hit.hour.at.time};
     if(!hit)return null;
     const rollId=host.uuid();
     // Only the newest roll can begin; older ones were discarded or never committed.
@@ -718,6 +722,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       try{for(const paragraph of text.split(/\n\s*\n+/).map(p=>p.replace(/\s*\n\s*/g,' ').trim()).filter(Boolean))await core.request('document.write',{action:'appendParagraph',text:paragraph});}
       catch(error){log('Writing the introduction failed: '+String(error));text=undefined;}
     }
+    // v0.15.2: the encounter begins now; story time goes on from here.
+    if(validStamp(at))latestAt={date:at.date,time:at.time};
     try{await host.historyStorage.set(ACTIVE_KEY,{schemaVersion:1,entryId:record.entry.entryId??null,id:record.entry.id,name:record.entry.name,kind:record.kind??record.entry.kind,activity:record.activity,at:validStamp(at)?{date:at.date,time:at.time}:null});}
     catch(error){log('Active encounter: '+String(error));}
     const label=record.entry.name+(record.stance?' ('+record.stance+')':'');
