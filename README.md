@@ -2,7 +2,7 @@
 
 # Echoes of the First Dawn (public beta)
 
-**EFD 0.2.0** (unreleased). What changed between versions is in the [changelog](CHANGELOG.md).
+**EFD 0.2.0 — Dungeon Exploration Update** (2026-12-11). What changed between versions is in the [changelog](CHANGELOG.md).
 
 Echoes of the First Dawn (EFD) is a narrative RPG suite for NovelAI, set on Iskara, the grimdark continent of *The Black Inheritance*. You travel Iskara on a tile map, with a real clock, day and night, seasons and weather. When you camp, explore, visit a place, enter a dungeon or meet someone on the road, the suite hands the scene to the NovelAI story with everything the AI needs to know: where you are, what time it is, what the weather does and what just happened.
 

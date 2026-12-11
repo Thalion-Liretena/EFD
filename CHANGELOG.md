@@ -7,7 +7,9 @@ Echoes of the First Dawn is released as one package with one **EFD version**. Ea
 
 ---
 
-## EFD 0.2.0 (unreleased)
+## EFD 0.2.0 — Dungeon Exploration Update (2026-12-11)
+
+Dungeons become a place to explore turn by turn: foes wander and hunt you, you can sneak, run, camp and look around inside, and a cleared dungeon lets you walk straight out. Travelling stances, medical supplies and several clock and encounter fixes come along.
 
 **Lorebook changed:** no.
 
