@@ -48,6 +48,7 @@ This is a **beta**. Expect rough edges, and keep backups of stories you care abo
 
 ```
 EFD.scenario          everything in one file: story setup, Lorebook and all scripts (start here)
+EFD-ALT.zip           alternate scenario, password required
 Iskara-Map.html       a map of Iskara to look at outside NovelAI (not needed to play)
 Iskara.png            the same map as a picture
 README.md             this guide
