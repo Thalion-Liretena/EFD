@@ -19,7 +19,7 @@ Fights get real consequences without hit points for you: armour protects the bod
 | EFD-Base | 0.160.0 |
 | EFD-Theme | 0.32.0 |
 | EFD-Map | 0.3.2 |
-| EFD-Character | 0.27.0 |
+| EFD-Character | 0.28.1 |
 | EFD-Inventory | 0.23.0 |
 | EFD-Journal | 0.12.1 |
 | EFD-Encounter | 0.20.0 |
@@ -53,6 +53,10 @@ Fights get real consequences without hit points for you: armour protects the bod
 - **Weapons in hand, off hand and shields** (Inventory 0.23.0, Character 0.27.0, Encounter 0.20.0, Core 0.43.0): weapons have a grip (one-handed, two-handed, shield, parrying, ammunition), and shields are weapons now. **Wield** and **Sheathe** set what you hold; an action that uses a weapon draws it; a new chapter puts weapons away. A shield or parrying weapon gives +1 on Melee defence, a second weapon +1 on Melee attacks, +1 more each for masterwork and magic. A two-handed melee weapon deals +1 damage. Both hands full is −1 on Athletics, Acrobatics, Spellcasting and Summoning. New decisions: **Draw weapons?** when a hostile encounter begins with empty hands, and **Weapons** when the story drops or puts away what you hold. See [Combat](README.md#combat).
 
 - **Big foes wound harder in the story** (Character 0.27.0): a wound written into the story during a tracked fight counts the striking foe's damage (2 for a big one), and armour stops what its strength allows.
+
+### Fixed
+
+- **Wounded by a blow that never landed** (Character 0.28.1): when a response ended with a foe's attack still on its way ("its claws slash toward your exposed right arm"), the suite already counted it as a hit and wounded you. Now only a blow the story says connects counts; an incoming attack is decided on your next turn.
 
 Update Core, Character, Inventory, Encounter, Relationships and Dungeons together, and re-import the Lorebook.
 
