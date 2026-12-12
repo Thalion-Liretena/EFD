@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 0d6a8f3e-7b21-4c59-9e14-a3f5b8c27d90
 name: EFD-Encounter
-version: 0.20.0
+version: 0.21.0
 author: EFD
 description: Encounters for EFD timed actions, with foe numbers and first strike, hourly rolls from the tile danger of EFD-Base, the encounter table of EFD-Encounter-Data and an introduction written into the story; requires EFD-Core v0.37.0 and EFD-Base v0.95.0.
 memoryLimit: 32
 ---*/
-/* EFD-Encounter v0.20.0 - encounters for EFD timed actions and narrative time: hourly rolls from the tile danger EFD-Base reports, the encounter table of EFD-Encounter-Data, and an introduction written through EFD-Core into the story. Requires EFD-Core v0.17.0 (v0.42.0 for chapter:true), EFD-Base v0.95.0 (v0.113.0 for narrative encounters) and EFD-Encounter-Data v0.2.0 (v0.3.0 for where.weather and placeChance); the end question (v0.13.0) needs EFD-Core v0.33.0, its Encounter resolved decision (v0.14.0) EFD-Core v0.37.0. */
+/* EFD-Encounter v0.21.0 - encounters for EFD timed actions and narrative time: hourly rolls from the tile danger EFD-Base reports, the encounter table of EFD-Encounter-Data, and an introduction written through EFD-Core into the story. Requires EFD-Core v0.17.0 (v0.42.0 for chapter:true), EFD-Base v0.95.0 (v0.113.0 for narrative encounters) and EFD-Encounter-Data v0.2.0 (v0.3.0 for where.weather and placeChance); the end question (v0.13.0) needs EFD-Core v0.33.0, its Encounter resolved decision (v0.14.0) EFD-Core v0.37.0. */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.20.0',SETTINGS_KEY='efd-encounter-settings-v1',STATE_KEY='efd-encounter-state-v1',ACTIVE_KEY='efd-encounter-active-v1';
+  const VERSION='0.21.0',SETTINGS_KEY='efd-encounter-settings-v1',STATE_KEY='efd-encounter-state-v1',ACTIVE_KEY='efd-encounter-active-v1';
   // Active encounter (v0.6.0): the last encounter written into the story, kept in historyStorage so undo takes it back.
   // EFD-Character asks for it to offer its sheet as the target of a skill check. It lapses ACTIVE_HOURS of story time later.
   const ACTIVE_HOURS=12;
@@ -521,8 +521,11 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // The first hit ends the action at that hour. Rolls are fresh every time: redo or a new attempt rolls again.
   const ACTIVITIES=['travel','wait','sleep','forage','narrative'];
   const PLACES=['settlement','road','path','wild','location'],TIMES=['day','dusk','night','dawn'];
+  // v0.21.0 (EFD-Base 0.161.0): the scene header line Base sets above a chapter, "[ date | time | part of day | weather | place ]".
+  const validHeader=(v:any)=>typeof v==='string'&&v.length<=400&&/^\[[^\]\n]*\]$/.test(v);
+  const HEADER_RULE=' data.scene.header is the line the game sets above this opening: its date, time, part of day, weather and place are fact. Let that part of day and that weather show plainly wherever the protagonist can perceive them (light, sun or darkness and the sky outdoors), and never write the header line or any bracketed line yourself.';
   function validHour(h:any){
-    return plain(h)&&Number.isInteger(h.minutes)&&h.minutes>0&&h.minutes<=20160&&Number.isInteger(h.danger)&&h.danger>=0&&h.danger<=20&&validStamp(h.at)
+    return plain(h)&&(h.header===undefined||validHeader(h.header))&&Number.isInteger(h.minutes)&&h.minutes>0&&h.minutes<=20160&&Number.isInteger(h.danger)&&h.danger>=0&&h.danger<=20&&validStamp(h.at)
       &&PLACES.includes(h.place)&&TIMES.includes(h.time)&&typeof h.region==='string'&&h.region.length<=80
       &&(h.weather===undefined||Array.isArray(h.weather)&&h.weather.length<=12&&h.weather.every((w:any)=>typeof w==='string'))
       &&(h.layer===undefined||h.layer==='surface'||h.layer==='underground')&&(h.asleep===undefined||typeof h.asleep==='boolean')&&(h.camp===undefined||typeof h.camp==='boolean')
@@ -595,7 +598,12 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     const rollId=host.uuid();
     // Only the newest roll can begin; older ones were discarded or never committed.
     pending.clear();
-    const record={rollId,activity:packet.activity,...hit,party,story:narrative?packet.story:undefined,scene:narrative?packet.scene:undefined,intro:undefined as Promise<string>|undefined};
+    // v0.20.1 (Christian 2026-12-12, bug): a timed action stops at the END of the hit hour (EFD-Base moves the clock by
+    // hit.minutes, counted from the first hour), but the introduction gave the start of that hour, so the story began up to
+    // an hour before the clock (a scene at 06:45, the first story turn from 07:45). The scene now carries the stop time.
+    const first=packet.hours[0].at,sceneAt=!narrative&&validStamp(first)?stamp(absolute(first.date,first.time)+hit.hour.minutes):undefined;
+    const header=!narrative&&validHeader(hit.hour.header)?hit.hour.header:undefined;
+    const record={rollId,activity:packet.activity,...hit,...(sceneAt?{sceneAt}:{}),...(header?{header}:{}),party,story:narrative?packet.story:undefined,scene:narrative?packet.scene:undefined,intro:undefined as Promise<string>|undefined};
     record.intro=writeIntro(record);record.intro.catch(()=>{});
     pending.set(rollId,record);
     return {rollId,hour:hit.index,minutes:hit.hour.minutes,kind:hit.kind,id:hit.entry.id,name:hit.entry.name,stance:hit.stance??null,group:hit.group??null,fortune:hit.fortune,challenge:hit.entry.challenge??null};
@@ -654,10 +662,10 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(record.activity==='dungeon')return writeDungeonIntro(record);
     const description=entry.entryId?(await sheetText(entry.entryId))||entry.summary||entry.role||entry.name:entry.summary??entry.role??entry.name;
     const narrative=record.activity==='narrative';
-    const result=await core.analyze(narrative?NARRATIVE_INSTRUCTIONS:INTRO_INSTRUCTIONS,{
+    const result=await core.analyze(narrative?NARRATIVE_INSTRUCTIONS:INTRO_INSTRUCTIONS+(record.header?HEADER_RULE:''),{
       ...(narrative?{story:record.story}:{}),
       scene:{activity:narrative?record.scene:hour.passage?passageActivity(hour):campActivity(record.activity,hour),place:hour.place,where:typeof hour.title==='string'?hour.title.slice(0,400):undefined,region:hour.regionName??hour.region,
-        ...(hour.asleep?{asleep:true}:{}),...(!narrative&&!hour.passage&&hour.watch?{watch:hour.watch.protagonist?{protagonist:true}:{by:hour.watch.by,...(record.fortune==='misfortune'?{surprised:true}:{})}}:{}),timeOfDay:hour.time,season:hour.season,weather:hour.weather?.length?hour.weather.join(', '):'clear',date:hour.at.date,time:hour.at.time},
+        ...(hour.asleep?{asleep:true}:{}),...(!narrative&&!hour.passage&&hour.watch?{watch:hour.watch.protagonist?{protagonist:true}:{by:hour.watch.by,...(record.fortune==='misfortune'?{surprised:true}:{})}}:{}),timeOfDay:hour.time,season:hour.season,weather:hour.weather?.length?hour.weather.join(', '):'clear',date:(record.sceneAt??hour.at).date,time:(record.sceneAt??hour.at).time,...(record.header?{header:record.header}:{})},
       ...(record.party?.length?{party:record.party}:{}),
       encounter:{name:entry.name,kind:record.kind,description,stance:record.stance,group:record.group,...(record.count?{count:record.count}:{}),...(firstStrike(record.stance,record.fortune)?{firstStrike:firstStrike(record.stance,record.fortune)}:{}),fortune:record.fortune,hook:record.seed,people:entry.races==='region'?'people of the region':entry.races==='city'?'people of the settlement':undefined}
     },{maxTokens:768});
@@ -671,8 +679,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   async function writeDungeonIntro(record:any){
     const entry=record.entry,scene=record.scene;
     const description=entry.entryId?(await sheetText(entry.entryId))||entry.summary||entry.name:entry.summary??entry.name;
-    const result=await core.analyze(INTRO_INSTRUCTIONS,{
-      scene:{dungeon:true,activity:scene.camp?dungeonCampActivity(scene):(scene.moving==='sneaking'?'sneaking through ':scene.moving==='running'?'running through ':'exploring ')+scene.place,where:scene.place+', '+scene.level,region:scene.region,...(scene.dark?{dark:true}:{}),
+    const result=await core.analyze(INTRO_INSTRUCTIONS+(record.header?HEADER_RULE:''),{
+      scene:{dungeon:true,...(record.header?{header:record.header}:{}),activity:scene.camp?dungeonCampActivity(scene):(scene.moving==='sneaking'?'sneaking through ':scene.moving==='running'?'running through ':'exploring ')+scene.place,where:scene.place+', '+scene.level,region:scene.region,...(scene.dark?{dark:true}:{}),
         // v0.18.0: a foe of the place found the camp inside it (EFD-Dungeons 0.14.0 through Base 0.159.0).
         ...(scene.camp?{camp:true,...(scene.asleep?{asleep:true}:{}),...(scene.watch?{watch:scene.watch.protagonist?{protagonist:true}:{by:scene.watch.by,...(record.fortune==='misfortune'?{surprised:true}:{})}}:{})}:{}),
         timeOfDay:scene.timeOfDay,date:scene.date,time:scene.time},
@@ -712,7 +720,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       ...(sc.camp===true?{camp:true,asleep:sc.asleep===true,...(plain(sc.watch)&&sc.watch.protagonist===true?{watch:{protagonist:true}}:plain(sc.watch)&&SCENE_TEXT(sc.watch.by,120)?{watch:{by:sc.watch.by}}:{})}:{})};
     // When the introduction cannot be written, this line opens the scene instead (v0.12.1).
     const fallback=(scene.ambush?'Without warning, in ':'In ')+scene.place+' ('+scene.level+'), '+((scene as any).camp?entry.name+' comes upon your camp':scene.chased?entry.name+' catches up with you':'you come upon '+entry.name)+(scene.boss?', the master of this place':placed==='friendly'?', who means you no harm':placed==='neutral'?', who keeps a wary distance':'')+'.';
-    const record:any={rollId,activity:'dungeon',entry,kind:entry.kind,stance,group,count:entry.kind==='hazard'?0:countFor(group),fortune,party,scene,seed:fallback,intro:undefined};
+    const record:any={rollId,activity:'dungeon',...(validHeader(sc.header)?{header:sc.header}:{}),entry,kind:entry.kind,stance,group,count:entry.kind==='hazard'?0:countFor(group),fortune,party,scene,seed:fallback,intro:undefined};
     record.intro=writeIntro(record);record.intro.catch(()=>{});
     pending.set(rollId,record);
     return {rollId,kind:entry.kind,id:entry.id,name:entry.name,stance:stance??null,group:group??null,fortune,challenge:entry.challenge??null};
@@ -744,8 +752,9 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     refreshSettings();
     if(text){
       try{
-        const paragraphs=text.split(/\n\s*\n+/).map(p=>p.replace(/\s*\n\s*/g,' ').trim()).filter(Boolean);
-        if(chapter)await core.request('document.chapter',{paragraphs});
+        // v0.21.0: a new chapter opens with the scene header from EFD-Base; a bracketed line the AI wrote is dropped.
+        const paragraphs=text.split(/\n\s*\n+/).map(p=>p.replace(/\s*\n\s*/g,' ').trim()).filter(p=>p&&!(chapter&&/^\[[^\]]*\]$/.test(p)));
+        if(chapter)await core.request('document.chapter',{paragraphs:record.header?[record.header,...paragraphs]:paragraphs});
         else for(const paragraph of paragraphs)await core.request('document.write',{action:'appendParagraph',text:paragraph});
       }
       catch(error){log('Writing the introduction failed: '+String(error));text=undefined;}

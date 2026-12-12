@@ -16,13 +16,13 @@ Fights get real consequences without hit points for you: armour protects the bod
 | Script | Version |
 | --- | --- |
 | EFD-Core | 0.43.0 |
-| EFD-Base | 0.160.0 |
+| EFD-Base | 0.161.0 |
 | EFD-Theme | 0.32.0 |
 | EFD-Map | 0.3.2 |
 | EFD-Character | 0.28.1 |
 | EFD-Inventory | 0.23.0 |
 | EFD-Journal | 0.12.1 |
-| EFD-Encounter | 0.20.0 |
+| EFD-Encounter | 0.21.0 |
 | EFD-Encounter-Data | 0.8.0 |
 | EFD-Relationships | 0.5.0 |
 | EFD-Promotion | 0.1.0 |
@@ -54,9 +54,17 @@ Fights get real consequences without hit points for you: armour protects the bod
 
 - **Big foes wound harder in the story** (Character 0.27.0): a wound written into the story during a tracked fight counts the striking foe's damage (2 for a big one), and armour stops what its strength allows.
 
+- **Scene header** (Base 0.161.0, Encounter 0.21.0): every new chapter (Visit..., Explore, Camp Enter, dungeons, encounters from the map) starts with one line set by the game: `[ date | time | part of day | weather | place ]`. The AI gets it for the opening and has to show that light and weather. After every 4 hours of story time a new header follows the response. The **system prompt changed** (also in the alternate scenario) to say these lines are fact and never to be written by the AI: update it in existing stories (see [System prompt](README.md#system-prompt)). See [Stepping into the story](README.md#stepping-into-the-story).
+
+### Changed
+
+- **No more Story time decision** (Base 0.161.0): after a response the AI is only asked how many minutes passed (and about sleep), no longer what time of day the story suggests. Its guesses from prose offered false jumps, for example 8 hours forward for a landslide scene in the morning that showed no time at all. The clock is the truth, and the scene header tells the story what it is. A Story time question still waiting from an older version does nothing when chosen.
+
 ### Fixed
 
 - **Wounded by a blow that never landed** (Character 0.28.1): when a response ended with a foe's attack still on its way ("its claws slash toward your exposed right arm"), the suite already counted it as a hit and wounded you. Now only a blow the story says connects counts; an incoming attack is decided on your next turn.
+
+- **Encounter scenes an hour early** (Encounter 0.21.0): an encounter on a journey, in camp or while foraging was introduced at the start of the hour it happened in, while the clock stopped at the end of that hour, so the story started up to an hour before the clock. The introduction now gives the clock's time.
 
 Update Core, Character, Inventory, Encounter, Relationships and Dungeons together, and re-import the Lorebook.
 

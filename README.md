@@ -117,6 +117,10 @@ If you edited world sheets yourself, copy those edits out before step 1 and put 
 
 Your known locations, news, tasks and standing do not live in the Lorebook, so re-importing it never resets them.
 
+### System prompt
+
+When the CHANGELOG says the system prompt changed, copy it into the story's settings by hand (the scenario only sets it for new stories): open `EFD.scenario` in a new story, copy its system prompt, and paste it into your story. Since EFD 0.3.0 it tells the AI that the bracketed scene header lines are set by the game.
+
 ## Getting started
 
 1. **Create your character.** A new story opens a *Character Generation* dialog. Press **Character Generator**, choose a race (it sets your starting attributes and skills), fill in your name, sex, age and the rest, and spend your free points: 5 attribute points and 12 skill points.
@@ -161,7 +165,7 @@ Some questions come up while you play in the story and can wait: whether an enco
 - Waiting questions are kept with the story, also after a reload.
 - Map actions (moving, camping, foraging, Explore, Visit..., Enter) and a new encounter clear every waiting question, each in its sensible way: an encounter question ends the encounter, a meals question deducts rations, an armour question keeps the wound, a draw or weapons question changes nothing.
 
-The questions are **Encounter resolved** (see [Encounters](#encounters)), **Meals** (see [Status effects](#status-effects)), **Block damage with armour?**, **Draw weapons?** and **Weapons** (see [Combat](#combat)) and **Story time** (see [Stepping into the story](#stepping-into-the-story)).
+The questions are **Encounter resolved** (see [Encounters](#encounters)), **Meals** (see [Status effects](#status-effects)), **Block damage with armour?**, **Draw weapons?** and **Weapons** (see [Combat](#combat)).
 
 ## Settings (Core)
 
@@ -237,7 +241,7 @@ Visit..., Explore, Camp Enter and encounters from the map (while travelling, cam
 While you play, the suite keeps track for you:
 - **Time**: after every story response, it asks the AI how much time the response itself narrated and moves the clock by that. What you typed counts as your intent, not as something that happened: "we wait for nightfall" passes time only once the response tells of the wait. Undo and retry take that time back.
 - **Sleep in the story** counts as sleep, also a night that spans several turns (falling asleep, sleeping on, waking at dawn). It cures Exhaustion like sleeping in camp.
-- **Story time**: the AI also says what time of day the story itself suggests. When that is more than an hour away from the clock (for example the story speaks of dusk while the clock says noon), a **Story time** decision asks whether to **Sync to** that time (the clock moves; moving forward counts as story time for weather and status effects, moving back undoes nothing) or **Keep tracked time** (it asks again only if the gap grows by another hour). You can also **Postpone Decision**. A postponed question belongs to the turn that asked it: once the story has moved the clock on, **Sync** and **Keep** change nothing, and the next turn asks again if the story and the clock still differ. A later turn whose time fits the clock removes the old question.
+- **Scene header**: every new chapter starts with one line the suite writes, for example `[ Saturday, 18 April 1208 | 07:45 | Early Morning | 23 °C, clear sky, calm | Redstone Pass, Swordmark ]`: date, time, part of the day (from the sun at your tile), weather and place. The AI gets the same line for the opening, shows that light and weather, and keeps to it while you play. After every 4 hours of story time a new header follows the response, so the AI stays in step with the clock and the weather. The suite never asks the AI to guess the time of day from the story; the clock is the truth. To set it by hand, use **Current Date** and **Current Time** in Settings > Base.
 - **Weather** changes as time passes and is written into the Author's Note.
 - **Leaving a settlement** in the story ends the scene, so the next Visit starts fresh.
 - **Encounters** can happen during story time too (see [Encounters](#encounters)).
