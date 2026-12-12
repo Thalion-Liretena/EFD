@@ -16,7 +16,7 @@ Fights get real consequences without hit points for you: armour protects the bod
 | Script | Version |
 | --- | --- |
 | EFD-Core | 0.43.0 |
-| EFD-Base | 0.161.0 |
+| EFD-Base | 0.162.0 |
 | EFD-Theme | 0.32.0 |
 | EFD-Map | 0.3.2 |
 | EFD-Character | 0.28.1 |
@@ -57,6 +57,8 @@ Fights get real consequences without hit points for you: armour protects the bod
 - **Scene header** (Base 0.161.0, Encounter 0.21.0): every new chapter (Visit..., Explore, Camp Enter, dungeons, encounters from the map) starts with one line set by the game: `[ date | time | part of day | weather | place ]`. The AI gets it for the opening and has to show that light and weather. After every 4 hours of story time a new header follows the response. The **system prompt changed** (also in the alternate scenario) to say these lines are fact and never to be written by the AI: update it in existing stories (see [System prompt](README.md#system-prompt)). See [Stepping into the story](README.md#stepping-into-the-story).
 
 ### Changed
+
+- **Fewer night-camp encounters** (Base 0.162.0): night no longer raises the danger of hours in camp (a journey's night camp, Camp Sleep or Wait, a night aboard). Travelling on at night still does. Before, an awake hour in the night camp was riskier than an hour on the road, so most encounters of a journey came at night.
 
 - **No more Story time decision** (Base 0.161.0): after a response the AI is only asked how many minutes passed (and about sleep), no longer what time of day the story suggests. Its guesses from prose offered false jumps, for example 8 hours forward for a landslide scene in the morning that showed no time at all. The clock is the truth, and the scene header tells the story what it is. A Story time question still waiting from an older version does nothing when chosen.
 

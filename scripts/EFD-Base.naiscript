@@ -2,13 +2,13 @@
 compatibilityVersion: naiscript-1.0
 id: 37670e83-f0ee-4d28-9826-853ec1e0e543
 name: EFD-Base
-version: 0.161.0
+version: 0.162.0
 author: EFD
 description: EFD map foundation with central script registration; requires EFD-Core v0.13.0, EFD-Theme and EFD-Map v0.2.0; rolls encounters through EFD-Encounter when it is enabled.
 memoryLimit: 128
 ---*/
 /*
- * EFD-Base v0.161.0
+ * EFD-Base v0.162.0
  * Map with a fixed centered 11x11 viewport. Requires EFD-Core, EFD-Theme and EFD-Map.
  * Reads the EFD World (the map definition), the tiles, climate zones and the travel and weather rules from EFD-Map
  * (in parts, once per session, never stored; in the Lorebook they slowed context building). Reads the Suite category
@@ -3646,7 +3646,7 @@ function createEfdWeather(){
     for(const id of locationIds)near.add(id);
     const settlement=civ.map(c=>c?.cityId??c?.siteId).find(id=>typeof id==='string');
     return {minutes,at:{date:start.currentDate,time:start.currentTime},
-      danger:Math.max(0,danger.base+(time==='night'?1:0)+(weatherNow.severe?1:0)),
+      danger:Math.max(0,danger.base+(time==='night'?1:0)+(weatherNow.severe?1:0)),dangerCamp:Math.max(0,danger.base+(weatherNow.severe?1:0)),
       region:typeof tile.data?.region==='string'?tile.data.region:'',nation:typeof tile.data?.nation==='string'?tile.data.nation:undefined,
       place:encounterPlace(tile),layer:tile.layer==='underground'?'underground':'surface',time,season:weatherNow.season,weather:weatherNow.words,
       terrain:tile.terrain??null,ground:tile.data?.vegetation?.ground??null,trees:tile.data?.vegetation?.trees??null,
@@ -3751,6 +3751,10 @@ function createEfdWeather(){
       const restSource=passage&&passage.mode!=='caravan'?aboardSegments(initial,total):segments;
       const spans=activity==='forage'?[]:restPlan(restSource,!passage);
       hours=hours.map((hour,index)=>({...hour,...restAt(spans,(index*60+Math.min(index*60+60,total))/2)}));
+      // v0.162.0 (Christian 2026-12-12): night adds +1 danger only away from camp. A camp (journey night camp, Camp
+      // Sleep or Wait, the night aboard) is a sheltered spot, so its night hours keep the day danger; otherwise nearly
+      // every hit landed in the night camp (an awake camp hour at night was riskier than an hour on the road).
+      hours=hours.map(({dangerCamp,...hour})=>hour.camp?{...hour,danger:dangerCamp}:hour);
       if(passage)hours=hours.map(hour=>passageHour(hour,passage));
       const reply=await ask(encounterScriptId,ENCOUNTER_CHANNEL,{type:'efd-encounter/roll',activity,hours,...partyData(),...(stance&&!passage?{travelStance:stance}:{}),...(passage?{passage:{mode:passage.mode,chance:travelRules.passages.encounterChance,company:passage.company,way:passageWay(passage)}}:{})},'efd-encounter/rolled',20000);
       const hit=reply?.hit;
@@ -4165,7 +4169,7 @@ function createEfdWeather(){
       const hours:any[]=[];
       for(let i=1;i<=Math.min(crossed,24);i++){
         const offset=(Math.floor(from/60)+i)*60-from;
-        const hour={...encounterHour(tile,journey.shift(before.currentDate,before.currentTime,offset),Math.max(1,Math.min(60,offset))),segment:'narrative',asleep};
+        const {dangerCamp,...timed}=encounterHour(tile,journey.shift(before.currentDate,before.currentTime,offset),Math.max(1,Math.min(60,offset)));const hour={...timed,segment:'narrative',asleep};
         hours.push(trip?{...passageHour(hour,trip),asleep}:hour);
       }
       const scene=await getScene(),current=scene&&typeof scene.text==='string'&&scene.tileId===position.tileId?scene:null;

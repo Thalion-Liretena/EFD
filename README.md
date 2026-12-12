@@ -494,7 +494,7 @@ You can also select a name or passage in the story, right-click and choose **Rev
 
 Encounters happen on their own; there is no Encounter button.
 
-- **On the map**: every hour of travel, waiting, sleep and foraging can bring an encounter. The chance depends on how dangerous the area is (far from settlements, near lairs and ruins, at night, in bad weather), the region and how long it has been since the last one. Creatures, people, named characters, hazards and strangers in towns all fit their place, time, season and weather.
+- **On the map**: every hour of travel, waiting, sleep and foraging can bring an encounter. The chance depends on how dangerous the area is (far from settlements, near lairs and ruins, on the move at night, in bad weather; a camp is a sheltered spot, so night adds nothing there), the region and how long it has been since the last one. Creatures, people, named characters, hazards and strangers in towns all fit their place, time, season and weather.
 - **In the story**: story time rolls for encounters too.
 - When one happens on the map, the action stops, a new chapter starts, and the AI writes two to four sentences that bring the encounter in. During story time, the encounter simply joins the scene you are in. From there you play it out in the story. Nothing is decided for you.
 - **Companions**: the AI is told which companions are with you (from Relationships), on the map and during story time, and they can react to the encounter on their own. Without companions, the AI is told you have none and must not invent any. Crews and fellow passengers on Fast Travel are strangers, not companions.
