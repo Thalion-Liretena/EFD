@@ -19,14 +19,14 @@ Fights get real consequences without hit points for you: armour protects the bod
 | EFD-Base | 0.162.0 |
 | EFD-Theme | 0.32.0 |
 | EFD-Map | 0.3.2 |
-| EFD-Character | 0.28.1 |
-| EFD-Inventory | 0.23.0 |
+| EFD-Character | 0.29.0 |
+| EFD-Inventory | 0.24.0 |
 | EFD-Journal | 0.12.1 |
 | EFD-Encounter | 0.21.0 |
 | EFD-Encounter-Data | 0.8.0 |
 | EFD-Relationships | 0.5.0 |
 | EFD-Promotion | 0.1.0 |
-| EFD-Dungeons | 0.17.0 |
+| EFD-Dungeons | 0.18.0 |
 | EFD-Dungeons-Data | 0.13.0 |
 | EFD-Dungeons-Theme | 0.6.0 |
 
@@ -63,6 +63,10 @@ Fights get real consequences without hit points for you: armour protects the bod
 - **No more Story time decision** (Base 0.161.0): after a response the AI is only asked how many minutes passed (and about sleep), no longer what time of day the story suggests. Its guesses from prose offered false jumps, for example 8 hours forward for a landslide scene in the morning that showed no time at all. The clock is the truth, and the scene header tells the story what it is. A Story time question still waiting from an older version does nothing when chosen.
 
 ### Fixed
+
+- **Wrong item types from the AI** (Inventory 0.24.0, Dungeons 0.18.0): dungeon loot used an old type list without Light and Medical, so a looted lantern could never be a Light item and lit nothing. Now every AI request that makes items (Fetch transaction, starting equipment, loot) uses the same type list, with a short definition and examples for each type, and the use of an item decides its type, not its condition or wording: a worn aid kit is Medical, a cracked lantern is Light. Loot can now carry what a Medical item treats. Items you already have keep their type; fix them with Edit (Inventory Cheats).
+
+- **A night broken by an encounter never counted as sleep** (Character 0.29.0): sleep only counts in stretches of 6 hours. An encounter in the night camp after 5 hours of sleep ended the stretch, and Continue journey slept the rest of the night as a new, short one, so neither counted: the time awake kept the whole day before (the Forage dialog warned of 18 hours awake) and Exhaustion could follow the next day. Now a waking of up to an hour doesn't end the stretch when you sleep on, so the sleep before and after adds up. The time you were awake in between still counts as awake.
 
 - **Wounded by a blow that never landed** (Character 0.28.1): when a response ended with a foe's attack still on its way ("its claws slash toward your exposed right arm"), the suite already counted it as a hit and wounded you. Now only a blow the story says connects counts; an incoming attack is decided on your next turn.
 

@@ -2,7 +2,7 @@
 compatibilityVersion: naiscript-1.0
 id: 7c4e2b19-5d83-4a6f-b0e1-3f9a8d6c2e47
 name: EFD-Dungeons
-version: 0.17.0
+version: 0.18.0
 author: EFD
 description: Explorable dungeons, caves, tombs, ruins and cemeteries for EFD, with seeded maps walked cell by cell with light and sight, encounters, lootables, doors, keys and traps, entered with Enter on the EFD-Base map; requires EFD-Core v0.30.0, EFD-Base v0.139.0, EFD-Dungeons-Data v0.6.0 and EFD-Inventory v0.15.0 for loot and lights.
 memoryLimit: 32
@@ -1280,7 +1280,7 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
 (async()=>{
   const host=api.v1;
   const CHARACTER_CHANNEL='efd-character-v1',INVENTORY_CHANNEL='efd-inventory-v1';
-  const VERSION='0.17.0',SETTINGS_KEY='efd-dungeons-settings-v1',STATE_KEY='efd-dungeons-v1',CHANNEL='efd-dungeons-v1',BASE_CHANNEL='efd-base-v1',PREFIX='efd-dungeons';
+  const VERSION='0.18.0',SETTINGS_KEY='efd-dungeons-settings-v1',STATE_KEY='efd-dungeons-v1',CHANNEL='efd-dungeons-v1',BASE_CHANNEL='efd-base-v1',PREFIX='efd-dungeons';
   const DATA_CHANNEL='efd-dungeons-data-v1',DATA_CHUNK_SIZE=16384,DATA_MAX_PARTS=64;
   const log=(message:string)=>host.log('EFD-Dungeons: '+message);
   const plain=(v:any)=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -1915,12 +1915,43 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
   const article=(name:string)=>(/^[aeiou]/i.test(name)?'An ':'A ')+name.toLowerCase();
   const coinTotal=(c:any)=>(c?.gold??0)+(c?.silver??0)+(c?.copper??0);
   const lootOf=(s:Spot)=>visitRecord().loot?.[s.uid] as {items:any[];coins:any}|undefined;
-  const ITEM_TYPES=['clothing','armor','accessory','bag','weapon','survival','tool','consumable','material','valuable','document','other'];
+  // v0.18.0: the item types come from src/EFD-Item-Types.ts, the same list EFD-Inventory uses.
+  // BEGIN ITEM TYPES
+  // EFD item types (v0.24.0 of EFD-Inventory, Christian 2026-12-12): the one list of item types and their guide for the AI.
+  // The build splices this file between the ITEM TYPES markers of EFD-Inventory and EFD-Dungeons; edit it here only.
+  // Each type has a short definition with examples; every AI prompt that types items uses itemTypeGuide.
+  const ITEM_TYPES=[
+    // Clothing and armor share the layers; only they, accessories and bags can be worn on their own.
+    {id:'clothing',name:'Clothing',wearable:true,layered:true,guide:'garments and footwear worn on the body: shirts, trousers, dresses, boots, cloaks'},
+    {id:'armor',name:'Armor',wearable:true,layered:true,guide:'protective wear that stops blows: leather jerkins, gambesons worn as armor, mail, plate, helms, greaves (shields are weapons)'},
+    {id:'accessory',name:'Accessory',wearable:true,guide:'worn things that are not clothes: belts, rings, amulets, brooches, gloves'},
+    // Bags (backpacks, satchels, belt pouches) are always containers.
+    {id:'bag',name:'Bag',wearable:true,guide:'things made to carry other items: backpacks, satchels, pouches, sacks'},
+    {id:'weapon',name:'Weapon',wearable:false,guide:'anything made for fighting: blades, axes, bows, staves, shields, arrows and bolts'},
+    {id:'survival',name:'Survival',wearable:false,guide:'camp and wilderness gear: bedrolls, blankets, tents, rope, fire-starting kits, fishing line'},
+    // Light (Inventory v0.15.0): one carried on the body lights the way in EFD-Dungeons.
+    {id:'light',name:'Light',wearable:false,guide:'anything carried to give light: lanterns, lamps, torches, candles, glowstones'},
+    {id:'tool',name:'Tool',wearable:false,guide:'implements for work or a trade: knives, hammers, shovels, lockpicks, sewing kits, whetstones, cookware'},
+    {id:'consumable',name:'Consumable',wearable:false,guide:'things used up that are not medicine: food, drink, lamp oil, soap, ink, tobacco'},
+    // Medical (Inventory v0.21.0): EFD-Character's Treat Wounds, Treat Poison and Treat Sickness use up one carried item.
+    {id:'medical',name:'Medical',wearable:false,guide:'supplies used to treat wounds, poison or sickness: bandages, salves, splints, antidotes, remedies, healing herbs, aid kits and healer\'s kits'},
+    {id:'material',name:'Material',wearable:false,guide:'raw stuff for crafting or trade: ore, ingots, hides, cloth, timber, herbs that do not heal'},
+    {id:'valuable',name:'Valuable',wearable:false,guide:'things kept for their worth rather than their use: gems, jewellery not worn, art, fine trade goods'},
+    {id:'document',name:'Document',wearable:false,guide:'anything written or drawn: letters, books, scrolls, maps, deeds'},
+    {id:'other',name:'Other',wearable:false,guide:'only what fits none of the types above'}
+  ];
+  const ITEM_TYPE_IDS=ITEM_TYPES.map(t=>t.id);
+  // The guide for the given type ids (all by default): what the item is for decides, never its condition, material or an
+  // adjective in its name.
+  const itemTypeGuide=(ids:string[]=ITEM_TYPE_IDS)=>'type is one of these, by what the item is for: '+ITEM_TYPES.filter(t=>ids.includes(t.id)).map(t=>t.id+' ('+t.guide+')').join('; ')+
+    '. The use decides, not the condition, material or wording: a worn aid kit is medical, a cracked brass lantern is light. When two types fit, light, medical, weapon and armor come before tool, survival and consumable.'+
+    (ids.includes('medical')?' A medical item also gets treats, a list of what it can treat: wounds (bandages, salves, splints, styptics), poison (antidotes, antivenom) and/or sickness (fever remedies, cures, tonics).':'');
+  // END ITEM TYPES
   const LOOT_INSTRUCTIONS=[
     'Fill one container found while exploring a dungeon of the fantasy world Iskara.',
     'data.container is what holds the loot, data.place the place (its name, kind, type and region), data.level its level, data.value the value tier with a hint, data.items how many kinds of items to put in.',
     'Return a JSON object: {"items":[{"name":"","type":"other","count":1,"description":""}],"coins":{"gold":0,"silver":0,"copper":0}}.',
-    'items: exactly data.items entries (fewer only when the container could not hold more), each a different kind of thing with its count. type is one of: '+ITEM_TYPES.join(', ')+'.',
+    'items: exactly data.items entries (fewer only when the container could not hold more), each a different kind of thing with its count. '+itemTypeGuide(),
     'What lies there fits the container, the place and its people or creatures, and how long it has been abandoned: a crypt holds grave goods, a mine tools and ore, a stronghold arms and supplies. Food left long is spoiled unless sealed.',
     'The value tier sets worth, not number: mundane and useful are everyday things; fine adds one uncommon piece; rare and remarkable one piece of real worth. Magic only at rare or above, and then subtle.',
     'coins: only when they fit the container and the tier (mundane a few copper, useful some silver, fine a little gold, rare and remarkable more gold); otherwise 0. 1 gold = 10 silver = 100 copper.',
@@ -1952,7 +1983,7 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
       const quality=(it:any)=>({masterwork:it.masterwork===true&&tier>=2,magic:it.magic===true&&tier>=3});
       const combat=(it:any)=>it?.type==='weapon'?{...quality(it),...(['one-handed','two-handed','shield','parrying','ammunition'].includes(it.grip)?{grip:it.grip}:{})}
         :it?.type==='armor'?{...quality(it),...(it.weight==='light'||it.weight==='heavy'?{weight:it.weight}:{}),...(Array.isArray(it.covers)?{covers:it.covers.slice(0,6).map((z:any)=>String(z).slice(0,12))}:{})}:{};
-      const items=result.items.slice(0,8).map((it:any)=>({name:String(it?.name??'').trim().slice(0,80),type:ITEM_TYPES.includes(it?.type)?it.type:'other',count:Math.max(1,whole(it?.count,999)),description:String(it?.description??'').trim().slice(0,200),...combat(it)})).filter((it:any)=>it.name);
+      const items=result.items.slice(0,8).map((it:any)=>({name:String(it?.name??'').trim().slice(0,80),type:ITEM_TYPE_IDS.includes(it?.type)?it.type:'other',...(Array.isArray(it?.treats)?{treats:it.treats.filter((t:any)=>['wounds','poison','sickness'].includes(t))}:{}),count:Math.max(1,whole(it?.count,999)),description:String(it?.description??'').trim().slice(0,200),...combat(it)})).filter((it:any)=>it.name);
       loot={items,coins:{gold:whole(result.coins?.gold,999),silver:whole(result.coins?.silver,999),copper:whole(result.coins?.copper,999)}};
     }
     visitRecord().loot={...visitRecord().loot,[s.uid]:loot};await save();

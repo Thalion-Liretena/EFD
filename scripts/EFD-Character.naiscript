@@ -2,7 +2,7 @@
 compatibilityVersion: naiscript-1.0
 id: 65cece1c-f654-4798-9be0-6dfc6bfdaf02
 name: EFD-Character
-version: 0.28.1
+version: 0.29.0
 author: EFD
 description: Character generation, protagonist sheet, combat (armour blocks on body zones, weapon and spell damage, foe Toughness, companions and summons, Outnumbered), status effects with Treat Wounds, Treat Poison and Treat Sickness using medical supplies, the Meals decision for days that end in the story, Assess Healing, skill advancement through use, import/export, attributes, skills, Text Adventure skill checks and the Skills section of the EFD sidebar; requires EFD-Core v0.33.0 (v0.38.0 for the sidebar).
 memoryLimit: 32
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.28.1',STORAGE_KEY='efd-character-v1';
+  const VERSION='0.29.0',STORAGE_KEY='efd-character-v1';
 
   // Fixed EFD catalogue. Stable IDs let later systems reference attributes and skills.
   const ATTRIBUTES=[
@@ -336,7 +336,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   ];
   const WELL_RESTED_TEXT='Six hours of sleep in one stretch in a settlement. +1 on skill checks until the next midnight.';
   const INCAPACITATED_TEXT='A wound beyond the Wounded maximum left the character unconscious or unable to act. Skill checks and map travel are blocked until a wound level heals.';
-  const RECOVERY_TARGET=12,FESTER_TOTAL=8,FULL_SLEEP=360,TREAT_GRADE='Routine';
+  const RECOVERY_TARGET=12,FESTER_TOTAL=8,FULL_SLEEP=360,WAKE_GAP=60,TREAT_GRADE='Routine';
   // Advancement (v0.18.0): practice marks. A skill earns at most one mark per in-game day, only from a success at or above
   // its test grade (rank 0 Easy ... rank 4 Very hard). SKILL_COSTS[rank] marks raise it one rank. An attribute rises after
   // ATTRIBUTE_COSTS[value] skill ranks gained by its skills; Constitution counts hardships (a cleared Wounded, Sick,
@@ -386,7 +386,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // minutes awake since the last full sleep, and the recent post-response answers (so a retry can replace one).
   function defaultStatus(){
     return {levels:Object.fromEntries(STATUS_EFFECTS.map(e=>[e.id,0])) as Record<string,number>,wellRested:false,incapacitated:false,
-      today:{ate:false,drank:false,woundsTreated:false,poisonTreated:false,sicknessTreated:false},awake:0,sleeps:0,sleepRun:{minutes:0,bed:false},narrative:[] as any[],healed:[] as string[],meals:[] as {date:string;ate:boolean;drank:boolean;companions:number}[]};
+      today:{ate:false,drank:false,woundsTreated:false,poisonTreated:false,sicknessTreated:false},awake:0,sleeps:0,sleepRun:{minutes:0,bed:false,gap:0,counted:false},narrative:[] as any[],healed:[] as string[],meals:[] as {date:string;ate:boolean;drank:boolean;companions:number}[]};
   }
   function normalizeStatus(saved:any,constitution:number){
     const status=defaultStatus();if(!isObject(saved))return status;
@@ -396,7 +396,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     for(const k of Object.keys(status.today))if(saved.today?.[k]===true)(status.today as any)[k]=true;
     if(Number.isFinite(saved.awake)&&saved.awake>0)status.awake=Math.floor(saved.awake);
     if(Number.isInteger(saved.sleeps)&&saved.sleeps>0)status.sleeps=saved.sleeps;
-    if(isObject(saved.sleepRun)&&Number.isFinite(saved.sleepRun.minutes)&&saved.sleepRun.minutes>0)status.sleepRun={minutes:Math.min(100*1440,Math.floor(saved.sleepRun.minutes)),bed:saved.sleepRun.bed===true};
+    if(isObject(saved.sleepRun)&&Number.isFinite(saved.sleepRun.minutes)&&saved.sleepRun.minutes>0)status.sleepRun={minutes:Math.min(100*1440,Math.floor(saved.sleepRun.minutes)),bed:saved.sleepRun.bed===true,
+      gap:Number.isFinite(saved.sleepRun.gap)&&saved.sleepRun.gap>0?Math.min(WAKE_GAP,Math.floor(saved.sleepRun.gap)):0,counted:saved.sleepRun.counted===true};
     if(Array.isArray(saved.healed))status.healed=saved.healed.filter((x:any)=>typeof x==='string'&&x.length<=40).slice(-20);
     if(Array.isArray(saved.meals))status.meals=saved.meals.filter((m:any)=>isObject(m)&&typeof m.date==='string'&&m.date.length<=20).slice(-30).map((m:any)=>({date:m.date,ate:m.ate===true,drank:m.drank===true,companions:Number.isInteger(m.companions)&&m.companions>=0&&m.companions<=20?m.companions:0}));
     if(Array.isArray(saved.narrative))status.narrative=saved.narrative.filter((n:any)=>isObject(n)&&Number.isFinite(n.nodeId)).slice(-16);
@@ -1756,26 +1757,33 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // v0.22.0 (Christian 2026-12-09): a night slept in the story over several turns ("you fall asleep", "you sleep on",
   // "you wake at dawn") was cut into stretches at each turn and none reached 6 hours. A report that ends asleep
   // (asleep: true, EFD-Base 0.150.0) keeps the stretch open in status.sleepRun; the next report continues it.
+  // v0.29.0 (Christian 2026-12-12): a night camp encounter woke the protagonist after 5 hours, and Continue journey slept
+  // the rest of the night as a new stretch, so neither counted. A waking of up to WAKE_GAP minutes (an encounter, an
+  // alarm) no longer ends the stretch: sleep that resumes within it adds up. The awake minutes still count as awake.
   async function timePassed(event:any){
     if(!state.protagonist.confirmed)return;
     const s=state.status,report:string[]=[],levels={...s.levels},[h,m]=event.start.time.split(':').map(Number);
-    let minute=h*60+m,run=s.sleepRun.minutes,bed=s.sleepRun.bed,dayIndex=0;
+    let minute=h*60+m,{minutes:run,bed,gap,counted}=s.sleepRun,dayIndex=0,sleeping=false;
     const mealsBefore=s.meals.length;
-    const closeRun=()=>{
-      if(run>=FULL_SLEEP){
-        s.awake=0;s.sleeps++;
-        if(s.levels.exhausted){s.levels.exhausted=0;report.push('Exhausted removed: a full sleep.');}
-        if(bed&&!s.wellRested){s.wellRested=true;report.push('Well Rested: a night in a bed.');}
-      }
-      run=0;bed=false;
+    // v0.29.0: waking ends the sleep for now. A stretch of 6 hours counts (once) and resets the time awake; the stretch
+    // stays open for WAKE_GAP minutes, so sleep that resumes after a short waking adds to it.
+    const wake=()=>{
+      sleeping=false;
+      if(run<FULL_SLEEP)return;
+      s.awake=0;
+      if(!counted){s.sleeps++;counted=true;if(s.levels.exhausted){s.levels.exhausted=0;report.push('Exhausted removed: a full sleep.');}}
+      if(bed&&!s.wellRested){s.wellRested=true;report.push('Well Rested: a night in a bed.');}
     };
     for(const segment of event.segments){
       let remaining=segment.minutes;
       while(remaining>0){
         const step=Math.min(remaining,1440-minute);
-        if(segment.kind==='sleep'||segment.kind==='watch'){run+=step;if(event.settlement===true)bed=true;}
-        else{
-          closeRun();
+        if(segment.kind==='sleep'||segment.kind==='watch'){
+          if(gap>WAKE_GAP){run=0;bed=false;counted=false;}
+          gap=0;sleeping=true;run+=step;if(event.settlement===true)bed=true;
+        }else{
+          if(sleeping)wake();
+          if(run>0)gap+=step;
           const before=s.awake;s.awake+=step;
           const crossed=Math.floor(s.awake/1440)-Math.floor(before/1440);
           if(crossed>0&&s.levels.exhausted<3){s.levels.exhausted=Math.min(3,s.levels.exhausted+crossed);report.push('Exhausted '+s.levels.exhausted+': a day without proper sleep.');}
@@ -1784,9 +1792,9 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
         if(minute===0){dayIndex++;await newDay(report,event.movementCheat===true,event.rationFree===true,event.narrative===true,shiftDate(event.start.date,dayIndex-1));}
       }
     }
-    const last=event.segments[event.segments.length-1]?.kind;
-    if(event.asleep===true&&(last==='sleep'||last==='watch'))s.sleepRun={minutes:run,bed};
-    else{closeRun();s.sleepRun={minutes:0,bed:false};}
+    // A report that ends asleep (EFD-Base 0.150.0) keeps sleeping into the next one; otherwise the protagonist wakes.
+    if(sleeping&&event.asleep!==true)wake();
+    s.sleepRun=run>0&&gap<=WAKE_GAP?{minutes:run,bed,gap,counted}:{minutes:0,bed:false,gap:0,counted:false};
     const rises:string[]=[];hardships(levels,rises);
     await statusChanged();
     if(report.length)await host.ui.toast(report.join('\n'),{id:'efd-character-day',type:'info',autoClose:15000});

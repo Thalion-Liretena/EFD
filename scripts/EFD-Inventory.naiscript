@@ -2,7 +2,7 @@
 compatibilityVersion: naiscript-1.0
 id: 654d6687-1edf-4ae5-836d-0c035a2b7bb0
 name: EFD-Inventory
-version: 0.23.0
+version: 0.24.0
 author: EFD
 description: Armour (light or heavy, body zones, strength, condition, one piece per zone), weapons with grips, Wield and Sheathe, masterwork or magic arms and armour for combat, coin purse, rations, worn, dropped and stored items and custom containers for EFD, projected into the always-on Inventory lorebook entry, plus Fetch transaction (buying, selling and giving) and Fetch mending offer for selected story text, Repair with a Crafting check and fares for EFD-Base Fast Travel and found items from EFD-Dungeons; requires EFD-Core v0.25.0.
 memoryLimit: 32
@@ -245,28 +245,39 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.23.0',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
-  const TYPES=[
-    // Types tell the AI what an item is. Clothing and armor share the layers; only they and accessories can be worn on their own.
-    {id:'clothing',name:'Clothing',wearable:true,layered:true},
-    {id:'armor',name:'Armor',wearable:true,layered:true},
-    {id:'accessory',name:'Accessory',wearable:true},
+  const VERSION='0.24.0',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
+  // BEGIN ITEM TYPES
+  // EFD item types (v0.24.0 of EFD-Inventory, Christian 2026-12-12): the one list of item types and their guide for the AI.
+  // The build splices this file between the ITEM TYPES markers of EFD-Inventory and EFD-Dungeons; edit it here only.
+  // Each type has a short definition with examples; every AI prompt that types items uses itemTypeGuide.
+  const ITEM_TYPES=[
+    // Clothing and armor share the layers; only they, accessories and bags can be worn on their own.
+    {id:'clothing',name:'Clothing',wearable:true,layered:true,guide:'garments and footwear worn on the body: shirts, trousers, dresses, boots, cloaks'},
+    {id:'armor',name:'Armor',wearable:true,layered:true,guide:'protective wear that stops blows: leather jerkins, gambesons worn as armor, mail, plate, helms, greaves (shields are weapons)'},
+    {id:'accessory',name:'Accessory',wearable:true,guide:'worn things that are not clothes: belts, rings, amulets, brooches, gloves'},
     // Bags (backpacks, satchels, belt pouches) are always containers.
-    {id:'bag',name:'Bag',wearable:true},
-    {id:'weapon',name:'Weapon',wearable:false},
-    {id:'survival',name:'Survival',wearable:false},
-    // Light (v0.15.0): torches, lanterns, candles; one carried on the body lights the way in EFD-Dungeons.
-    {id:'light',name:'Light',wearable:false},
-    {id:'tool',name:'Tool',wearable:false},
-    {id:'consumable',name:'Consumable',wearable:false},
-    // Medical (v0.21.0): bandages, salves, healing herbs, splints, antidotes. EFD-Character's Treat Wounds and Treat Poison
-    // use up one carried medical item.
-    {id:'medical',name:'Medical',wearable:false},
-    {id:'material',name:'Material',wearable:false},
-    {id:'valuable',name:'Valuable',wearable:false},
-    {id:'document',name:'Document',wearable:false},
-    {id:'other',name:'Other',wearable:false}
+    {id:'bag',name:'Bag',wearable:true,guide:'things made to carry other items: backpacks, satchels, pouches, sacks'},
+    {id:'weapon',name:'Weapon',wearable:false,guide:'anything made for fighting: blades, axes, bows, staves, shields, arrows and bolts'},
+    {id:'survival',name:'Survival',wearable:false,guide:'camp and wilderness gear: bedrolls, blankets, tents, rope, fire-starting kits, fishing line'},
+    // Light (Inventory v0.15.0): one carried on the body lights the way in EFD-Dungeons.
+    {id:'light',name:'Light',wearable:false,guide:'anything carried to give light: lanterns, lamps, torches, candles, glowstones'},
+    {id:'tool',name:'Tool',wearable:false,guide:'implements for work or a trade: knives, hammers, shovels, lockpicks, sewing kits, whetstones, cookware'},
+    {id:'consumable',name:'Consumable',wearable:false,guide:'things used up that are not medicine: food, drink, lamp oil, soap, ink, tobacco'},
+    // Medical (Inventory v0.21.0): EFD-Character's Treat Wounds, Treat Poison and Treat Sickness use up one carried item.
+    {id:'medical',name:'Medical',wearable:false,guide:'supplies used to treat wounds, poison or sickness: bandages, salves, splints, antidotes, remedies, healing herbs, aid kits and healer\'s kits'},
+    {id:'material',name:'Material',wearable:false,guide:'raw stuff for crafting or trade: ore, ingots, hides, cloth, timber, herbs that do not heal'},
+    {id:'valuable',name:'Valuable',wearable:false,guide:'things kept for their worth rather than their use: gems, jewellery not worn, art, fine trade goods'},
+    {id:'document',name:'Document',wearable:false,guide:'anything written or drawn: letters, books, scrolls, maps, deeds'},
+    {id:'other',name:'Other',wearable:false,guide:'only what fits none of the types above'}
   ];
+  const ITEM_TYPE_IDS=ITEM_TYPES.map(t=>t.id);
+  // The guide for the given type ids (all by default): what the item is for decides, never its condition, material or an
+  // adjective in its name.
+  const itemTypeGuide=(ids:string[]=ITEM_TYPE_IDS)=>'type is one of these, by what the item is for: '+ITEM_TYPES.filter(t=>ids.includes(t.id)).map(t=>t.id+' ('+t.guide+')').join('; ')+
+    '. The use decides, not the condition, material or wording: a worn aid kit is medical, a cracked brass lantern is light. When two types fit, light, medical, weapon and armor come before tool, survival and consumable.'+
+    (ids.includes('medical')?' A medical item also gets treats, a list of what it can treat: wounds (bandages, salves, splints, styptics), poison (antidotes, antivenom) and/or sickness (fever remedies, cures, tonics).':'');
+  // END ITEM TYPES
+  const TYPES=ITEM_TYPES;
   const LAYERS=[{id:'under',name:'Under'},{id:'middle',name:'Middle'},{id:'outer',name:'Outer'}];
   // ---------- Armour and weapons (v0.22.0, Combat Experience) ----------
   // Light armour is everything not made of metal, heavy armour everything made of metal. A piece covers one or more body
@@ -900,7 +911,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     'rationsGiven: rations the protagonist sells or hands over, in whole days.',
     'itemsGiven: items the protagonist sells, trades away, pays with or gives away. A plain purchase paid in coins gives no items: itemsGiven stays [] unless the passage says the protagonist hands over that very item. data.inventory lists what the protagonist owns, numbered by n; give the n of the matching entry and how many of it change hands (at most its count). Only items from data.inventory, each n once; leave out what matches nothing there.',
     'itemsReceived: every other object handed to the protagonist, one entry per kind of item with its count. Coins and rations are not items.',
-    'type is one of: '+TYPES.map(t=>t.id).join(', ')+' (light: torches, lanterns, candles; medical: bandages, salves, healing herbs, splints, antidotes and other healing supplies). For a medical item add treats, a list of what it can treat: wounds (bandages, salves, splints, styptics), poison (antidotes, antivenom) and/or sickness (fever remedies, cures, tonics). layer (under, middle or outer) only for clothing and armor. container is true for items made to hold other items (bags, pouches, chests).',
+    itemTypeGuide()+' layer (under, middle or outer) only for clothing and armor. container is true for items made to hold other items (bags, pouches, chests).',
     'For armor add weight (light for anything not made of metal: leather, hide, padding, cloth, bone, wood; heavy for anything made of metal: mail, scale, plate) and covers, the body zones it protects: a list from '+ZONE_IDS.join(', ')+' (a long-sleeved mail shirt covers torso, left-arm and right-arm; a short-sleeved one only torso; a helm head; a pair of greaves left-leg and right-leg). For a weapon add grip: one-handed, two-handed (greatswords, polearms, bows, crossbows, staves), shield (shields and bucklers are weapons with grip shield, never armor), parrying (a main-gauche or parrying dagger) or ammunition (arrows, bolts, sling stones). For weapons and armor add masterwork: true only for an uncommon piece of exceptional make, and magic: true only for a rare piece with real enchantment; otherwise false.',
     'description: a short description from the story (material, look, condition), at most 200 characters, or "".',
     'Leave out what is only looked at, offered and refused, or merely promised, and invent nothing. Use 0 and [] when nothing changes hands.'
@@ -1460,7 +1471,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     'Include at least one bag. Put at least '+BAG_MIN+' ordinary everyday belongings in it that this person would really carry, chosen for role, origin and race: for example fire-starting kit, eating knife, cup or bowl, blanket or bedroll, spare socks or shirt, sewing kit, comb, soap, cord, whetstone, small tools of the trade or a personal keepsake. These everyday things matter as much as clothes and weapon.',
     'Include a weapon matching role, origin, race and capabilities, inside a container such as a sheath, sword belt or bow case, with ammunition when needed. Give every weapon a grip: one-handed, two-handed, shield, parrying or ammunition. Never a magic weapon or armor; add "masterwork":true only when the background clearly gives one (an armourer\'s heir, a veteran knight).',
     'A content item may itself hold items with its own contents list (a pouch inside the bag), one level deep only.',
-    'Every content item needs a type: '+TYPES.filter((t:any)=>!t.layered).map(t=>t.id).join(', ')+'. Use light for torches, lanterns and candles, and medical for bandages, salves, healing herbs and antidotes. A medical item also gets treats: a list of wounds, poison and/or sickness that it can treat.',
+    'Every content item needs a type. '+itemTypeGuide(TYPES.filter((t:any)=>!t.layered).map(t=>t.id)),
     'Give EVERY item a specific short name (max 40 characters) and one concise description (materials, appearance, condition and fit; max 80 characters). Add count only when more than 1.',
     'Use '+KIT_MIN+' to '+KIT_MAX+' items in total, counting containers and their contents. Fit the budget with brief descriptions, never by combining garments or leaving the bag nearly empty.',
     'Do not include coins, food or drinking water: the code grants 10 silver, 10 copper, 2 days of food and 2 days of water. Waterskins are assumed.',
@@ -1604,10 +1615,10 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       try{
         const list=Array.isArray(data.items)?data.items.slice(0,30):[];let nextId=state.nextId;const added:any[]=[];
         for(const raw of list){
-          let type=TYPES.some(t=>t.id===raw?.type)?raw.type:'other';
-          if(looksMedical({type,name:raw?.name}))type='medical';
+          // v0.24.0: EFD-Dungeons asks with the shared type guide, so the AI's type stands (no name check).
+          const type=TYPES.some(t=>t.id===raw?.type)?raw.type:'other';
           const count=Math.max(1,Math.min(LIMITS.count,Math.floor(Number(raw?.count)||1)));
-          const draft={name:String(raw?.name??'').trim().slice(0,LIMITS.name),type,count,description:String(raw?.description??'').trim().slice(0,LIMITS.description),layer:LAYERS.some(l=>l.id===raw?.layer)?raw.layer:'middle',container:type==='bag',...aiCombat(raw)};
+          const draft={name:String(raw?.name??'').trim().slice(0,LIMITS.name),type,count,description:String(raw?.description??'').trim().slice(0,LIMITS.description),layer:LAYERS.some(l=>l.id===raw?.layer)?raw.layer:'middle',container:type==='bag',treats:Array.isArray(raw?.treats)?raw.treats:[],...aiCombat(raw)};
           if(!draft.name)continue;
           added.push(draftItem(draft,'unassigned','i'+(nextId++)));
         }
