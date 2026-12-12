@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: a3e1c7d4-6b2f-4e58-8d91-7f0b4c2e5a16
 name: EFD-Relationships
-version: 0.4.0
+version: 0.5.0
 author: EFD
-description: Bonds with people, standing with factions and companions for EFD, projected into EFD Suite lorebook entries, with AI-proposed changes you confirm; requires EFD-Core v0.33.0.
+description: Bonds with people, standing with factions and companions (with Toughness and Combat for fights) for EFD, projected into EFD Suite lorebook entries, with AI-proposed changes you confirm; requires EFD-Core v0.33.0.
 memoryLimit: 32
 ---*/
-/* EFD-Relationships v0.4.0 - the protagonist's bonds with people, standing with factions and companions, projected into EFD Suite lorebook entries, with AI-proposed changes you confirm. Requires EFD-Core v0.33.0. */
+/* EFD-Relationships v0.5.0 - the protagonist's bonds with people, standing with factions and companions, projected into EFD Suite lorebook entries, with AI-proposed changes you confirm. Requires EFD-Core v0.33.0. */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.4.0',KEY='efd-relationships-v1',SETTINGS_KEY='efd-relationships-settings-v1',CHANNEL='efd-relationships-v1',VIEW='relationships';
+  const VERSION='0.5.0',KEY='efd-relationships-v1',SETTINGS_KEY='efd-relationships-settings-v1',CHANNEL='efd-relationships-v1',VIEW='relationships';
   const ENTRY_NAME='Relationships',BOND_PREFIX='Bond: ',TOAST='efd-relationships';
   const BASE_CHANNEL='efd-base-v1',PROMOTION_CHANNEL='efd-promotion-v1';
   // The five steps of faction standing and companion loyalty. Ordinary bonds have no scale: their description says how things stand.
@@ -283,10 +283,29 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(isObject(c)&&STATUSES.some(s=>s.id===c.status)){
       out.companion={status:c.status,waitingAt:str(c.waitingAt,120),role:str(c.role,LIMITS.role),terms:str(c.terms,LIMITS.terms),
         loyalty:whole(c.loyalty,0,4)?c.loyalty:NEUTRAL,condition:str(c.condition,LIMITS.condition),since:str(c.since,10)};
+      Object.assign(out.companion,cleanCombat(c,out.companion.role));
       const tile=cleanTile(c.waitingTile);if(tile&&(c.status==='waiting'||c.status==='parted'))out.companion.waitingTile=tile;
     }
     return out;
   }
+  // Combat (v0.5.0, Combat Experience): companions are handled like foes, mirrored. Toughness is how many hits they take
+  // before they are incapacitated (never killed by the rules), plus +1 light or +2 heavy armour; Combat 0-6 is how well
+  // they fight (EFD-Character rolls 3d6 + Combat for them). Set from the role when they join, editable.
+  const ARMORS=[{id:'none',name:'None'},{id:'light',name:'Light (not metal) +1'},{id:'heavy',name:'Heavy (metal) +2'}];
+  const FIGHTER=/\b(guard|soldier|mercenar(y|ies)|sellsword|warrior|fighter|knight|squire|sergeant|captain|hunter|ranger|bodyguard|champion|duelist|swordsman|swordswoman|veteran|raider|brigand|bandit|marine|watchman|warden|paladin|templar|berserker|gladiator)\b/i;
+  const VETERAN=/\b(veteran|knight|champion|captain|sergeant|paladin|templar|gladiator|berserker)\b/i;
+  const ARMORED=/\b(knight|paladin|templar|man-at-arms|men-at-arms|sergeant|heavy)\b/i;
+  function combatDefaults(role:string,capabilities=''){
+    const text=role+' '+capabilities;
+    if(VETERAN.test(text))return {toughness:4,combat:4,armor:ARMORED.test(text)?'heavy':'light'};
+    if(FIGHTER.test(text))return {toughness:3,combat:3,armor:'light'};
+    return {toughness:2,combat:1,armor:'none'};
+  }
+  function cleanCombat(c:any,role:string){
+    const d=combatDefaults(role);
+    return {toughness:whole(c?.toughness,1,10)?c.toughness:d.toughness,combat:whole(c?.combat,0,6)?c.combat:d.combat,armor:ARMORS.some(a=>a.id===c?.armor)?c.armor:d.armor};
+  }
+  const armorBonus=(armor:string)=>armor==='heavy'?2:armor==='light'?1:0;
   function cleanFaction(f:any){
     if(!isObject(f))return;
     const name=str(f.name,LIMITS.name),slug=slugOf(typeof f.slug==='string'?f.slug:name);if(!name||!slug)return;
@@ -553,8 +572,10 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(p.companion?.status==='with')return;
     if(p.companion?.status==='dead')throw new Error(p.name+' is dead.');
     if(partyFull())throw new Error('The party is full ('+settings.partyLimit+'). Part with someone first or raise the party limit.');
+    const prev=p.companion;
     p.companion={status:'with',waitingAt:'',role:str(role,LIMITS.role)||p.companion?.role||'',terms:str(terms,LIMITS.terms)||p.companion?.terms||'',
       loyalty:p.companion?p.companion.loyalty:loyalty,condition:p.companion?.condition??'',since:here.date};
+    Object.assign(p.companion,cleanCombat(prev,p.companion.role));
     // A new companion object: the waiting place and tile are gone.
     p.lastSeen=stamp();
   }
@@ -813,7 +834,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // Base, Encounter, Character and Journal read the party and standings from this status.
   function statusPacket(){
     return {type:'efd-relationships/status',protocol:1,version:VERSION,partyLimit:settings.partyLimit,
-      party:party().map((p:any)=>({name:p.name,role:p.companion.role,loyalty:stepName(p.companion.loyalty),condition:p.companion.condition,sheetId:p.sheet?.id??'',capabilities:p.sheet?field((sheets??[]).find(s=>s.id===p.sheet.id)?.text??'','Capabilities').slice(0,300):''})),
+      party:party().map((p:any)=>({name:p.name,role:p.companion.role,loyalty:stepName(p.companion.loyalty),condition:p.companion.condition,
+        toughness:p.companion.toughness+armorBonus(p.companion.armor),combat:p.companion.combat,armor:p.companion.armor,sheetId:p.sheet?.id??'',capabilities:p.sheet?field((sheets??[]).find(s=>s.id===p.sheet.id)?.text??'','Capabilities').slice(0,300):''})),
       waiting:state.people.filter((p:any)=>p.companion?.status==='waiting').map((p:any)=>({name:p.name,place:p.companion.waitingAt,...(p.companion.waitingTile?{x:p.companion.waitingTile.x,y:p.companion.waitingTile.y,layer:p.companion.waitingTile.layer,region:p.companion.waitingTile.region}:{})})),
       standings:state.factions.map((f:any)=>({faction:f.name,slug:f.slug,step:stepName(f.step),member:f.member?(f.member.rank||'member'):''}))};
   }
@@ -843,6 +865,11 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(message?.channel!==CHANNEL||p?.protocol!==1||typeof message.fromScriptId!=='string')return;
     if(p.type==='efd-relationships/status-request')void announce(message.fromScriptId);
     else if(p.type==='efd-relationships/standing')void standingRequest(message.fromScriptId,p);
+    // v0.5.0: EFD-Character reports a companion hurt, incapacitated or recovered in combat.
+    else if(p.type==='efd-relationships/companion-condition'&&typeof p.name==='string'&&typeof p.condition==='string'){
+      const who=personNamed(p.name);
+      if(who?.companion)void change(()=>{const next=str(p.condition,LIMITS.condition);if(next===who.companion.condition)return;who.companion.condition=next;record(who.name,'Condition: '+(next||'fine'),str(p.reason,200),'combat');}).catch((error:any)=>log('companion condition: '+errorText(error)));
+    }
   });
 
   // ---------- Dialog ----------
@@ -882,6 +909,10 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       {id:id('role'),type:'textInput',caption:'Role',placeholder:'For example: guide',maxLength:LIMITS.role,currentValue:d.role},
       {id:id('terms'),type:'multilineTextInput',caption:'Terms',placeholder:'Why they travel with you and what they expect.',maxLength:LIMITS.terms,currentValue:d.terms},
       {id:id('condition'),type:'textInput',caption:'Condition',placeholder:'For example: fine, or wounded and limping',maxLength:LIMITS.condition,currentValue:d.condition},
+      // v0.5.0: combat numbers for EFD-Character.
+      {id:id('toughness'),type:'numberInput',caption:'Toughness',description:'Hits before incapacitated (2 civilian, 3 fighter, 4 veteran); armour adds to it.',min:1,max:10,integer:true,currentValue:d.toughness},
+      {id:id('combat'),type:'numberInput',caption:'Combat',description:'Fighting skill 0-6 (0 none, 2 trained, 4 seasoned, 6 master).',min:0,max:6,integer:true,currentValue:d.combat},
+      {id:id('armor'),type:'select',caption:'Armour',options:ARMORS.map(a=>({title:a.name,value:a.id})),currentValue:d.armor},
       settings.cheats?{id:id('loyalty'),type:'select',caption:'Loyalty',options:stepOptions(),currentValue:d.loyalty}:{id:'loyalty-text',type:'text',text:'Loyalty: '+stepName(d.loyalty)+' (changes through reviews; Cheats allow setting it).'}];}
     else if(editing.kind==='wait'||editing.kind==='part'){caption=editing.kind==='wait'?d.name+' waits here':'Part with '+d.name+' for good';fields=[
       {id:'edit-leave-text',type:'text',text:(editing.kind==='wait'?d.name+' leaves the party and waits for you':d.name+' leaves the party for good')+(here.tile?' on tile '+tileText(here.tile)+(here.region?' ('+here.region+')':''):'')+'. Name the place: the settlement or a place on the tile is suggested; any place from the story works too.'},
@@ -1002,6 +1033,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
         else if(away){c.status=status;c.waitingAt=str(d.waitingAt,120)||c.waitingAt||waitNameNow();}
         else{c.status=status;c.waitingAt='';delete c.waitingTile;}
         c.role=str(d.role,LIMITS.role);c.terms=str(d.terms,LIMITS.terms);c.condition=str(d.condition,LIMITS.condition);
+        Object.assign(c,cleanCombat({toughness:Number(d.toughness),combat:Number(d.combat),armor:d.armor},c.role));
         if(settings.cheats&&whole(Number(d.loyalty),0,4))c.loyalty=Number(d.loyalty);
         record(p.name,'Companion edited','','manual');
       }else if(e.kind==='wait'||e.kind==='part'){
@@ -1035,7 +1067,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     }
     if(elementId==='companions'){
       const p=state.people.find((x:any)=>x.id===rowId);if(!p?.companion)return;
-      if(kind==='edit'){const c=p.companion;editing={kind:'companion',id:p.id,draft:{name:p.name,status:c.status,waitingAt:c.waitingAt||waitNameNow(),tile:c.waitingTile,here:false,role:c.role,terms:c.terms,condition:c.condition,loyalty:c.loyalty}};revision++;return;}
+      if(kind==='edit'){const c=p.companion;editing={kind:'companion',id:p.id,draft:{name:p.name,status:c.status,waitingAt:c.waitingAt||waitNameNow(),tile:c.waitingTile,here:false,role:c.role,terms:c.terms,condition:c.condition,loyalty:c.loyalty,toughness:c.toughness,combat:c.combat,armor:c.armor}};revision++;return;}
       // v0.4.0: Wait Here and Part ask for the place name (suggested from the tile) and remember the tile.
       if(kind==='wait'||kind==='part'){editing={kind,id:p.id,draft:{name:p.name,waitingAt:waitNameNow()}};revision++;return;}
       if(kind==='rejoin'){await change(()=>{invite(p);record(p.name,'Rejoined the party','','manual');});return;}

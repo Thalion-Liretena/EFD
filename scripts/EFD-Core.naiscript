@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 9e617238-9858-41ba-9d72-6f83a19a54d7
 name: EFD-Core
-version: 0.42.0
+version: 0.43.0
 author: EFD
 description: Central EFD panel buttons and sidebar, shared AI cycles and queued Author's Note, Lorebook and document operations.
 memoryLimit: 128
 ---*/
-/* EFD-Core v0.42.0 - shared AI cycles and serialized story edits. */
+/* EFD-Core v0.43.0 - shared AI cycles and serialized story edits. */
 // BEGIN CORE TRANSPORT
 // Shared framed transport; included in Core and its client by core:build.
 function efdCoreTransport(api: any, receive: (sender: string, packet: any) => void) {
@@ -1117,7 +1117,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     if(renamed||merged)host.log('EFD-Core renamed '+renamed+' and merged '+merged+' old EFD world categor'+(renamed+merged===1?'y':'ies')+'.');
   }
   const CHAPTER_SEPARATOR='***';
-  async function edit(method:string,p:any){
+  async function edit(method:string,p:any,sender=''){
     const editEpoch=epoch;
     const checkEpoch=()=>{if(editEpoch!==epoch)fail('Edit cancelled by history navigation.');};
     if(method==='lorebook.suite.ensure')return ensureSuite(checkEpoch);
@@ -1208,6 +1208,9 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
       checkEpoch();
       if(separator)await host.document.appendParagraph({text:CHAPTER_SEPARATOR});
       for(const paragraph of paragraphs)await host.document.appendParagraph({text:paragraph});
+      // Core 0.43.0: every registered script hears that a new chapter (scene) began, e.g. Inventory sheathes weapons. The event
+      // is named generation.chapter so that every existing client delivers it to core.on listeners.
+      void chapterEvent(sender).catch((error:any)=>host.log('EFD-Core chapter event: '+errorText(error)));
       return {written:true,separator,paragraphs:paragraphs.length};
     }
     if(method==='document.write'){
@@ -1453,6 +1456,10 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     contexts.get(continuityId)!.set(sender,{entries:clean,authorsNote});
     return {accepted:true};
   }
+  async function chapterEvent(by:string){
+    const owners=new Set<string>([...settings.list().map((r:any)=>r.owner).filter((o:any)=>o!==null),...[...subscriptions.values()].map(s=>s.sender)]);
+    for(const owner of owners)await event(owner,'generation.chapter',{by});
+  }
   async function generationEvent(name:string,continuityId:string){
     let nodeId:number|undefined;
     if(name==='generation.completed')try{nodeId=await host.document.history.currentNodeId();}catch(error){host.log('EFD-Core history node: '+errorText(error));}
@@ -1551,7 +1558,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     }
     if(method==='lorebook.categories')return queue('mutation',()=>host.lorebook.categories());
     if(method==='lorebook.category.read')return queue('mutation',()=>categoryRead(sender,p));
-    if(method==='core.status')return {name:'EFD-Core',version:'0.42.0',protocol:1,instanceId,capabilities:['script.register','script.settings.update','script.view','script.view.open','script.view.close','script.view.modal','script.view.window','script.view.sidebar','ui.button.register','decision','lorebook.category.read','lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','context.contribute','preferences.get','generation.events','ai.input.action','document.chapter'],subscriptions:subscriptions.size,mutations,analyses,model:preferences.aiModel};
+    if(method==='core.status')return {name:'EFD-Core',version:'0.43.0',protocol:1,instanceId,capabilities:['script.register','script.settings.update','script.view','script.view.open','script.view.close','script.view.modal','script.view.window','script.view.sidebar','ui.button.register','decision','lorebook.category.read','lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','context.contribute','preferences.get','generation.events','ai.input.action','document.chapter'],subscriptions:subscriptions.size,mutations,analyses,model:preferences.aiModel};
     if(method==='ai.subscribe'){
       if(!phases.includes(p.phase))fail('Invalid AI phase.');const id=text(p.subscriptionId,'subscription ID');
       const key=subscriptionKey(sender,id);if(!subscriptions.has(key)&&subscriptions.size>=128)fail('Subscription limit reached.');
@@ -1569,7 +1576,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     }
     if(method==='ai.run')return waitingRequest(p.waiting,()=>demandRun(undefined,p.input??{}));
     if(method==='ai.request'){const task={sender,...taskSpec(p)};return waitingRequest(p.waiting,()=>demandRun(task));}
-    if(['lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','an.read','an.write','an.update','an.delete','lorebook.read','lorebook.update','document.read','document.write','document.chapter'].includes(method))return queue('mutation',()=>edit(method,p));
+    if(['lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','an.read','an.write','an.update','an.delete','lorebook.read','lorebook.update','document.read','document.write','document.chapter'].includes(method))return queue('mutation',()=>edit(method,p,sender));
     fail('Unknown endpoint: '+method);
   }
   async function handle(sender:string,p:any){
@@ -1703,6 +1710,6 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     messages.splice(at,0,rule);return {messages};
   });
   await host.hooks.register('onHistoryNavigated',async()=>{epoch++;hooks.clear();contexts.clear();actions.clear();aliases.clear();stopped.clear();resume=undefined;categorySnapshots.clear();try{await activeSignal?.cancel();}catch(error){host.log('EFD-Core cancellation failed: '+errorText(error));}});
-  await host.hooks.register('onScriptsLoaded',async()=>{await transport.broadcast({protocol:1,type:'efd-core/available',version:'0.42.0',instanceId});});
+  await host.hooks.register('onScriptsLoaded',async()=>{await transport.broadcast({protocol:1,type:'efd-core/available',version:'0.43.0',instanceId});});
   host.log('EFD-Core v0.42.0 ready. Message endpoints on efd-core-v1.');
 })().catch(error=>api.v1.log('EFD-Core initialization failed: '+String(error)));

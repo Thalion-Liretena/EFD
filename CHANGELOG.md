@@ -7,6 +7,57 @@ Echoes of the First Dawn is released as one package with one **EFD version**. Ea
 
 ---
 
+## EFD 0.3.0 — Combat Experience update (unreleased)
+
+Fights get real consequences without hit points for you: armour protects the body zone that is hit, weapons and spells deal damage that foes can count against their Toughness, companions fight beside you, and being outnumbered hurts your defence. The AI still tells the fight; the suite keeps the score, inside the AI requests it already makes.
+
+**Lorebook changed:** yes (a **Combat** line on every creature and encounter sheet, arms and armour prices, template guidelines).
+
+| Script | Version |
+| --- | --- |
+| EFD-Core | 0.43.0 |
+| EFD-Base | 0.160.0 |
+| EFD-Theme | 0.32.0 |
+| EFD-Map | 0.3.2 |
+| EFD-Character | 0.27.0 |
+| EFD-Inventory | 0.23.0 |
+| EFD-Journal | 0.12.1 |
+| EFD-Encounter | 0.20.0 |
+| EFD-Encounter-Data | 0.8.0 |
+| EFD-Relationships | 0.5.0 |
+| EFD-Promotion | 0.1.0 |
+| EFD-Dungeons | 0.17.0 |
+| EFD-Dungeons-Data | 0.13.0 |
+| EFD-Dungeons-Theme | 0.6.0 |
+
+### New
+
+- **Armour that protects** (Inventory 0.22.0, Character 0.26.0): armor items have a weight (**light** = not metal, **heavy** = metal), the body zones they cover (head, torso, arms, legs) and a condition. Light armour blocks once and is then damaged; heavy armour blocks, becomes worn, blocks once more and is then damaged. Damaged armour protects nothing until it is repaired. Before every combat check the suite rolls where a blow would land and tells the AI what the armour there does; after the response it applies the hit if one landed. Items you already have get weight and zones from their name. See [Combat](README.md#combat).
+
+- **Armour hampers magic** (Character 0.26.0): every Spellcasting and Summoning check is −1 per light piece and −2 per heavy piece you wear.
+
+- **Block damage with armour?** (Character 0.26.0): when the story wounds you outside a skill check and working armour covers the spot that was hit, a decision lets the armour take the blow instead. A short passage then tells how it caught it. See [Decisions](README.md#decisions).
+
+- **Foes have Toughness, weapons deal damage** (Character 0.26.0, Encounter 0.19.0, lorebook): every creature and encounter sheet has a **Combat** line with its **Toughness** (points of damage before it is defeated; armour adds to it) and the **Damage** it deals (2 for large creatures). An encounter now rolls how many foes come and who strikes first. A successful attack deals 1 (any weapon or unarmed), +1 for a masterwork weapon, +1 for a magic weapon, +1 on a critical success. A single-target spell deals 2, an area spell 1 to each target, doubled on a critical success; a failed spell exhausts you, a critically failed one wounds you. The AI is told when a foe is defeated.
+
+- **Masterwork and magic weapons** (Inventory 0.22.0, Dungeons 0.16.0, lorebook): weapons can be masterwork (uncommon) and/or magic (rare). Prices in the world lore: about ×5 for masterwork, ×20 for magic, ×50 for both. Dungeon loot gives masterwork items from the fine tier up and magic from the rare tier up.
+
+- **Defence and being outnumbered** (Character 0.26.0): the AI tells whether a turn is an attack or a defence. Defence checks are −1 per foe beyond your side (at most −4), and only one foe per member of your side attacks at a time. A critical defence leaves the foe open: your next attack on it is one grade easier.
+
+- **Companions fight** (Relationships 0.5.0, Character 0.26.0): companions have **Toughness**, **Combat** (0 to 6) and **Armour**, guessed from their role and editable. Willing companions roll on each of your combat turns and can hurt their foe. Hurt companions heal one point a night; at their Toughness they are incapacitated, never killed. Summoned creatures fight as temporary companions and vanish when struck down or when the fight ends. See [Relationships](README.md#relationships).
+
+- **Armour strength and one piece per zone** (Inventory 0.23.0, Character 0.27.0): armour now has a strength, how much one block stops: light 1, heavy 2, +1 masterwork, +1 magic (armour can be masterwork and magic too). Light armour still blocks once, heavy armour twice. Damage beyond the strength wounds. Only one armour piece can be worn per body zone. A critical failure now doubles the blow instead of ignoring the armour.
+
+- **Heavy armour weighs you down** (Character 0.27.0): Athletics, Acrobatics and Stealth are −1 per two heavy pieces.
+
+- **Weapons in hand, off hand and shields** (Inventory 0.23.0, Character 0.27.0, Encounter 0.20.0, Core 0.43.0): weapons have a grip (one-handed, two-handed, shield, parrying, ammunition), and shields are weapons now. **Wield** and **Sheathe** set what you hold; an action that uses a weapon draws it; a new chapter puts weapons away. A shield or parrying weapon gives +1 on Melee defence, a second weapon +1 on Melee attacks, +1 more each for masterwork and magic. A two-handed melee weapon deals +1 damage. Both hands full is −1 on Athletics, Acrobatics, Spellcasting and Summoning. New decisions: **Draw weapons?** when a hostile encounter begins with empty hands, and **Weapons** when the story drops or puts away what you hold. See [Combat](README.md#combat).
+
+- **Big foes wound harder in the story** (Character 0.27.0): a wound written into the story during a tracked fight counts the striking foe's damage (2 for a big one), and armour stops what its strength allows.
+
+Update Core, Character, Inventory, Encounter, Relationships and Dungeons together, and re-import the Lorebook.
+
+---
+
 ## EFD 0.2.0 — Dungeon Exploration Update (2026-12-11)
 
 Dungeons become a place to explore turn by turn: foes wander and hunt you, you can sneak, run, camp and look around inside, and a cleared dungeon lets you walk straight out. Travelling stances, medical supplies and several clock and encounter fixes come along.

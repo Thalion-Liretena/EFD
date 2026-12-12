@@ -2,11 +2,11 @@
 
 # Echoes of the First Dawn (public beta)
 
-**EFD 0.2.0 — Dungeon Exploration Update** (2026-12-11). What changed between versions is in the [changelog](CHANGELOG.md).
+**EFD 0.3.0 — Combat Experience update** (unreleased). What changed between versions is in the [changelog](CHANGELOG.md).
 
 Echoes of the First Dawn (EFD) is a narrative RPG suite for NovelAI, set on Iskara, the grimdark continent of *The Black Inheritance*. You travel Iskara on a tile map, with a real clock, day and night, seasons and weather. When you camp, explore, visit a place, enter a dungeon or meet someone on the road, the suite hands the scene to the NovelAI story with everything the AI needs to know: where you are, what time it is, what the weather does and what just happened.
 
-The suite adds mechanics only where the AI tends to fail: travel time, weather, rations, wounds, belongings, relationships, skill checks. Everything else (trade, conversation, combat, consequences) stays in the story. There are no hit points; the **Wounded** status stands in for health.
+The suite adds mechanics only where the AI tends to fail: travel time, weather, rations, wounds, belongings, relationships, skill checks. Everything else (trade, conversation, consequences) stays in the story, and combat gets only light bookkeeping (damage, armour, foes' toughness). There are no hit points; the **Wounded** status stands in for health.
 
 This is a **beta**. Expect rough edges, and keep backups of stories you care about.
 
@@ -158,9 +158,9 @@ Some questions come up while you play in the story and can wait: whether an enco
 - Press one of its buttons to decide.
 - **Postpone Decision** (or **Not over yet**), or closing the window with its X, keeps the question for later. A **Decisions** button with an alert icon appears in the EFD toolbar row and flashes briefly. Click it to bring the question back; with several waiting, it lists them.
 - Waiting questions are kept with the story, also after a reload.
-- Map actions (moving, camping, foraging, Explore, Visit..., Enter) and a new encounter clear every waiting question, each in its sensible way: an encounter question ends the encounter, a meals question deducts rations.
+- Map actions (moving, camping, foraging, Explore, Visit..., Enter) and a new encounter clear every waiting question, each in its sensible way: an encounter question ends the encounter, a meals question deducts rations, an armour question keeps the wound, a draw or weapons question changes nothing.
 
-The questions are **Encounter resolved** (see [Encounters](#encounters)), **Meals** (see [Status effects](#status-effects)) and **Story time** (see [Stepping into the story](#stepping-into-the-story)).
+The questions are **Encounter resolved** (see [Encounters](#encounters)), **Meals** (see [Status effects](#status-effects)), **Block damage with armour?**, **Draw weapons?** and **Weapons** (see [Combat](#combat)) and **Story time** (see [Stepping into the story](#stepping-into-the-story)).
 
 ## Settings (Core)
 
@@ -288,7 +288,7 @@ Some actions need no roll: the AI may judge a task **automatic** (clearly trivia
 
 ### Combat
 
-There are no hit points, attack rolls or rounds. A fight is played out in the story, one turn at a time, and **every turn of the fight is a skill check**:
+You have no hit points, and there are no attack rolls or rounds. A fight is played out in the story, one turn at a time, and **every turn of the fight is a skill check**:
 
 1. Select the skill that fits what you do this turn: **Melee**, **Marksmanship** or **Throwing** to attack, **Athletics** or **Acrobatics** to grapple, dodge or break away, **Spellcasting** for a spell, **Intimidation** to make a foe back down, and so on.
 2. Write a single, concrete action ("I swing at the raider's shield arm before he can raise it") and submit it.
@@ -301,7 +301,47 @@ There are no hit points, attack rolls or rounds. A fight is played out in the st
 
 A good hit can win you the initiative; a miss, or a foe who was already attacking, usually hands it to the opposition. Several opponents count together: dropping one does not stop the others.
 
-How you get hurt: when the story describes a significant wound, the suite adds a level of **Wounded** after the response (see [Status effects](#status-effects)). Each level makes every check one point harder, and one wound more than you can take leaves you **Incapacitated**: no skill checks until a wound heals.
+**Attack or defence.** The AI also tells whether your turn is an **attack** or a **defence**, and which foe it is aimed at. When the encounter began, the suite counted how many foes came (a band of raiders is 3 to 6) and labels them A, B, C… for the AI.
+
+**Damage to foes.** Every foe has a **Toughness**: how many points of damage it takes before it is defeated (an ordinary bandit 2, a veteran 3, an ogre 4 or 5, a dragon 6 to 8; armour adds to it). Creature and encounter sheets list it in their **Combat** line. A successful attack deals:
+- **1** with any weapon, from a dagger to a bow, or unarmed;
+- **+1** with a **two-handed** melee weapon (greatsword, halberd, maul);
+- **+1** with a **masterwork** weapon, **+1** with a **magic** weapon (both stack);
+- **+1** on a critical success.
+
+A spell that hits a single foe deals **2**, a spell that hits several deals **1 to each** (no friendly fire), and a critical success doubles it. A failed spell leaves you **Exhausted** +1; a critical failure backfires for a wound. The AI is told how much damage landed and whether the foe is defeated (dead, fled, surrendered or broken, as fits the story).
+
+**Getting hit.** There are still no hit points for you: every point of damage that gets through is one level of **Wounded** (see [Status effects](#status-effects)). Before each combat turn, the suite rolls where a blow would land (head, torso, an arm or a leg) and what your armour does there. The AI uses it only if you are actually hit; after the response, the suite applies it. The check toast shows it (📍 Potential hit).
+
+**Armour** (worn pieces in the Inventory) protects the body zones it covers. You can wear **one armour piece per body zone**; light and heavy pieces can mix on different zones.
+- Its **strength** is how much damage one block stops: **light** armour (anything not made of metal: leather, padding, hide) 1, **heavy** armour (anything made of metal: mail, plate, a steel helm) 2, **+1** for masterwork and **+1** for magic.
+- How many blocks it lasts doesn't change with strength: light armour blocks once and is then **damaged**; heavy armour blocks once, becomes **worn**, blocks once more and is then **damaged**.
+- Damage beyond the strength goes through as wounds. A big foe's blow (2) against plain leather (1) still wounds you once; masterwork leather (2) stops it.
+- **Damaged** armour protects nothing until it is repaired (Repair, or mending in a Fetch transaction).
+- A **critical failure** doubles the blow: 2 from an ordinary foe, 4 from a big one. Armour still helps, so masterwork magic plate (4) can take even that.
+- Armour hampers magic: every **Spellcasting** and **Summoning** check is −1 per light piece and −2 per heavy piece you wear.
+- Heavy armour slows you down: **Athletics**, **Acrobatics** and **Stealth** are −1 per two heavy pieces (1-2 pieces −1, 3-4 −2, 5-6 −3). Light armour costs nothing there.
+
+**Weapons in hand.** What you hold matters:
+- In the Inventory, carried weapons have **Wield** and **Sheathe**. One-handed weapons go in the main or the off hand, a two-handed weapon (greatswords, polearms, bows) takes both hands, and shields and parrying daggers go in the off hand.
+- An action that uses a weapon you don't hold ("I draw my sword and strike") draws it at once.
+- When the story makes you drop or put away a held weapon, a **Weapons** decision asks whether to update the Inventory.
+- When a hostile encounter begins and your hands are empty, **Draw weapons?** offers what you can draw (for example sword and shield, or the greatsword), **Fight unarmed** or **Postpone Decision**.
+- A new chapter (a move, camp, Explore, Enter, a new map encounter) puts all weapons away.
+
+**Off hand.** On **Melee** checks:
+- a **shield** or **parrying weapon** in the off hand gives +1 on defences (blocking, parrying);
+- a second **one-handed weapon** in the off hand gives +1 on attacks;
+- masterwork and magic each add +1 more (a masterwork shield +2).
+- With **both hands full** (a two-handed weapon, or something in each hand), Athletics, Acrobatics, Spellcasting and Summoning are −1.
+
+**Wounds without a check.** When the story wounds you outside a skill check, the suite asks where you were hit and, in a tracked fight, which foe struck (a big foe hits for 2). If working armour covers that spot, a **Block damage with armour?** decision opens. **Block with armour** wears the armour down and stops as much as its strength allows, and a short passage tells how it caught the blow. **Take the wound** keeps the wound as written.
+
+**Outnumbered.** When foes outnumber your side, every **defence** check is −1 per extra foe (at most −4). The AI is told to show foes circling and flanking you, but only one foe per member of your side attacks at a time. A critical success on a defence leaves that foe open: your next attack on it is one grade easier.
+
+**Companions fight beside you** (see [Relationships](#relationships)). Each companion has a **Toughness** and a **Combat** rating (0 to 6). On every combat turn of yours, each companion who is willing (not Hostile or Wary) rolls 3d6 + Combat against the same target and may hurt their foe. Companions hurt in the story take damage, and at their Toughness they are **incapacitated** (never killed); they heal one point each midnight. A creature you **summon** fights the same way, and vanishes when struck down or when the fight ends.
+
+**Incapacitated:** one wound more than you can take leaves you unable to act: no skill checks until a wound heals.
 
 When the fight is over (the foe is dead, fled or gives up), the **Encounter resolved** decision asks where to continue (see [Encounters](#encounters)). In a dungeon, choose **Defeated** or **Avoided** on the Local Map.
 
@@ -324,7 +364,7 @@ Every level of a negative effect is −1 on all skill checks.
 | Effect | Comes from | Goes away |
 | --- | --- | --- |
 | Thirsty, Hungry (1–3) | A midnight without water or food. | Drinking or eating. |
-| Wounded (up to 1 + Constitution) | A significant wound in the story (the AI is asked after each response), traps. One wound too many makes you **Incapacitated**. | Treat Wounds (once a day, uses medical supplies), a nightly recovery roll, **Assess Healing**. |
+| Wounded (up to 1 + Constitution) | A blow your armour doesn't stop, a significant wound in the story (the AI is asked after each response), traps, a backfiring spell. One wound too many makes you **Incapacitated**. | Treat Wounds (once a day, uses medical supplies), a nightly recovery roll, **Assess Healing**. |
 | Exhausted (1–3) | 24 hours awake without 6 hours of sleep. | 6 hours of sleep in one stretch, restoring magic (**Assess Healing**). |
 | Sick (1–3) | Untreated wounds that fester. | Treat Sickness (once a day, uses medical supplies), the nightly recovery roll, **Assess Healing**. |
 | Poisoned (1–3) | Poison in the story, traps. | Treat Poison (once a day, uses medical supplies), the nightly recovery roll, **Assess Healing**. |
@@ -369,6 +409,8 @@ Every item row has:
 - **Repair**: try to mend it yourself with a Crafting check. A fitting tool makes it easier. Once per item per full sleep. A critical failure makes it worse.
 
 Item types: Clothing, Armor, Accessory, Bag, Weapon, Survival, Light, Tool, Consumable, Medical, Material, Valuable, Document, Other. A carried **Light** item (torch, lantern) lets you light your way in dungeons. A **Medical** item (bandages, salves, antidotes, remedies) shows what it **treats** (wounds, poison and/or sickness) and is used by the Treat buttons on the Status page (see [Treating with medical supplies](#treating-with-medical-supplies)). Items you already had become Medical by their name when you update. With Inventory Cheats on, **Edit** lets you change the type and what an item treats.
+
+**Armor** has a weight, the body zones it covers, a strength and a condition. **Light** armor is anything not made of metal, **heavy** armor anything made of metal. A piece can cover several zones (a long-sleeved hauberk covers torso and arms), but only one armor piece can be worn per zone. Its condition goes from normal to damaged (light) or normal to worn to damaged (heavy); **Repair** sets it back to normal. A **Weapon** has a **grip**: one-handed, two-handed, shield, parrying (off-hand) or ammunition. Shields are weapons and can be worn. Weapons and armor can be **masterwork** (uncommon, about 5× the price) and/or **magic** (rare, about 20×; both about 50×); each adds 1 damage to a weapon, 1 strength to armor and 1 to a shield's defence. **Wield** and **Sheathe** on a weapon row set what you hold. The AI fills these in when an item arrives; with Inventory Cheats on, **Edit** lets you change them. See [Combat](#combat).
 
 New items from trades, loot or the AI always arrive in **Unassigned**, so you decide where they go.
 
@@ -427,7 +469,7 @@ The **Relationships** button opens these sheets:
 
 - **Add Bond**: name, type (Platonic or Intimate) and a short description of someone who matters. **Create Bond** adds it.
 - **People**: your bonds. The description is what the AI reads about your relationship. A bond links to the person's Lorebook sheet if there is one; otherwise **Promote** can create one.
-- **Companions**: people travelling with you, with status (With you, Waiting at a place, Parted, Dead), role, terms, loyalty and condition. Companions share your rations, keep watch at night, and are present in scenes. **Wait Here** and **Part** ask where you leave them (the settlement or place is suggested, any name from the story works); the row then shows "Waiting at ..." with "(here)" when you stand on that tile, and the AI knows where they wait. **Rejoin** brings them back.
+- **Companions**: people travelling with you, with status (With you, Waiting at a place, Parted, Dead), role, terms, loyalty and condition. Companions share your rations, keep watch at night, and are present in scenes. **Wait Here** and **Part** ask where you leave them (the settlement or place is suggested, any name from the story works); the row then shows "Waiting at ..." with "(here)" when you stand on that tile, and the AI knows where they wait. **Rejoin** brings them back. Each companion also has **Toughness**, **Combat** and **Armour** for fights, guessed from their role (a civilian 2 and 1, a fighter 3 and 3, a veteran 4 and 4) and changeable with **Edit** (see [Combat](#combat)).
 - **Factions**: your standing with each faction of Iskara: Hostile, Wary, Neutral, Friendly or Devoted, with an optional membership and rank. Standing changes one step at a time.
 - **Review**: changes the AI noticed. After each story response, the AI flags passages where a relationship clearly changed. **Review Flagged** or **Review Recent Story** asks the AI for proposals (a new bond, a changed description, standing up or down, joining or leaving the party, loyalty, condition). Each has **Accept** and **Reject**. Nothing changes until you accept.
 - **History**: every change, with date, place and reason.
@@ -578,5 +620,6 @@ Each module has its own cheat setting, off by default:
 - The map loads its data once per session; the first open takes a moment.
 - AI-backed actions use NovelAI's per-script AI allowance. If you click many in a row, you may have to wait for it to refill.
 - Skill checks need Text Adventure mode.
+- Combat bookkeeping (foe damage, armour, companions) happens only on turns with a skill check, plus what the AI reports after each response (who was hit, who left the fight). Fights narrated entirely without checks deal no tracked damage to foes.
 - Events and quests start only from the Journal cheat sheet for now.
 - NovelAI does not let scripts open the right sidebar; open it yourself and look under the **…** tab for the EFD panel.

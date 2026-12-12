@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 7c4e2b19-5d83-4a6f-b0e1-3f9a8d6c2e47
 name: EFD-Dungeons
-version: 0.15.0
+version: 0.17.0
 author: EFD
 description: Explorable dungeons, caves, tombs, ruins and cemeteries for EFD, with seeded maps walked cell by cell with light and sight, encounters, lootables, doors, keys and traps, entered with Enter on the EFD-Base map; requires EFD-Core v0.30.0, EFD-Base v0.139.0, EFD-Dungeons-Data v0.6.0 and EFD-Inventory v0.15.0 for loot and lights.
 memoryLimit: 32
 ---*/
-/* EFD-Dungeons v0.15.0 - explorable dungeons, caves, tombs, ruins and cemeteries for EFD, with seeded maps walked cell by cell with light and sight. Requires EFD-Core v0.30.0, EFD-Base v0.160.0 (the Local Map; v0.159.0 without the teleport cheat, v0.158.1 without camping inside, v0.140.0 without Stealth, Run and Explore) and EFD-Dungeons-Data v0.13.0 (the places, their levels, encounter pools, door shares and lootables); EFD-Inventory v0.15.0 takes the loot and has the lights; EFD-Character v0.24.0 rolls the concealed Stealth and Run checks. */
+/* EFD-Dungeons v0.17.0 - explorable dungeons, caves, tombs, ruins and cemeteries for EFD, with seeded maps walked cell by cell with light and sight. Requires EFD-Core v0.30.0, EFD-Base v0.160.0 (the Local Map; v0.159.0 without the teleport cheat, v0.158.1 without camping inside, v0.140.0 without Stealth, Run and Explore) and EFD-Dungeons-Data v0.13.0 (the places, their levels, encounter pools, door shares and lootables); EFD-Inventory v0.15.0 takes the loot and has the lights; EFD-Character v0.24.0 rolls the concealed Stealth and Run checks. */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -1280,7 +1280,7 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
 (async()=>{
   const host=api.v1;
   const CHARACTER_CHANNEL='efd-character-v1',INVENTORY_CHANNEL='efd-inventory-v1';
-  const VERSION='0.15.0',SETTINGS_KEY='efd-dungeons-settings-v1',STATE_KEY='efd-dungeons-v1',CHANNEL='efd-dungeons-v1',BASE_CHANNEL='efd-base-v1',PREFIX='efd-dungeons';
+  const VERSION='0.17.0',SETTINGS_KEY='efd-dungeons-settings-v1',STATE_KEY='efd-dungeons-v1',CHANNEL='efd-dungeons-v1',BASE_CHANNEL='efd-base-v1',PREFIX='efd-dungeons';
   const DATA_CHANNEL='efd-dungeons-data-v1',DATA_CHUNK_SIZE=16384,DATA_MAX_PARTS=64;
   const log=(message:string)=>host.log('EFD-Dungeons: '+message);
   const plain=(v:any)=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -1924,7 +1924,9 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     'What lies there fits the container, the place and its people or creatures, and how long it has been abandoned: a crypt holds grave goods, a mine tools and ore, a stronghold arms and supplies. Food left long is spoiled unless sealed.',
     'The value tier sets worth, not number: mundane and useful are everyday things; fine adds one uncommon piece; rare and remarkable one piece of real worth. Magic only at rare or above, and then subtle.',
     'coins: only when they fit the container and the tier (mundane a few copper, useful some silver, fine a little gold, rare and remarkable more gold); otherwise 0. 1 gold = 10 silver = 100 copper.',
-    'description: what it is and its condition, at most 120 characters. No keys (keys are handled elsewhere), no living things, no quest items.'
+    'description: what it is and its condition, at most 120 characters. No keys (keys are handled elsewhere), no living things, no quest items.',
+    // v0.16.0 (Combat Experience): armour weight and zones, masterwork and magic weapons; v0.17.0: grips, masterwork and magic armour.
+    'For armor add weight ("light" if not made of metal, "heavy" if made of metal) and covers, the body zones it protects (head, torso, left-arm, right-arm, left-leg, right-leg); shields are weapons, not armor. For a weapon add grip (one-handed, two-handed, shield, parrying or ammunition). For weapons and armor add masterwork (true for an uncommon piece of exceptional make; only from the fine tier up) and magic (true for a rare enchanted piece; only at rare or remarkable).'
   ].join(' ');
   const pretty=(slug:string)=>String(slug??'').split(/[.\-]/).filter(Boolean).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
   async function fillLoot(s:Spot){
@@ -1946,7 +1948,11 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
       },{waiting:true,maxTokens:480});
       if(!plain(result)||!Array.isArray(result.items))throw new Error('The AI did not list the contents. Try Loot again.');
       const whole=(v:any,max:number)=>{const n=Math.floor(Number(v));return Number.isFinite(n)?Math.max(0,Math.min(max,n)):0;};
-      const items=result.items.slice(0,8).map((it:any)=>({name:String(it?.name??'').trim().slice(0,80),type:ITEM_TYPES.includes(it?.type)?it.type:'other',count:Math.max(1,whole(it?.count,999)),description:String(it?.description??'').trim().slice(0,200)})).filter((it:any)=>it.name);
+      // v0.16.0: masterwork from the fine tier (2) up, magic from the rare tier (3) up; armour weight and zones pass through.
+      const quality=(it:any)=>({masterwork:it.masterwork===true&&tier>=2,magic:it.magic===true&&tier>=3});
+      const combat=(it:any)=>it?.type==='weapon'?{...quality(it),...(['one-handed','two-handed','shield','parrying','ammunition'].includes(it.grip)?{grip:it.grip}:{})}
+        :it?.type==='armor'?{...quality(it),...(it.weight==='light'||it.weight==='heavy'?{weight:it.weight}:{}),...(Array.isArray(it.covers)?{covers:it.covers.slice(0,6).map((z:any)=>String(z).slice(0,12))}:{})}:{};
+      const items=result.items.slice(0,8).map((it:any)=>({name:String(it?.name??'').trim().slice(0,80),type:ITEM_TYPES.includes(it?.type)?it.type:'other',count:Math.max(1,whole(it?.count,999)),description:String(it?.description??'').trim().slice(0,200),...combat(it)})).filter((it:any)=>it.name);
       loot={items,coins:{gold:whole(result.coins?.gold,999),silver:whole(result.coins?.silver,999),copper:whole(result.coins?.copper,999)}};
     }
     visitRecord().loot={...visitRecord().loot,[s.uid]:loot};await save();
