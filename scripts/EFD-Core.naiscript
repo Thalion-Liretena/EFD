@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 9e617238-9858-41ba-9d72-6f83a19a54d7
 name: EFD-Core
-version: 0.43.0
+version: 0.44.0
 author: EFD
 description: Central EFD panel buttons and sidebar, shared AI cycles and queued Author's Note, Lorebook and document operations.
 memoryLimit: 128
 ---*/
-/* EFD-Core v0.43.0 - shared AI cycles and serialized story edits. */
+/* EFD-Core v0.44.0 - shared AI cycles and serialized story edits. */
 // BEGIN CORE TRANSPORT
 // Shared framed transport; included in Core and its client by core:build.
 function efdCoreTransport(api: any, receive: (sender: string, packet: any) => void) {
@@ -142,6 +142,8 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     if(f.type==='itemList'){
       // Display-only rows with per-row action buttons; values live in the owning script.
       if(!Array.isArray(f.rows)||f.rows.length>500||f.emptyText!==undefined&&(typeof f.emptyText!=='string'||f.emptyText.length>500))throw new Error('Invalid item rows.');
+      // legend (Core 0.44.0): one small line above the rows that explains icon buttons, [{icon,text}].
+      if(f.legend!==undefined&&(!Array.isArray(f.legend)||f.legend.length>12||f.legend.some((l:any)=>!object(l)||typeof l.icon!=='string'||!/^[A-Za-z0-9-]{1,40}$/.test(l.icon)||!nonempty(l.text)||l.text.length>40)))throw new Error('Invalid item list legend.');
       // rowClick: clicking a row title sends this action for the row instead of expanding its description.
       if(f.rowClick!==undefined&&!safeId(f.rowClick))throw new Error('Invalid item row click action.');
       const rows=new Set<string>();
@@ -154,11 +156,13 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
         if(r.icon!==undefined&&(typeof r.icon!=='string'||!/^[a-z0-9-]{1,40}$/.test(r.icon)))throw new Error('Invalid item row icon.');
         for(const k of ['tag','description'])if(r[k]!==undefined&&(typeof r[k]!=='string'||r[k].length>2000))throw new Error('Invalid item row '+k+'.');
         if(r.actions===undefined)continue;
-        if(!Array.isArray(r.actions)||r.actions.length>6)throw new Error('Invalid item actions.');
+        if(!Array.isArray(r.actions)||r.actions.length>8)throw new Error('Invalid item actions.');
         const actions=new Set<string>();
         for(const a of r.actions){
           if(!object(a)||!safeId(a.id)||actions.has(a.id)||!nonempty(a.label)||a.label.length>40||a.disabled!==undefined&&typeof a.disabled!=='boolean'||a.confirm!==undefined&&(typeof a.confirm!=='string'||a.confirm.length>500))throw new Error('Invalid item action.');
           actions.add(a.id);
+          // icon (Core 0.44.0): the button shows only this icon; label still titles the chooser and the confirmation.
+          if(a.icon!==undefined&&(typeof a.icon!=='string'||!/^[A-Za-z0-9-]{1,40}$/.test(a.icon)))throw new Error('Invalid item action icon.');
           if(a.choices!==undefined&&(!Array.isArray(a.choices)||!a.choices.length||a.choices.length>60||a.choices.some((c:any)=>!object(c)||!nonempty(c.title)||c.title.length>200||!primitive(c.value)||c.disabled!==undefined&&typeof c.disabled!=='boolean')))throw new Error('Invalid item action choices.');
         }
       }
@@ -395,6 +399,9 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     }
     else if(f.type==='itemList'){
       if(f.caption)body.push({type:'text',text:f.caption,noTemplate:true,style:{fontWeight:'bold'}});
+      if(f.legend?.length&&f.rows.length)body.push({type:'row',id:id+'-legend',wrap:true,spacing:'start',alignment:'center',style:{width:'100%',gap:'4px',fontSize:'0.85em',opacity:'0.8'},content:f.legend.flatMap((l:any,i:number)=>[
+        {type:'button',iconId:l.icon,text:'',style:{flex:'0 0 auto',height:'1.5em',minWidth:0,padding:0,background:'transparent',border:'none',boxShadow:'none',cursor:'default',pointerEvents:'none'},callback:()=>{}},
+        {type:'text',text:': '+l.text+(i<f.legend.length-1?',':''),noTemplate:true,style:{marginRight:'6px'}}])});
       if(!f.rows.length)body.push({type:'text',text:f.emptyText??'No items.',noTemplate:true,style:{opacity:'0.75'}});
       for(const r of f.rows){
         const key=record.scriptId+'|'+f.id+'|'+r.id,indent=(r.indent??0)*20;
@@ -403,7 +410,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
             if(f.rowClick){if(!f.disabled)await act(owner,p,f.id,{rowId:r.id,action:f.rowClick});return;}
             if(expanded.has(key))expanded.delete(key);else expanded.add(key);await refresh();}},
           ...(r.count!==undefined?[{type:'text',text:'×'+r.count,noTemplate:true,style:{minWidth:'44px',textAlign:'right'}}]:[]),
-          ...(r.actions??[]).map((a:any)=>({type:'button',text:a.label,disabled:f.disabled===true||a.disabled===true,disabledWhileCallbackRunning:true,style:{...buttonStyle},callback:()=>rowAction(owner,p,f,r,a)}))
+          ...(r.actions??[]).map((a:any)=>({type:'button',...(a.icon?{iconId:a.icon,text:''}:{text:a.label}),disabled:f.disabled===true||a.disabled===true,disabledWhileCallbackRunning:true,style:a.icon?{...squareStyle}:{...buttonStyle},callback:()=>rowAction(owner,p,f,r,a)}))
         ]});
         if(expanded.has(key)&&r.description)body.push({type:'text',text:r.description,noTemplate:true,style:{padding:'2px 0 6px '+(indent+10)+'px',opacity:'0.85',whiteSpace:'pre-wrap'}});
       }
@@ -1558,7 +1565,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     }
     if(method==='lorebook.categories')return queue('mutation',()=>host.lorebook.categories());
     if(method==='lorebook.category.read')return queue('mutation',()=>categoryRead(sender,p));
-    if(method==='core.status')return {name:'EFD-Core',version:'0.43.0',protocol:1,instanceId,capabilities:['script.register','script.settings.update','script.view','script.view.open','script.view.close','script.view.modal','script.view.window','script.view.sidebar','ui.button.register','decision','lorebook.category.read','lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','context.contribute','preferences.get','generation.events','ai.input.action','document.chapter'],subscriptions:subscriptions.size,mutations,analyses,model:preferences.aiModel};
+    if(method==='core.status')return {name:'EFD-Core',version:'0.44.0',protocol:1,instanceId,capabilities:['script.register','script.settings.update','script.view','script.view.open','script.view.close','script.view.modal','script.view.window','script.view.sidebar','ui.button.register','decision','lorebook.category.read','lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','context.contribute','preferences.get','generation.events','ai.input.action','document.chapter'],subscriptions:subscriptions.size,mutations,analyses,model:preferences.aiModel};
     if(method==='ai.subscribe'){
       if(!phases.includes(p.phase))fail('Invalid AI phase.');const id=text(p.subscriptionId,'subscription ID');
       const key=subscriptionKey(sender,id);if(!subscriptions.has(key)&&subscriptions.size>=128)fail('Subscription limit reached.');
@@ -1710,6 +1717,6 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     messages.splice(at,0,rule);return {messages};
   });
   await host.hooks.register('onHistoryNavigated',async()=>{epoch++;hooks.clear();contexts.clear();actions.clear();aliases.clear();stopped.clear();resume=undefined;categorySnapshots.clear();try{await activeSignal?.cancel();}catch(error){host.log('EFD-Core cancellation failed: '+errorText(error));}});
-  await host.hooks.register('onScriptsLoaded',async()=>{await transport.broadcast({protocol:1,type:'efd-core/available',version:'0.43.0',instanceId});});
+  await host.hooks.register('onScriptsLoaded',async()=>{await transport.broadcast({protocol:1,type:'efd-core/available',version:'0.44.0',instanceId});});
   host.log('EFD-Core v0.42.0 ready. Message endpoints on efd-core-v1.');
 })().catch(error=>api.v1.log('EFD-Core initialization failed: '+String(error)));

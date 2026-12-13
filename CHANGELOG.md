@@ -7,20 +7,20 @@ Echoes of the First Dawn is released as one package with one **EFD version**. Ea
 
 ---
 
-## EFD 0.3.0 — Combat Experience update (unreleased)
+## EFD 0.3.0 — Combat and Provisions Update (2026-12-13)
 
-Fights get real consequences without hit points for you: armour protects the body zone that is hit, weapons and spells deal damage that foes can count against their Toughness, companions fight beside you, and being outnumbered hurts your defence. The AI still tells the fight; the suite keeps the score, inside the AI requests it already makes.
+Fights get real consequences without hit points for you: armour protects the body zone that is hit, weapons and spells deal damage that foes can count against their Toughness, weapons are held in hand, companions fight beside you, and being outnumbered hurts your defence. The AI still tells the fight; the suite keeps the score, inside the AI requests it already makes. Food and drink items now refill your rations, items can be marked to sell, every chapter opens with a scene header, and night camps bring fewer encounters.
 
 **Lorebook changed:** yes (a **Combat** line on every creature and encounter sheet, arms and armour prices, template guidelines).
 
 | Script | Version |
 | --- | --- |
-| EFD-Core | 0.43.0 |
+| EFD-Core | 0.44.0 |
 | EFD-Base | 0.162.0 |
 | EFD-Theme | 0.32.0 |
 | EFD-Map | 0.3.2 |
 | EFD-Character | 0.29.0 |
-| EFD-Inventory | 0.25.0 |
+| EFD-Inventory | 0.26.0 |
 | EFD-Journal | 0.12.1 |
 | EFD-Encounter | 0.21.0 |
 | EFD-Encounter-Data | 0.8.0 |
@@ -58,7 +58,11 @@ Fights get real consequences without hit points for you: armour protects the bod
 
 - **Food and Drink refill your rations** (Inventory 0.25.0, Dungeons 0.19.0): two new item types, **Food** (bread, cheese, dried meat, fruit) and **Drink** (a filled waterskin, wine, ale), for everything you eat or drink that is not a potion or medicine. **Consumable** now means the rest that gets used up (non-healing potions, lamp oil, soap). The AI uses the new types for Fetch transaction, starting equipment and dungeon loot. The **Rations** sheet lists all your Food and all your Drink items in two lists, wherever they are kept, and **Refill** on a row uses up one of the item for one day of food or water, as long as the ration is below its limit. Items you already have keep their type; change them with Edit (Inventory Cheats). See [Inventory](README.md#inventory).
 
+- **Mark items to sell** (Inventory 0.26.0): every item row has a sell mark, a lock (keep, the default) or a dollar sign (marked to sell); click it to switch. In a Fetch transaction the *Add a missed item* list then shows only the items marked to sell, and **Show all items** lists everything. See [Inventory](README.md#inventory).
+
 ### Changed
+
+- **Slimmer item rows** (Inventory 0.26.0, Core 0.44.0): **Move**, **Edit** and **Repair** on inventory rows are icon buttons now (arrows, pencil, wrench), so a row with many actions fits better. A small legend above each list explains the icons it uses.
 
 - **Fewer night-camp encounters** (Base 0.162.0): night no longer raises the danger of hours in camp (a journey's night camp, Camp Sleep or Wait, a night aboard). Travelling on at night still does. Before, an awake hour in the night camp was riskier than an hour on the road, so most encounters of a journey came at night.
 
@@ -74,7 +78,7 @@ Fights get real consequences without hit points for you: armour protects the bod
 
 - **Encounter scenes an hour early** (Encounter 0.21.0): an encounter on a journey, in camp or while foraging was introduced at the start of the hour it happened in, while the clock stopped at the end of that hour, so the story started up to an hour before the clock. The introduction now gives the clock's time.
 
-Update Core, Character, Inventory, Encounter, Relationships and Dungeons together, and re-import the Lorebook.
+Update Core, Base, Character, Inventory, Encounter, Relationships and Dungeons together, re-import the Lorebook, and update the system prompt in existing stories.
 
 ---
 

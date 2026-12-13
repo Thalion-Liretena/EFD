@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 654d6687-1edf-4ae5-836d-0c035a2b7bb0
 name: EFD-Inventory
-version: 0.25.0
+version: 0.26.0
 author: EFD
-description: Armour (light or heavy, body zones, strength, condition, one piece per zone), weapons with grips, Wield and Sheathe, masterwork or magic arms and armour for combat, coin purse, rations refilled from Food and Drink items, worn, dropped and stored items and custom containers for EFD, projected into the always-on Inventory lorebook entry, plus Fetch transaction (buying, selling and giving) and Fetch mending offer for selected story text, Repair with a Crafting check and fares for EFD-Base Fast Travel and found items from EFD-Dungeons; requires EFD-Core v0.25.0.
+description: Armour (light or heavy, body zones, strength, condition, one piece per zone), weapons with grips, Wield and Sheathe, masterwork or magic arms and armour for combat, coin purse, rations refilled from Food and Drink items, worn, dropped and stored items and custom containers for EFD, projected into the always-on Inventory lorebook entry, plus Fetch transaction (buying, selling and giving, with items marked to sell) and Fetch mending offer for selected story text, Repair with a Crafting check and fares for EFD-Base Fast Travel and found items from EFD-Dungeons; requires EFD-Core v0.44.0.
 memoryLimit: 32
 ---*/
-/* EFD-Inventory v0.25.0 - armor (light/heavy, body zones, strength, condition, one piece per zone), weapons with grips, Wield and Sheathe, masterwork/magic arms and armor for combat, coin purse, rations with Food and Drink items to refill them, worn, dropped and stored items and custom containers, projected into the always-on Inventory lorebook entry, Fetch transaction and Fetch mending offer for selected story text, and Repair with a Crafting check. Requires EFD-Core v0.25.0 (v0.43.0 to sheathe weapons on a new chapter). */
+/* EFD-Inventory v0.26.0 - armor (light/heavy, body zones, strength, condition, one piece per zone), weapons with grips, Wield and Sheathe, masterwork/magic arms and armor for combat, coin purse, rations with Food and Drink items to refill them, worn, dropped and stored items and custom containers, projected into the always-on Inventory lorebook entry, Fetch transaction (with items marked to sell) and Fetch mending offer for selected story text, and Repair with a Crafting check. Requires EFD-Core v0.25.0 (v0.43.0 to sheathe weapons on a new chapter, v0.44.0 for icon buttons). */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.25.0',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
+  const VERSION='0.26.0',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
   // BEGIN ITEM TYPES
   // EFD item types (v0.24.0 of EFD-Inventory, Christian 2026-12-12): the one list of item types and their guide for the AI.
   // The build splices this file between the ITEM TYPES markers of EFD-Inventory and EFD-Dungeons; edit it here only.
@@ -382,6 +382,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(item.layer!==undefined&&!LAYERS.some(l=>l.id===item.layer))return label+' has an unknown layer. Use under, middle or outer.';
     if(typeof item.location!=='string')return label+' has no location.';
     if(item.dropped!==undefined&&typeof item.dropped!=='boolean')return label+' has an invalid dropped flag.';
+    if(item.sell!==undefined&&typeof item.sell!=='boolean')return label+' has an invalid sell flag.';
     if(item.container!==undefined&&typeof item.container!=='boolean')return label+' has an invalid container flag.';
     if(item.treats!==undefined&&(!Array.isArray(item.treats)||!item.treats.every((t:any)=>TREATS.some(x=>x.id===t))))return label+' has an unknown treats list. Use wounds, poison or sickness.';
     if(item.weight!==undefined&&!WEIGHTS.some(w=>w.id===item.weight))return label+' has an unknown armor weight. Use light or heavy.';
@@ -411,7 +412,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   function cleanItem(item:any){
     item=shieldFix(item);
     return {id:item.id,name:item.name.trim(),type:item.type,count:item.count,description:(item.description??'').trim(),
-      ...(layered(item.type)?{layer:item.layer??'middle'}:{}),...(item.type==='medical'?{treats:treatsOf(item)}:{}),...combatFields(item),container:item.container===true||item.type==='bag',location:item.location,dropped:item.dropped===true};
+      ...(layered(item.type)?{layer:item.layer??'middle'}:{}),...(item.type==='medical'?{treats:treatsOf(item)}:{}),...combatFields(item),container:item.container===true||item.type==='bag',location:item.location,dropped:item.dropped===true,...(item.sell===true?{sell:true}:{})};
   }
   // Repairs the relations of an item list: unknown or looping containers fall back to Unassigned,
   // non-wearables cannot be worn, and dropped only applies to items carried on the body.
@@ -661,7 +662,9 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(it.dropped)tags.push('dropped');else if(ancestor)tags.push('dropped with '+ancestor.name);
     if(triedThisRest(it))tags.push('repair after a rest');
     if(options.from)tags.push('in '+placeTitle(it.location));
-    const actions:any[]=[{id:'move',label:'Move',choices:moveChoices(it)}];
+    // v0.26.0 (Christian 2026-12-13): Move, Edit and Repair are icon buttons; the sell mark toggles between
+    // dollar-sign (marked to sell) and lock (keep, the default). Fetch transaction lists marked items first.
+    const actions:any[]=[{id:'move',label:'Move',icon:'move',choices:moveChoices(it)}];
     if(it.dropped)actions.push({id:'pickup',label:'Pick up'});
     else if(rootPlace(it)==='worn')actions.push({id:'drop',label:'Drop',disabled:!!ancestor});
     // Wield / Sheathe (v0.23.0) for weapons carried on the body.
@@ -671,9 +674,16 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     }
     const contents=isContainer(it)?descendants(it.id).length:0;
     // v0.19.0 (Christian 2026-12-09): editing an item by hand is a cheat.
-    if(cheats())actions.push({id:'edit',label:'Edit'});
-    actions.push({id:'repair',label:'Repair',disabled:triedThisRest(it)||repairing.has(it.id)},{id:'delete',label:'Delete',confirm:contents?'Delete '+it.name+'? Its contents move to Unassigned.':'Delete '+it.name+'?'});
+    if(cheats())actions.push({id:'edit',label:'Edit',icon:'edit'});
+    actions.push({id:'repair',label:'Repair',icon:'tool',disabled:triedThisRest(it)||repairing.has(it.id)},
+      {id:'sell',label:it.sell?'Keep':'Mark to sell',icon:it.sell?'dollar-sign':'lock'},{id:'delete',label:'Delete',confirm:contents?'Delete '+it.name+'? Its contents move to Unassigned.':'Delete '+it.name+'?'});
     return {id:it.id,title:it.name,count:it.count,tag:tags.join(' · '),...(it.description?{description:it.description}:{}),actions};
+  }
+  // v0.26.0 (Christian 2026-12-13): a legend above the list names only the icon buttons its rows use.
+  const LEGEND=[{icon:'move',text:'Move'},{icon:'edit',text:'Edit'},{icon:'tool',text:'Repair'},{icon:'dollar-sign',text:'to sell'},{icon:'lock',text:'to keep'}];
+  function legendFor(rows:any[]){
+    const used=new Set(rows.flatMap((r:any)=>r.actions.map((a:any)=>a.icon)));
+    return LEGEND.filter(l=>used.has(l.icon));
   }
   const PAGE_NOTES:Record<string,string>={
     add:'New items go to the place chosen under Target.',
@@ -693,7 +703,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       elements.push({id:'edit-form',type:'section',modal:true,caption:'Edit '+it.name,elements:[...formElements('edit',editing.draft),
         {id:'edit-actions',type:'section',columns:2,elements:[{id:'edit-save',type:'button',caption:'Save'},{id:'edit-cancel',type:'button',caption:'Cancel'}]}]});
     }
-    elements.push({id:'items',type:'itemList',caption:'Items',emptyText:'No items here.',rows:listed.map(it=>row(it))});
+    const rows=listed.map(it=>row(it));
+    elements.push({id:'items',type:'itemList',caption:'Items',emptyText:'No items here.',legend:legendFor(rows),rows});
     return elements;
   }
   // Rations sheet lists (v0.25.0): Food refills food, Drink refills water.
@@ -876,6 +887,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       if(kind==='move')moveItem(it,value);
       else if(kind==='drop'){if(!canDrop(it))throw new Error(it.name+' cannot be dropped.');it.dropped=true;repair(state.items);}
       else if(kind==='pickup')it.dropped=false;
+      else if(kind==='sell'){if(it.sell)delete it.sell;else it.sell=true;}
       else if(kind==='sheathe')wield(it,null);
       else if(kind==='wield')wield(it,String(value));
       else if(typeof kind==='string'&&kind.startsWith('wield-'))wield(it,kind.slice(6));
@@ -899,7 +911,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // ---------- Import / Export ----------
   function exportInventory(){
     return {format:'efd-inventory',formatVersion:2,coins:clone(state.coins),rations:clone(state.rations),
-      items:state.items.map((i:any)=>({id:i.id,name:i.name,type:i.type,count:i.count,description:i.description,...(i.layer?{layer:i.layer}:{}),...(i.treats?{treats:[...i.treats]}:{}),...(i.type==='armor'?{weight:i.weight,covers:[...i.covers],condition:i.condition,masterwork:i.masterwork,magic:i.magic}:{}),...(i.type==='weapon'?{masterwork:i.masterwork,magic:i.magic,grip:i.grip,...(i.wielded?{wielded:i.wielded}:{})}:{}),container:isContainer(i),location:i.location,dropped:i.dropped}))};
+      items:state.items.map((i:any)=>({id:i.id,name:i.name,type:i.type,count:i.count,description:i.description,...(i.layer?{layer:i.layer}:{}),...(i.treats?{treats:[...i.treats]}:{}),...(i.type==='armor'?{weight:i.weight,covers:[...i.covers],condition:i.condition,masterwork:i.masterwork,magic:i.magic}:{}),...(i.type==='weapon'?{masterwork:i.masterwork,magic:i.magic,grip:i.grip,...(i.wielded?{wielded:i.wielded}:{})}:{}),container:isContainer(i),location:i.location,dropped:i.dropped,...(i.sell?{sell:true}:{})}))};
   }
   // Checks the whole document before anything changes; the first problem is reported.
   function importInventory(text:string){
@@ -1060,10 +1072,14 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     const pickable=txOwned().filter((it:any)=>!t.out.some((o:any)=>o.itemId===it.id));
     if(pickable.length){
       // v0.20.2: the picker starts empty, so no item looks as if it were already handed over.
-      const current=pickable.some((it:any)=>it.id===t.pick)?t.pick:'';
-      elements.push({id:'tx-out-add',type:'section',caption:'Add a missed item',description:'Only if the AI missed something you hand over: choose it and press Add to given items. Confirm then takes it out of the inventory.',elements:[
-        {id:'tx-out-pick-'+r,type:'select',caption:'Item',options:[{title:'Choose an item',value:''},...pickable.map((it:any)=>({title:txOutTitle(it),value:it.id}))],currentValue:current},
-        {id:'tx-out-give',type:'button',caption:'Add to given items'}]});
+      // v0.26.0 (Christian 2026-12-13): items marked to sell in the Inventory shorten the list; Show all items lists everything.
+      // A button, not a checkbox: Core redraws the page after an action, not after a field save.
+      const marked=pickable.filter((it:any)=>it.sell),listed=marked.length&&!t.pickAll?marked:pickable;
+      const current=listed.some((it:any)=>it.id===t.pick)?t.pick:'';
+      elements.push({id:'tx-out-add',type:'section',caption:'Add a missed item',description:'Only if the AI missed something you hand over: choose it and press Add to given items. Confirm then takes it out of the inventory.'+(marked.length?(t.pickAll?' The list shows every item.':' The list shows only the items marked to sell in the Inventory.'):''),elements:[
+        {id:'tx-out-pick-'+r,type:'select',caption:'Item',options:[{title:'Choose an item',value:''},...listed.map((it:any)=>({title:txOutTitle(it),value:it.id}))],currentValue:current},
+        {id:'tx-out-give',type:'button',caption:'Add to given items'},
+        ...(marked.length?[{id:'tx-out-all',type:'button',caption:t.pickAll?'Show items marked to sell':'Show all items'}]:[])]});
     }
     elements.push(
       {id:'tx-towards',type:'text',text:'To the protagonist (bought, received or given):'},
@@ -1191,6 +1207,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(remove){transaction.items=transaction.items.filter((i:any)=>i.key!==remove[1]);return;}
     const unGive=/^tx-out-(k\d+)-remove$/.exec(elementId);
     if(unGive){transaction.out=transaction.out.filter((o:any)=>o.key!==unGive[1]);return;}
+    if(elementId==='tx-out-all'){transaction.pickAll=!transaction.pickAll;return;}
     if(elementId==='tx-out-give'){
       const pickable=txOwned().filter((it:any)=>!transaction.out.some((o:any)=>o.itemId===it.id));
       const it=pickable.find((x:any)=>x.id===transaction.pick);

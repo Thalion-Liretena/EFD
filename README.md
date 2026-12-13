@@ -2,7 +2,7 @@
 
 # Echoes of the First Dawn (public beta)
 
-**EFD 0.3.0 — Combat Experience update** (unreleased). What changed between versions is in the [changelog](CHANGELOG.md).
+**EFD 0.3.0 — Combat and Provisions Update** (2026-12-13). What changed between versions is in the [changelog](CHANGELOG.md).
 
 Echoes of the First Dawn (EFD) is a narrative RPG suite for NovelAI, set on Iskara, the grimdark continent of *The Black Inheritance*. You travel Iskara on a tile map, with a real clock, day and night, seasons and weather. When you camp, explore, visit a place, enter a dungeon or meet someone on the road, the suite hands the scene to the NovelAI story with everything the AI needs to know: where you are, what time it is, what the weather does and what just happened.
 
@@ -408,11 +408,14 @@ The **Inventory** button opens your belongings. Each sheet in the list shows how
 - **One sheet per container**: everything marked as a container (a backpack, a belt with pouches, a chest) gets its own sheet.
 - **Import / Export**: copy the inventory out as text, or paste one in.
 
+A small legend line above each item list explains the icons used in it.
+
 Every item row has:
-- **Move**: put it somewhere else (another container, worn, stored...).
+- **Move** (arrows icon): put it somewhere else (another container, worn, stored...).
 - **Drop / Pick up**: for things you carry.
-- **Edit** (only with Inventory Cheats on) and **Delete**.
-- **Repair**: try to mend it yourself with a Crafting check. A fitting tool makes it easier. Once per item per full sleep. A critical failure makes it worse.
+- **Edit** (pencil icon, only with Inventory Cheats on) and **Delete**.
+- **Repair** (wrench icon): try to mend it yourself with a Crafting check. A fitting tool makes it easier. Once per item per full sleep. A critical failure makes it worse.
+- **Sell mark** (lock or dollar icon): a lock means you keep the item, a dollar sign means it is marked to sell. Click to switch. Items start as kept. In a **Fetch transaction**, the list under *Add a missed item* then shows only the items marked to sell; **Show all items** lists everything again.
 
 Item types: Clothing, Armor, Accessory, Bag, Weapon, Survival, Light, Tool, Food, Drink, Consumable, Medical, Material, Valuable, Document, Other. A carried **Light** item (torch, lantern) lets you light your way in dungeons. A **Medical** item (bandages, salves, antidotes, remedies) shows what it **treats** (wounds, poison and/or sickness) and is used by the Treat buttons on the Status page (see [Treating with medical supplies](#treating-with-medical-supplies)). **Food** (bread, cheese, dried meat, fruit) and **Drink** (a filled waterskin, wine, ale) are what you eat and drink; they refill your rations on the Rations sheet. Potions are never Food or Drink: a healing potion is Medical, any other potion Consumable. Items you already had become Medical by their name when you update. The AI picks the type by what an item is for (a lantern is Light whatever its condition, an aid kit Medical); the same type list with short definitions is used for Fetch transaction, starting equipment and dungeon loot. With Inventory Cheats on, **Edit** lets you change the type and what an item treats.
 
@@ -581,7 +584,7 @@ Select text in the story and right-click:
 
 | Item | Does |
 | --- | --- |
-| **Fetch transaction** | Reads a trade, sale, payment or gift from the selection, both ways: coins, rations and items you get, and coins, rations and items you hand over. You review and correct everything before **Confirm**, and can add items from your inventory that the AI missed. Items you hand over leave the inventory. |
+| **Fetch transaction** | Reads a trade, sale, payment or gift from the selection, both ways: coins, rations and items you get, and coins, rations and items you hand over. You review and correct everything before **Confirm**, and can add items from your inventory that the AI missed (only the items marked to sell, unless you press **Show all items**). Items you hand over leave the inventory. |
 | **Fetch mending offer** | Select the passage with a craftsman. Tick the items you want mended; the AI says which they can fix, the price and how long it takes. **Accept** pays and moves time on. |
 | **Assess Healing** | Select the passage where you are healed: your own first aid, a spell, medicine, a companion or a healer. The AI says which levels of Wounded, Sick, Poisoned and Exhausted it removes. If the story mentions paying the healer, a window shows the price: **Confirm** pays and heals, **Cancel** changes nothing. Without a payment the healing applies at once. Each passage heals only once. |
 | **Fetch Task** / **Fetch Stage** | Drafts a task, or the next stage of a task, from the selection. You review it before saving. |
