@@ -20,13 +20,13 @@ Fights get real consequences without hit points for you: armour protects the bod
 | EFD-Theme | 0.32.0 |
 | EFD-Map | 0.3.2 |
 | EFD-Character | 0.29.0 |
-| EFD-Inventory | 0.24.0 |
+| EFD-Inventory | 0.25.0 |
 | EFD-Journal | 0.12.1 |
 | EFD-Encounter | 0.21.0 |
 | EFD-Encounter-Data | 0.8.0 |
 | EFD-Relationships | 0.5.0 |
 | EFD-Promotion | 0.1.0 |
-| EFD-Dungeons | 0.18.0 |
+| EFD-Dungeons | 0.19.0 |
 | EFD-Dungeons-Data | 0.13.0 |
 | EFD-Dungeons-Theme | 0.6.0 |
 
@@ -55,6 +55,8 @@ Fights get real consequences without hit points for you: armour protects the bod
 - **Big foes wound harder in the story** (Character 0.27.0): a wound written into the story during a tracked fight counts the striking foe's damage (2 for a big one), and armour stops what its strength allows.
 
 - **Scene header** (Base 0.161.0, Encounter 0.21.0): every new chapter (Visit..., Explore, Camp Enter, dungeons, encounters from the map) starts with one line set by the game: `[ date | time | part of day | weather | place ]`. The AI gets it for the opening and has to show that light and weather. After every 4 hours of story time a new header follows the response. The **system prompt changed** (also in the alternate scenario) to say these lines are fact and never to be written by the AI: update it in existing stories (see [System prompt](README.md#system-prompt)). See [Stepping into the story](README.md#stepping-into-the-story).
+
+- **Food and Drink refill your rations** (Inventory 0.25.0, Dungeons 0.19.0): two new item types, **Food** (bread, cheese, dried meat, fruit) and **Drink** (a filled waterskin, wine, ale), for everything you eat or drink that is not a potion or medicine. **Consumable** now means the rest that gets used up (non-healing potions, lamp oil, soap). The AI uses the new types for Fetch transaction, starting equipment and dungeon loot. The **Rations** sheet lists all your Food and all your Drink items in two lists, wherever they are kept, and **Refill** on a row uses up one of the item for one day of food or water, as long as the ration is below its limit. Items you already have keep their type; change them with Edit (Inventory Cheats). See [Inventory](README.md#inventory).
 
 ### Changed
 

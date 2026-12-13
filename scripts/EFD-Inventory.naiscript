@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 654d6687-1edf-4ae5-836d-0c035a2b7bb0
 name: EFD-Inventory
-version: 0.24.0
+version: 0.25.0
 author: EFD
-description: Armour (light or heavy, body zones, strength, condition, one piece per zone), weapons with grips, Wield and Sheathe, masterwork or magic arms and armour for combat, coin purse, rations, worn, dropped and stored items and custom containers for EFD, projected into the always-on Inventory lorebook entry, plus Fetch transaction (buying, selling and giving) and Fetch mending offer for selected story text, Repair with a Crafting check and fares for EFD-Base Fast Travel and found items from EFD-Dungeons; requires EFD-Core v0.25.0.
+description: Armour (light or heavy, body zones, strength, condition, one piece per zone), weapons with grips, Wield and Sheathe, masterwork or magic arms and armour for combat, coin purse, rations refilled from Food and Drink items, worn, dropped and stored items and custom containers for EFD, projected into the always-on Inventory lorebook entry, plus Fetch transaction (buying, selling and giving) and Fetch mending offer for selected story text, Repair with a Crafting check and fares for EFD-Base Fast Travel and found items from EFD-Dungeons; requires EFD-Core v0.25.0.
 memoryLimit: 32
 ---*/
-/* EFD-Inventory v0.23.0 - armor (light/heavy, body zones, strength, condition, one piece per zone), weapons with grips, Wield and Sheathe, masterwork/magic arms and armor for combat, coin purse, rations, worn, dropped and stored items and custom containers, projected into the always-on Inventory lorebook entry, Fetch transaction and Fetch mending offer for selected story text, and Repair with a Crafting check. Requires EFD-Core v0.25.0 (v0.43.0 to sheathe weapons on a new chapter). */
+/* EFD-Inventory v0.25.0 - armor (light/heavy, body zones, strength, condition, one piece per zone), weapons with grips, Wield and Sheathe, masterwork/magic arms and armor for combat, coin purse, rations with Food and Drink items to refill them, worn, dropped and stored items and custom containers, projected into the always-on Inventory lorebook entry, Fetch transaction and Fetch mending offer for selected story text, and Repair with a Crafting check. Requires EFD-Core v0.25.0 (v0.43.0 to sheathe weapons on a new chapter). */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.24.0',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
+  const VERSION='0.25.0',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
   // BEGIN ITEM TYPES
   // EFD item types (v0.24.0 of EFD-Inventory, Christian 2026-12-12): the one list of item types and their guide for the AI.
   // The build splices this file between the ITEM TYPES markers of EFD-Inventory and EFD-Dungeons; edit it here only.
@@ -262,7 +262,11 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     // Light (Inventory v0.15.0): one carried on the body lights the way in EFD-Dungeons.
     {id:'light',name:'Light',wearable:false,guide:'anything carried to give light: lanterns, lamps, torches, candles, glowstones'},
     {id:'tool',name:'Tool',wearable:false,guide:'implements for work or a trade: knives, hammers, shovels, lockpicks, sewing kits, whetstones, cookware'},
-    {id:'consumable',name:'Consumable',wearable:false,guide:'things used up that are not medicine: food, drink, lamp oil, soap, ink, tobacco'},
+    // Food and Drink (Inventory v0.25.0, Christian 2026-12-13): what can be eaten or drunk counts as rations; the Rations
+    // sheet lists them and Refill turns one into a day of food or water.
+    {id:'food',name:'Food',wearable:false,guide:'anything to eat: bread, cheese, dried or smoked meat, fish, fruit, nuts, honey, hardtack, a wrapped meal, a sack of grain (never a potion or anything that heals)'},
+    {id:'drink',name:'Drink',wearable:false,guide:'anything to drink: a filled waterskin or canteen, a flask of wine, ale, mead, milk, juice, spirits (never a potion or anything that heals)'},
+    {id:'consumable',name:'Consumable',wearable:false,guide:'things used up that are not food, drink or medicine: potions that do not heal, lamp oil, soap, ink, tobacco, chalk'},
     // Medical (Inventory v0.21.0): EFD-Character's Treat Wounds, Treat Poison and Treat Sickness use up one carried item.
     {id:'medical',name:'Medical',wearable:false,guide:'supplies used to treat wounds, poison or sickness: bandages, salves, splints, antidotes, remedies, healing herbs, aid kits and healer\'s kits'},
     {id:'material',name:'Material',wearable:false,guide:'raw stuff for crafting or trade: ore, ingots, hides, cloth, timber, herbs that do not heal'},
@@ -274,7 +278,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // The guide for the given type ids (all by default): what the item is for decides, never its condition, material or an
   // adjective in its name.
   const itemTypeGuide=(ids:string[]=ITEM_TYPE_IDS)=>'type is one of these, by what the item is for: '+ITEM_TYPES.filter(t=>ids.includes(t.id)).map(t=>t.id+' ('+t.guide+')').join('; ')+
-    '. The use decides, not the condition, material or wording: a worn aid kit is medical, a cracked brass lantern is light. When two types fit, light, medical, weapon and armor come before tool, survival and consumable.'+
+    '. The use decides, not the condition, material or wording: a worn aid kit is medical, a cracked brass lantern is light. When two types fit, light, medical, weapon and armor come before tool, survival, food, drink and consumable. A potion is never food or drink: a healing potion is medical, any other potion is consumable. An empty waterskin or bottle is survival gear.'+
     (ids.includes('medical')?' A medical item also gets treats, a list of what it can treat: wounds (bandages, salves, splints, styptics), poison (antidotes, antivenom) and/or sickness (fever remedies, cures, tonics).':'');
   // END ITEM TYPES
   const TYPES=ITEM_TYPES;
@@ -692,6 +696,30 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     elements.push({id:'items',type:'itemList',caption:'Items',emptyText:'No items here.',rows:listed.map(it=>row(it))});
     return elements;
   }
+  // Rations sheet lists (v0.25.0): Food refills food, Drink refills water.
+  const RATION_ITEMS=[{list:'food-items',type:'food',kind:'food' as const,caption:'Food',empty:'No Food items.'},{list:'drink-items',type:'drink',kind:'water' as const,caption:'Drink',empty:'No Drink items.'}];
+  function rationRows(type:string){
+    const r=RATION_ITEMS.find(x=>x.type===type)!,full=state.rations[r.kind]>=rationMax(r.kind);
+    return state.items.filter((it:any)=>it.type===type).map((it:any)=>{
+      const ancestor=droppedAncestor(it),where='in '+placeTitle(it.location)+(it.dropped?', dropped':ancestor?', dropped with '+ancestor.name:'');
+      return {id:it.id,title:it.name,count:it.count,tag:where,...(it.description?{description:it.description}:{}),
+        actions:[{id:'refill',label:'Refill',disabled:full}]};
+    });
+  }
+  // Uses up one of a Food or Drink item for one day of food or water; refused at the ration limit.
+  function refill(it:any){
+    const r=RATION_ITEMS.find(x=>x.type===it?.type);
+    if(!r)throw new Error(String(it?.name??'That item')+' is neither Food nor Drink.');
+    if(state.rations[r.kind]>=rationMax(r.kind))throw new Error('Rations are full: at most '+days(rationMax(r.kind))+' of '+r.kind+'.');
+    state.rations[r.kind]+=1;
+    if(it.count>1)it.count-=1;
+    else{
+      for(const child of inside(it.id)){child.location='unassigned';child.dropped=false;}
+      state.items=state.items.filter((i:any)=>i.id!==it.id);
+      if(editing?.itemId===it.id)editing=null;
+      repair(state.items);
+    }
+  }
   let transferText='',transferRevision=0;
   const TRANSFER_MAX=200000;
   const transferId=()=>'transfer-json-'+transferRevision;
@@ -706,7 +734,10 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     else if(id==='rations')elements=[
       {id:'note',type:'text',text:'Food and water in days for one person.'+(strength===undefined?'':' Strength '+strength+': at most '+rationMax('food')+' days of food and '+rationMax('water')+' days of water.')+(cheats()?'':' Rations change through meals, foraging and the story; turn on Cheats in the Inventory settings to change them by hand.')},
       {id:'food',type:'stepper',caption:'Food (days)',min:0,max:Math.max(rationMax('food'),state.rations.food),disabled:!cheats(),currentValue:state.rations.food},
-      {id:'water',type:'stepper',caption:'Water (days)',min:0,max:Math.max(rationMax('water'),state.rations.water),disabled:!cheats(),currentValue:state.rations.water}];
+      {id:'water',type:'stepper',caption:'Water (days)',min:0,max:Math.max(rationMax('water'),state.rations.water),disabled:!cheats(),currentValue:state.rations.water},
+      // v0.25.0 (Christian 2026-12-13): every Food and Drink item, wherever it is; Refill turns one into a day of rations.
+      {id:'refill-note',type:'text',text:'Refill uses up one Food item for a day of food, or one Drink item for a day of water, up to the limit.'},
+      ...RATION_ITEMS.map(r=>({id:r.list,type:'itemList',caption:r.caption,emptyText:r.empty,rows:rationRows(r.type)}))];
     else if(id==='dropped')elements=[{id:'note',type:'text',text:PAGE_NOTES.dropped},
       {id:'items',type:'itemList',caption:'Items',emptyText:'Nothing is close by.',rows:droppedRows().map((it:any)=>row(it,{from:it.location!=='dropped'}))}];
     else if(id==='add')elements=[{id:'note',type:'text',text:PAGE_NOTES.add},
@@ -836,6 +867,10 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       Object.assign(it,combatFields({...next,wielded:held}),next.type==='medical'?{treats:next.treats}:{});
       if(it.type!=='weapon')delete it.wielded;
       editing=null;formRevision++;
+    }else if(RATION_ITEMS.some(r=>r.list===elementId)){
+      const it=item(rowId);if(!it)throw new Error('The item no longer exists.');
+      if(kind!=='refill')throw new Error('Unknown inventory action.');
+      refill(it);
     }else if(elementId==='items'){
       const it=item(rowId);if(!it)throw new Error('The item no longer exists.');
       if(kind==='move')moveItem(it,value);
