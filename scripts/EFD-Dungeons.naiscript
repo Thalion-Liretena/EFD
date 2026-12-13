@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 7c4e2b19-5d83-4a6f-b0e1-3f9a8d6c2e47
 name: EFD-Dungeons
-version: 0.19.0
+version: 0.20.0
 author: EFD
 description: Explorable dungeons, caves, tombs, ruins and cemeteries for EFD, with seeded maps walked cell by cell with light and sight, encounters, lootables, doors, keys and traps, entered with Enter on the EFD-Base map; requires EFD-Core v0.30.0, EFD-Base v0.139.0, EFD-Dungeons-Data v0.6.0 and EFD-Inventory v0.15.0 for loot and lights.
 memoryLimit: 32
 ---*/
-/* EFD-Dungeons v0.19.0 - explorable dungeons, caves, tombs, ruins and cemeteries for EFD, with seeded maps walked cell by cell with light and sight. Requires EFD-Core v0.30.0, EFD-Base v0.160.0 (the Local Map; v0.159.0 without the teleport cheat, v0.158.1 without camping inside, v0.140.0 without Stealth, Run and Explore) and EFD-Dungeons-Data v0.13.0 (the places, their levels, encounter pools, door shares and lootables); EFD-Inventory v0.15.0 takes the loot and has the lights; EFD-Character v0.24.0 rolls the concealed Stealth and Run checks. */
+/* EFD-Dungeons v0.20.0 - explorable dungeons, caves, tombs, ruins and cemeteries for EFD, with seeded maps walked cell by cell with light and sight. Requires EFD-Core v0.30.0, EFD-Base v0.160.0 (the Local Map; v0.159.0 without the teleport cheat, v0.158.1 without camping inside, v0.140.0 without Stealth, Run and Explore) and EFD-Dungeons-Data v0.13.0 (the places, their levels, encounter pools, door shares and lootables); EFD-Inventory v0.15.0 takes the loot and has the lights; EFD-Character v0.24.0 rolls the concealed Stealth and Run checks. */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -1280,7 +1280,7 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
 (async()=>{
   const host=api.v1;
   const CHARACTER_CHANNEL='efd-character-v1',INVENTORY_CHANNEL='efd-inventory-v1';
-  const VERSION='0.19.0',SETTINGS_KEY='efd-dungeons-settings-v1',STATE_KEY='efd-dungeons-v1',CHANNEL='efd-dungeons-v1',BASE_CHANNEL='efd-base-v1',PREFIX='efd-dungeons';
+  const VERSION='0.20.0',SETTINGS_KEY='efd-dungeons-settings-v1',STATE_KEY='efd-dungeons-v1',CHANNEL='efd-dungeons-v1',BASE_CHANNEL='efd-base-v1',PREFIX='efd-dungeons';
   const DATA_CHANNEL='efd-dungeons-data-v1',DATA_CHUNK_SIZE=16384,DATA_MAX_PARTS=64;
   const log=(message:string)=>host.log('EFD-Dungeons: '+message);
   const plain=(v:any)=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -1694,10 +1694,13 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     if(ambush)mark('found',s.uid);
     await save();
     const l=loadLevel(state.active.level);
-    const packet={type:'efd-dungeons/encounter',protocol:1,uid:s.uid,id:s.id,name:s.name,kind:s.kind,grade:gradeOf(s),boss:!!s.boss,ambush,...(s.stance?{stance:s.stance}:{}),...(chased?{chased:true}:{}),...(moving?{moving}:{}),
+    const packet={type:'efd-dungeons/encounter',protocol:1,uid:s.uid,id:s.id,name:s.name,kind:s.kind,grade:gradeOf(s),boss:!!s.boss,ambush,
+      // v0.20.0 (Christian 2026-12-13): a hazard says whether the protagonist knew of it (spotted by Perception or Search)
+      // and stops short of it, or did not and may walk right into it.
+      ...(s.kind==='hazard'?{known:!ambush}:{}),...(s.stance?{stance:s.stance}:{}),...(chased?{chased:true}:{}),...(moving?{moving}:{}),
       ...(camp?{camp:true,asleep:camp.asleep===true,...(camp.watch?{watch:camp.watch}:{})}:{}),
       place:current!.place.name,level:l.name,dark:!litAt(l,state.active.x,state.active.y)&&!carrying()&&!darkRange()};
-    log('Encounter: '+s.name+' ('+gradeOf(s)+(s.boss?', boss':'')+(ambush?', ambush':'')+(chased?', hunted you down':'')+(camp?', found the camp':'')+(s.stance?', '+s.stance:'')+').');
+    log('Encounter: '+s.name+' ('+gradeOf(s)+(s.boss?', boss':'')+(s.kind==='hazard'?(ambush?', not noticed':', known'):ambush?', ambush':'')+(chased?', hunted you down':'')+(camp?', found the camp':'')+(s.stance?', '+s.stance:'')+').');
     if(camp)return packet;
     try{await host.messaging.broadcast(packet,BASE_CHANNEL);}catch(error){log('Encounter hand-off: '+String(error));}
     return packet;

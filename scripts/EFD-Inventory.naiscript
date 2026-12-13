@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 654d6687-1edf-4ae5-836d-0c035a2b7bb0
 name: EFD-Inventory
-version: 0.26.0
+version: 0.26.1
 author: EFD
 description: Armour (light or heavy, body zones, strength, condition, one piece per zone), weapons with grips, Wield and Sheathe, masterwork or magic arms and armour for combat, coin purse, rations refilled from Food and Drink items, worn, dropped and stored items and custom containers for EFD, projected into the always-on Inventory lorebook entry, plus Fetch transaction (buying, selling and giving, with items marked to sell) and Fetch mending offer for selected story text, Repair with a Crafting check and fares for EFD-Base Fast Travel and found items from EFD-Dungeons; requires EFD-Core v0.44.0.
 memoryLimit: 32
 ---*/
-/* EFD-Inventory v0.26.0 - armor (light/heavy, body zones, strength, condition, one piece per zone), weapons with grips, Wield and Sheathe, masterwork/magic arms and armor for combat, coin purse, rations with Food and Drink items to refill them, worn, dropped and stored items and custom containers, projected into the always-on Inventory lorebook entry, Fetch transaction (with items marked to sell) and Fetch mending offer for selected story text, and Repair with a Crafting check. Requires EFD-Core v0.25.0 (v0.43.0 to sheathe weapons on a new chapter, v0.44.0 for icon buttons). */
+/* EFD-Inventory v0.26.1 - armor (light/heavy, body zones, strength, condition, one piece per zone), weapons with grips, Wield and Sheathe, masterwork/magic arms and armor for combat, coin purse, rations with Food and Drink items to refill them, worn, dropped and stored items and custom containers, projected into the always-on Inventory lorebook entry, Fetch transaction (with items marked to sell) and Fetch mending offer for selected story text, and Repair with a Crafting check. Requires EFD-Core v0.25.0 (v0.43.0 to sheathe weapons on a new chapter, v0.44.0 for icon buttons). */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.26.0',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
+  const VERSION='0.26.1',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
   // BEGIN ITEM TYPES
   // EFD item types (v0.24.0 of EFD-Inventory, Christian 2026-12-12): the one list of item types and their guide for the AI.
   // The build splices this file between the ITEM TYPES markers of EFD-Inventory and EFD-Dungeons; edit it here only.
@@ -1593,7 +1593,6 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(!added.some((it:any)=>it.type==='weapon'))throw new Error('The kit needs a weapon inside a container.');
     for(const it of added){const other=zoneClash(it,added);if(other)throw new Error(it.name+' and '+other.name+' both cover the '+coversText(covers(other).filter(z=>covers(it).includes(z)))+': only one armor piece per body zone.');}
     if(state.items.length+added.length>LIMITS.items||containers().length+added.filter(isContainer).length>LIMITS.containers)throw new Error('Not enough inventory space for starting equipment.');
-    if(state.coins.silver+10>LIMITS.coins||state.coins.copper+10>LIMITS.coins||state.rations.food+2>rationMax('food')||state.rations.water+2>rationMax('water'))throw new Error('Not enough coin purse or ration capacity for the starting grant.');
     return added;
   }
   // Problems the AI cannot fix on a second try are reported at once.
@@ -1626,7 +1625,16 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       }
       const before=clone(state);
       state.items.push(...added);state.nextId+=added.length;
-      state.coins.silver+=10;state.coins.copper+=10;state.rations.food+=2;state.rations.water+=2;state.startingEquipment=true;
+      // v0.26.1 (Christian 2026-12-13): the starting grant (10 silver, 10 copper, two days of food and water) is capped at the
+      // purse limit and the ration maximum; the rest is dropped so a full purse or full rations never cost the kit.
+      // A value already above its limit is left as it is.
+      const grant=(value:number,amount:number,max:number)=>Math.max(value,Math.min(value+amount,max));
+      const wanted={silver:state.coins.silver+10,copper:state.coins.copper+10,food:state.rations.food+2,water:state.rations.water+2};
+      state.coins.silver=grant(state.coins.silver,10,LIMITS.coins);state.coins.copper=grant(state.coins.copper,10,LIMITS.coins);
+      state.rations.food=grant(state.rations.food,2,rationMax('food'));state.rations.water=grant(state.rations.water,2,rationMax('water'));
+      const capped=(['silver','copper'] as const).filter(k=>state.coins[k]<wanted[k]).concat((['food','water'] as const).filter(k=>state.rations[k]<wanted[k]) as any);
+      if(capped.length)log('Starting equipment: grant capped at the limit for '+capped.join(', ')+'; the rest was discarded.');
+      state.startingEquipment=true;
       try{await persist();}catch(error){state=before;throw error;}
       void announceStatus();
       try{await sync();}catch(error){await host.ui.toast('Equipment saved, but the Inventory lorebook could not be updated: '+errorText(error),{type:'error'});}

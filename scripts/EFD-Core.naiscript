@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 9e617238-9858-41ba-9d72-6f83a19a54d7
 name: EFD-Core
-version: 0.44.0
+version: 0.45.1
 author: EFD
 description: Central EFD panel buttons and sidebar, shared AI cycles and queued Author's Note, Lorebook and document operations.
 memoryLimit: 128
 ---*/
-/* EFD-Core v0.44.0 - shared AI cycles and serialized story edits. */
+/* EFD-Core v0.45.1 - shared AI cycles and serialized story edits. */
 // BEGIN CORE TRANSPORT
 // Shared framed transport; included in Core and its client by core:build.
 function efdCoreTransport(api: any, receive: (sender: string, packet: any) => void) {
@@ -754,7 +754,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
   }
   function openSidebarViews(owner:string){
     for(const[viewId,spec]of scriptViews.get(owner)??[]){
-      const key=viewKey(owner,viewId);if(!spec.sidebar||openViews.get(key)?.registry.isOpen()||sidebarOpening.has(key))continue;
+      const key=viewKey(owner,viewId);if(!spec.sidebar||spec.sidebar.manual||openViews.get(key)?.registry.isOpen()||sidebarOpening.has(key))continue;
       sidebarOpening.add(key);
       void openView(owner,viewId).catch(error=>host.log('EFD-Core sidebar open: '+errorText(error))).finally(()=>sidebarOpening.delete(key));
     }
@@ -794,6 +794,8 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     return {width:size(value.width,360),height:size(value.height,340),...(x!==undefined?{x}:{}),...(y!==undefined?{y}:{})};
   }
   // sidebar:true or {iconId?,order? 0-1000 (default 100),collapsed?} puts the view in Core's sidebar panel (Core 0.38.0).
+  // manual:true (Core 0.45.0): the section is not opened on registration; the script shows it with script.view.open and
+  // hides it with script.view.close (EFD-Character's Initiative section, shown only during a fight).
   function viewSidebar(value:any){
     if(value===undefined||value===false)return undefined;
     if(value===true)value={};
@@ -801,7 +803,8 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     if(value.iconId!==undefined&&(typeof value.iconId!=='string'||!value.iconId||value.iconId.length>40))fail('Invalid view sidebar icon.');
     if(value.order!==undefined&&!integer(value.order,0,1000))fail('Invalid view sidebar order.');
     if(value.collapsed!==undefined&&typeof value.collapsed!=='boolean')fail('Invalid view sidebar collapsed state.');
-    return {...(value.iconId!==undefined?{iconId:value.iconId}:{}),order:value.order??100,collapsed:value.collapsed??false};
+    if(value.manual!==undefined&&typeof value.manual!=='boolean')fail('Invalid view sidebar manual flag.');
+    return {...(value.iconId!==undefined?{iconId:value.iconId}:{}),order:value.order??100,collapsed:value.collapsed??false,...(value.manual?{manual:true}:{})};
   }
   function viewSpecs(owner:string,list:any){
     if(list===undefined)return new Map();
@@ -1565,7 +1568,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     }
     if(method==='lorebook.categories')return queue('mutation',()=>host.lorebook.categories());
     if(method==='lorebook.category.read')return queue('mutation',()=>categoryRead(sender,p));
-    if(method==='core.status')return {name:'EFD-Core',version:'0.44.0',protocol:1,instanceId,capabilities:['script.register','script.settings.update','script.view','script.view.open','script.view.close','script.view.modal','script.view.window','script.view.sidebar','ui.button.register','decision','lorebook.category.read','lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','context.contribute','preferences.get','generation.events','ai.input.action','document.chapter'],subscriptions:subscriptions.size,mutations,analyses,model:preferences.aiModel};
+    if(method==='core.status')return {name:'EFD-Core',version:'0.45.1',protocol:1,instanceId,capabilities:['script.register','script.settings.update','script.view','script.view.open','script.view.close','script.view.modal','script.view.window','script.view.sidebar','ui.button.register','decision','lorebook.category.read','lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','context.contribute','preferences.get','generation.events','ai.input.action','document.chapter'],subscriptions:subscriptions.size,mutations,analyses,model:preferences.aiModel};
     if(method==='ai.subscribe'){
       if(!phases.includes(p.phase))fail('Invalid AI phase.');const id=text(p.subscriptionId,'subscription ID');
       const key=subscriptionKey(sender,id);if(!subscriptions.has(key)&&subscriptions.size>=128)fail('Subscription limit reached.');
@@ -1717,6 +1720,19 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     messages.splice(at,0,rule);return {messages};
   });
   await host.hooks.register('onHistoryNavigated',async()=>{epoch++;hooks.clear();contexts.clear();actions.clear();aliases.clear();stopped.clear();resume=undefined;categorySnapshots.clear();try{await activeSignal?.cancel();}catch(error){host.log('EFD-Core cancellation failed: '+errorText(error));}});
-  await host.hooks.register('onScriptsLoaded',async()=>{await transport.broadcast({protocol:1,type:'efd-core/available',version:'0.44.0',instanceId});});
-  host.log('EFD-Core v0.42.0 ready. Message endpoints on efd-core-v1.');
+  // Core 0.45.1: NovelAI asks for a permission the first time it is needed, and on a fresh story that was the first map move,
+  // where the permission dialog opened behind the map dialog. Core asks once for every missing edit permission when the story
+  // loads, before any EFD dialog is open. Not awaited, so modules connect while the dialog waits; a refusal is asked again on use.
+  const EDIT_PERMISSIONS:ScriptPermission[]=['storyEdit','documentEdit','lorebookEdit'];let permissionsAsked=false;
+  async function requestPermissionsUpFront(){
+    if(permissionsAsked)return;permissionsAsked=true;
+    try{
+      const missing:ScriptPermission[]=[];for(const name of EDIT_PERMISSIONS)if(!await host.permissions.has(name))missing.push(name);
+      if(!missing.length)return;
+      const granted=await host.permissions.request(missing,'Echoes of the First Dawn: EFD-Core makes every story, Author\'s Note, document and lorebook edit for the EFD scripts (scene text, chapter breaks, time, weather and location notes, sheets). Allow it now, so no permission dialog opens behind the map later.');
+      if(!granted)host.log('EFD-Core: edit permissions not granted on load ('+missing.join(', ')+'); they are asked again when first needed.');
+    }catch(error){host.log('EFD-Core permission request failed: '+errorText(error));}
+  }
+  await host.hooks.register('onScriptsLoaded',async()=>{await transport.broadcast({protocol:1,type:'efd-core/available',version:'0.45.1',instanceId});void requestPermissionsUpFront();});
+  host.log('EFD-Core v0.45.1 ready. Message endpoints on efd-core-v1.');
 })().catch(error=>api.v1.log('EFD-Core initialization failed: '+String(error)));

@@ -7,6 +7,48 @@ Echoes of the First Dawn is released as one package with one **EFD version**. Ea
 
 ---
 
+## EFD 0.4.0 — Sidebar Extension Update (2026-12-13)
+
+The EFD sidebar grows: your status effects with a one-click Treat button, and during fights an Initiative section that shows who acts next and how everyone in the fight is faring, in words, never numbers. Dungeon hazards you spotted no longer catch you off guard, permissions are asked once on story load, and undo now takes back wounds, poison and fight progress.
+
+**Lorebook changed:** no.
+
+| Script | Version |
+| --- | --- |
+| EFD-Core | 0.45.1 |
+| EFD-Base | 0.164.0 |
+| EFD-Theme | 0.32.0 |
+| EFD-Map | 0.3.2 |
+| EFD-Character | 0.33.0 |
+| EFD-Inventory | 0.26.1 |
+| EFD-Journal | 0.12.1 |
+| EFD-Encounter | 0.22.0 |
+| EFD-Encounter-Data | 0.8.0 |
+| EFD-Relationships | 0.5.0 |
+| EFD-Promotion | 0.1.0 |
+| EFD-Dungeons | 0.20.0 |
+| EFD-Dungeons-Data | 0.13.0 |
+| EFD-Dungeons-Theme | 0.6.0 |
+
+### New
+
+- **Status in the EFD sidebar** (Character 0.30.0): a new **Status** section in the EFD panel lists your current status effects with their level, their modifier and the total. Wounded, Poisoned and Sick have an icon-only Treat button (a cross) that opens the medical supplies list, as on the Status page. A greyed-out button's reason is in the effect's description. See [The EFD sidebar](README.md#the-efd-sidebar).
+- **Initiative in the EFD sidebar** (Character 0.31.0, Core 0.45.0): during a fight, a new **Initiative** section between Tile Info and Skills shows who holds the initiative, what to write next (an action or a reaction, with a selected skill) and everyone in the fight with a state word (Unhurt, Wounded, Badly wounded, Mortally wounded, Incapacitated, Defeated), never numbers. It appears when a hostile encounter begins or the first combat check is made and goes away when the fight ends. See [Combat](README.md#combat).
+
+### Changed
+
+- **Known and unknown hazards in dungeons** (Dungeons 0.20.0, Base 0.164.0, Encounter 0.22.0): when you step onto a hazard such as a spore cloud, the story now knows whether you spotted it before. If you did (passive Perception or Search), the scene starts with you stopping short of it, unharmed, and you decide how to deal with it. If you didn't, you may walk right into it, as before. See [Dungeons](README.md#dungeons).
+
+### Fixed
+
+- **Permission dialog hidden behind the map** (Core 0.45.1): on a freshly imported scenario, EFD-Core asked for *Modify Document Content* only on the first map move, and NovelAI's permission dialog opened behind the map, so the move could not finish. Core now asks for all its missing edit permissions once when the story loads, before you open the character sheet or the map. See [Installation](README.md#installation).
+- **Starting equipment failed with full rations or a full purse** (Inventory 0.26.1): generating starting equipment stopped with *Not enough coin purse or ration capacity for the starting grant* when the 10 silver, 10 copper or two days of food and water did not fit, for example after rations were filled by hand or with food and drink items, or when a low Strength keeps the ration maximum small. The grant is now capped at the limit, the rest is discarded and the generated equipment is kept. See [Getting started](README.md#getting-started).
+- **The AI wrote its own scene header lines** (Base 0.163.0): the AI sometimes copied the `[ date | time | part of day | weather | place ]` line into its response. Such a line is now removed right after the response, and prose that followed it on the same paragraph stays. The suite's own headers are untouched, and narrative time ignores the copied line. See [Stepping into the story](README.md#stepping-into-the-story).
+- **Initiative stayed with you for a whole fight** (Character 0.33.0): in a fight against several foes the AI kept giving you the initiative turn after turn, even while foes were attacking. The skill check now uses the fuller initiative rules of SES Skills again: hitting or dropping one foe does not give you time against the others, an attack already underway goes first when timing is unclear, other foes keep acting during your action, and the check's reason names the deciding timing. When the opposition has the initiative, the response may no longer settle the foe's move and hand you a fresh opening. See [Combat](README.md#combat).
+- **Undo and redo kept status effects** (Character 0.32.0): undoing a response that wounded or poisoned you left the wound or poison in place, and redo could not bring it back. Status effects, the fight (foe damage, initiative, companion injuries) and practice marks are now saved with each story response and restored on undo, redo and history jumps. Armour damage (Inventory) is not undone yet. See [Undo, retry and saving](README.md#undo-retry-and-saving).
+
+---
+
 ## EFD 0.3.0 — Combat and Provisions Update (2026-12-13)
 
 Fights get real consequences without hit points for you: armour protects the body zone that is hit, weapons and spells deal damage that foes can count against their Toughness, weapons are held in hand, companions fight beside you, and being outnumbered hurts your defence. The AI still tells the fight; the suite keeps the score, inside the AI requests it already makes. Food and drink items now refill your rations, items can be marked to sell, every chapter opens with a scene header, and night camps bring fewer encounters.

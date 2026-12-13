@@ -2,7 +2,7 @@
 
 # Echoes of the First Dawn (public beta)
 
-**EFD 0.3.0 — Combat and Provisions Update** (2026-12-13). What changed between versions is in the [changelog](CHANGELOG.md).
+**EFD 0.4.0 — Sidebar Extension Update** (2026-12-13). What changed between versions is in the [changelog](CHANGELOG.md).
 
 Echoes of the First Dawn (EFD) is a narrative RPG suite for NovelAI, set on Iskara, the grimdark continent of *The Black Inheritance*. You travel Iskara on a tile map, with a real clock, day and night, seasons and weather. When you camp, explore, visit a place, enter a dungeon or meet someone on the road, the suite hands the scene to the NovelAI story with everything the AI needs to know: where you are, what time it is, what the weather does and what just happened.
 
@@ -79,7 +79,7 @@ The Lorebook holds nations, regions, cities, locations, characters, factions, fa
 **Recommended: the scenario.** In NovelAI, import `EFD.scenario` and start a new story from it. It brings the Lorebook, the story settings and every script, in the right order. Nothing else is needed, but two things matter:
 
 - **Enable all scripts when you load the scenario.** NovelAI shows the scenario's scripts when you import it; keep every one of them switched on. The suite only works with all of them running.
-- **Grant every permission the scripts ask for.** The first time a script needs something (for example to make AI requests or to edit the story), NovelAI asks you to allow it. Allow all of them, or parts of the suite stay silent.
+- **Grant every permission the scripts ask for.** The first time a script needs something (for example to make AI requests or to edit the story), NovelAI asks you to allow it. Allow all of them, or parts of the suite stay silent. When a story loads, EFD-Core asks once for all the edit permissions it is still missing (to edit the story, the document and the lorebook), so the request appears before you open the character sheet or the map and not hidden behind a dialog later.
 
 **By hand** (for an existing story): import `lorebook/EFD.lorebook` into the story's Lorebook, then add the files in `scripts/` as story scripts. Core, Base, Theme and Map are the foundation; the others are modules you can leave out, although they work best together. A good order is: Core, Base, Theme, Map, Character, Inventory, Encounter, Encounter-Data, Journal, Promotion, Relationships, Dungeons, Dungeons-Data, Dungeons-Theme. Enable the scripts you add, and grant their permissions when asked, as above.
 
@@ -124,7 +124,7 @@ When the CHANGELOG says the system prompt changed, copy it into the story's sett
 ## Getting started
 
 1. **Create your character.** A new story opens a *Character Generation* dialog. Press **Character Generator**, choose a race (it sets your starting attributes and skills), fill in your name, sex, age and the rest, and spend your free points: 5 attribute points and 12 skill points.
-2. **Choose a starting region** on the **Confirm Character** page, and press **Generate Starting Equipment** if you want the AI to dress and equip you (clothing, a bag with belongings, a weapon, 10 silver, 10 copper and two days of food and water).
+2. **Choose a starting region** on the **Confirm Character** page, and press **Generate Starting Equipment** if you want the AI to dress and equip you (clothing, a bag with belongings, a weapon, 10 silver, 10 copper and two days of food and water; coins and rations stop at your purse and ration limits).
 3. **Confirm Character.** You are placed next to a random settlement of your starting region, the character sheet closes and the map opens.
 4. On the map, travel, or press **Visit...** or **Explore** to step into the story. From there you play in the story as usual, and the suite keeps the clock, weather and your situation up to date in the Author's Note.
 
@@ -151,10 +151,12 @@ Most EFD dialogs share one layout: a list of sheets on the left, the selected sh
 
 EFD also puts an **EFD** panel into NovelAI's right sidebar. Open the sidebar and choose the **…** tab: the panel sits there, as the scripts cannot open the sidebar for you. It stays visible while you write, and every section can be folded away.
 
-<img src="images/sidebar.png" alt="The EFD panel in NovelAI's right sidebar, with the Tile Info and Skills sections" width="320">
+<img src="images/sidebar.png" alt="The EFD panel in NovelAI's right sidebar, with the Tile Info, Skills and Status sections (Initiative appears between Tile Info and Skills during a fight)" width="320">
 
 - **Tile Info**: the date and time, your tile (terrain, ground, vegetation, coordinates), nation and region, places on the tile, rivers, and the weather. It updates with every move and as story time passes. With Base Cheats on, it also shows the Current Scene line of the Author's Note.
+- **Initiative** (only during a fight, between Tile Info and Skills): who holds the initiative (**Initiative: Protagonist** or **Initiative: Opposition**), what to write next (an action when it is yours, a reaction when it is theirs, each with a selected skill), and everyone in the fight, your side and the opposition, with a state word: Unhurt, Wounded, Badly wounded, Mortally wounded, then Incapacitated for your side and Defeated for foes. It shows no numbers. Foes keep their labels (A, B, C), a foe left off balance by your defence says so, and companions who hold back say so too. The section appears when a hostile encounter begins or your first combat check is made, and goes away when the fight or the encounter ends (see [Combat](#combat)).
 - **Skills**: the skill selected for your next skill check, **Select** to choose another, and your five most recently used skills with their rank. The play button in front of a skill arms it for the next check (see [Skill checks](#skill-checks)).
+- **Status**: your current status effects with their level and modifier, and the total modifier on skill checks. Click a name for what causes and removes it. Wounded, Poisoned and Sick have a Treat button with a cross icon: it opens the same list of medical supplies as on the Status page (see [Treating with medical supplies](#treating-with-medical-supplies)). When the button is greyed out, the effect's description says why.
 
 ## Decisions
 
@@ -241,7 +243,7 @@ Visit..., Explore, Camp Enter and encounters from the map (while travelling, cam
 While you play, the suite keeps track for you:
 - **Time**: after every story response, it asks the AI how much time the response itself narrated and moves the clock by that. What you typed counts as your intent, not as something that happened: "we wait for nightfall" passes time only once the response tells of the wait. Undo and retry take that time back.
 - **Sleep in the story** counts as sleep, also a night that spans several turns (falling asleep, sleeping on, waking at dawn). It cures Exhaustion like sleeping in camp.
-- **Scene header**: every new chapter starts with one line the suite writes, for example `[ Saturday, 18 April 1208 | 07:45 | Early Morning | 23 °C, clear sky, calm | Redstone Pass, Swordmark ]`: date, time, part of the day (from the sun at your tile), weather and place. The AI gets the same line for the opening, shows that light and weather, and keeps to it while you play. After every 4 hours of story time a new header follows the response, so the AI stays in step with the clock and the weather. The suite never asks the AI to guess the time of day from the story; the clock is the truth. To set it by hand, use **Current Date** and **Current Time** in Settings > Base.
+- **Scene header**: every new chapter starts with one line the suite writes, for example `[ Saturday, 18 April 1208 | 07:45 | Early Morning | 23 °C, clear sky, calm | Redstone Pass, Swordmark ]`: date, time, part of the day (from the sun at your tile), weather and place. The AI gets the same line for the opening, shows that light and weather, and keeps to it while you play. After every 4 hours of story time a new header follows the response, so the AI stays in step with the clock and the weather. Only the suite writes headers: when the AI copies one into its own response, the suite removes that line right after the response (its log says so), and keeps any prose that followed it. Headers the suite wrote, or that you typed yourself, are never touched. The suite never asks the AI to guess the time of day from the story; the clock is the truth. To set it by hand, use **Current Date** and **Current Time** in Settings > Base.
 - **Weather** changes as time passes and is written into the Author's Note.
 - **Leaving a settlement** in the story ends the scene, so the next Visit starts fresh.
 - **Encounters** can happen during story time too (see [Encounters](#encounters)).
@@ -304,7 +306,9 @@ You have no hit points, and there are no attack rolls or rounds. A fight is play
 - **Protagonist**: the response resolves your action and stops with an opening for you. Nothing is decided for you.
 - **Opposition**: the response resolves your action, and then a capable opponent actually acts (a strike, a charge, a spell, not just a threat). It ends where you can react, so your next turn is usually a defence: select **Acrobatics** to dodge, **Melee** to parry, **Athletics** to hold your ground.
 
-A good hit can win you the initiative; a miss, or a foe who was already attacking, usually hands it to the opposition. Several opponents count together: dropping one does not stop the others.
+A good hit can win you the initiative; a miss, or a foe who was already attacking, usually hands it to the opposition. Several opponents count together: hitting, staggering or dropping one does not stop the others, and the other foes keep moving while you act. The check toast's reason names what decided the timing. Initiative never simply alternates: it follows the position after each outcome.
+
+During a fight the **Initiative** section of the EFD sidebar keeps track: it shows who holds the initiative and what to do (**Protagonist**: write an action and select a skill; **Opposition**: write a reaction and select a skill), and lists everyone in the fight with a state word instead of numbers. A hostile encounter starts with the side that strikes first (the opposition when they attack first, otherwise you); after that, each combat check sets it.
 
 **Attack or defence.** The AI also tells whether your turn is an **attack** or a **defence**, and which foe it is aimed at. When the encounter began, the suite counted how many foes came (a band of raiders is 3 to 6) and labels them A, B, C… for the AI.
 
@@ -382,6 +386,7 @@ Every level of a negative effect is −1 on all skill checks.
 
 - Every **Medical** item in the Inventory says what it **treats**: wounds (bandages, salves, splints), poison (antidotes) or sickness (fever remedies, tonics). A bandage never treats poison.
 - A Treat button is greyed out while you carry nothing that fits, or when EFD-Inventory is not installed.
+- You can also treat from the **Status** section of the EFD sidebar: the button with the cross icon does the same as the Treat button on the Status page.
 - Clicking it opens a list of your fitting supplies. Choose one and press the **Treat** button, or press **Cancel** or close the dialog to keep everything.
 - One of the chosen item is used up, whether the check succeeds or not. A success removes 1 level, and a critical success removes 2.
 
@@ -534,6 +539,7 @@ Caves, crypts, barrows, vaults, temples, mines, strongholds, ruins, cemeteries, 
 - **Lootables** (gold): chests, sarcophagi, crates, altars and more. **Loot** asks the AI what is inside; **Take all** puts it in your Inventory, **Leave** leaves it there for later.
 - **Doors**: **Open door**, **Use key**, **Pick lock** (Thievery), **Force** (Athletics, loud: foes nearby hear it). The boss carries the key to its treasure chest.
 - **Traps** and hidden doors: you may spot them as you pass (passive Perception), or use **Search**. **Disarm trap** with Thievery.
+- **Hazards** (spore clouds, bad air, cave-ins and the like) are always hidden until you spot them the same way. Stepping onto one opens the scene in the story. If you spotted it before, the scene starts with you stopping short of it, and you decide how to get past. If you didn't, you may walk right into it. Deal with it in the story, then choose **Avoided** (or **Defeated**) on the Local Map.
 - A place is **cleared** once its boss is beaten. Places restock after a while.
 
 Every step and action takes a little time (8 seconds a step by default), and the clock moves on with every full minute you spend inside.
@@ -608,7 +614,8 @@ These entries are rewritten by the scripts. **Edit them through the EFD dialogs,
 
 - Everything is saved with the story.
 - Undo and retry in the story take back story time, weather and the current scene.
-- **The map is not undoable**: travel, camping and foraging stay done. So do your inventory, journal, relationships and character changes.
+- Undo and redo also take back and restore your **status effects** (wounds, poison, exhaustion and the rest), the state of a fight (foes' damage, initiative, companions' injuries) and your skill practice marks, as they were at that point of the story.
+- **The map is not undoable**: travel, camping and foraging stay done. So do your inventory (armour damage included), journal, relationships and the character sheet itself.
 - Encounter rolls are fresh every time, so a retry can go differently.
 
 ## Cheats
