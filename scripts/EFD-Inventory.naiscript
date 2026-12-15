@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 654d6687-1edf-4ae5-836d-0c035a2b7bb0
 name: EFD-Inventory
-version: 0.27.0
+version: 0.27.1
 author: EFD
 description: Armour (light or heavy, body zones, strength, condition, one piece per zone), weapons with grips, Wield and Sheathe, masterwork or magic arms and armour for combat, coin purse, rations refilled from Food and Drink items, worn, dropped and stored items and custom containers for EFD, projected into the always-on Inventory lorebook entry, plus Fetch transaction (buying, selling and giving, with items marked to sell) and Fetch mending offer for selected story text, Repair with a Crafting check and fares for EFD-Base Fast Travel and found items from EFD-Dungeons; requires EFD-Core v0.44.0.
 memoryLimit: 32
 ---*/
-/* EFD-Inventory v0.27.0 - armor (light/heavy, body zones, strength, condition, one piece per zone), weapons with grips, Wield and Sheathe, masterwork/magic arms and armor for combat, coin purse, rations with Food and Drink items to refill them, worn, dropped and stored items and custom containers, projected into the always-on Inventory lorebook entry, Fetch transaction (with items marked to sell) and Fetch mending offer for selected story text, and Repair with a Crafting check. Medical supplies out of reach are named to EFD-Character so it can say where they are. Requires EFD-Core v0.25.0 (v0.43.0 to sheathe weapons on a new chapter, v0.44.0 for icon buttons). */
+/* EFD-Inventory v0.27.1 - armor (light/heavy, body zones, strength, condition, one piece per zone), weapons with grips, Wield and Sheathe, masterwork/magic arms and armor for combat, coin purse, rations with Food and Drink items to refill them, worn, dropped and stored items and custom containers, projected into the always-on Inventory lorebook entry, Fetch transaction (with items marked to sell) and Fetch mending offer for selected story text, and Repair with a Crafting check. Medical supplies out of reach are named to EFD-Character so it can say where they are. Requires EFD-Core v0.25.0 (v0.43.0 to sheathe weapons on a new chapter, v0.44.0 for icon buttons). */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.27.0',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
+  const VERSION='0.27.1',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
   // BEGIN ITEM TYPES
   // EFD item types (v0.24.0 of EFD-Inventory, Christian 2026-12-12): the one list of item types and their guide for the AI.
   // The build splices this file between the ITEM TYPES markers of EFD-Inventory and EFD-Dungeons; edit it here only.
@@ -547,7 +547,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(nearby.length)lines.push('','Close by:',...tree(nearby,0,false));
     const stored=inside('stored');
     if(stored.length)lines.push('','Stored, out of reach:',...tree(stored,0,false));
-    return '[Inventory:\n'+lines.join('\n')+'\n\n'+RULES.join('\n')+'\n]';
+    return '[ Inventory:\n'+lines.join('\n')+'\n\n'+RULES.join('\n')+'\n]';
   }
   let entryId:string|undefined,syncTail=Promise.resolve(),warnedManualEdit=false;
   async function findEntry(){

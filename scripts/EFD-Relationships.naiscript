@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: a3e1c7d4-6b2f-4e58-8d91-7f0b4c2e5a16
 name: EFD-Relationships
-version: 0.6.0
+version: 0.6.1
 author: EFD
 description: Bonds with people, standing with factions and companions (with Toughness and Combat for fights) for EFD, projected into EFD Suite lorebook entries, with AI-proposed changes you confirm; requires EFD-Core v0.33.0.
 memoryLimit: 32
 ---*/
-/* EFD-Relationships v0.6.0 - the protagonist's bonds with people, standing with factions and companions, projected into EFD Suite lorebook entries, with AI-proposed changes you confirm. Requires EFD-Core v0.33.0. */
+/* EFD-Relationships v0.6.1 - the protagonist's bonds with people, standing with factions and companions, projected into EFD Suite lorebook entries, with AI-proposed changes you confirm. Requires EFD-Core v0.33.0. */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.6.0',KEY='efd-relationships-v1',SETTINGS_KEY='efd-relationships-settings-v1',CHANNEL='efd-relationships-v1',VIEW='relationships';
+  const VERSION='0.6.1',KEY='efd-relationships-v1',SETTINGS_KEY='efd-relationships-settings-v1',CHANNEL='efd-relationships-v1',VIEW='relationships';
   const ENTRY_NAME='Relationships',BOND_PREFIX='Bond: ',TOAST='efd-relationships';
   const BASE_CHANNEL='efd-base-v1',PROMOTION_CHANNEL='efd-promotion-v1';
   // The five steps of faction standing and companion loyalty. Ordinary bonds have no scale: their description says how things stand.
@@ -412,7 +412,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(factionSheets)return factionSheets;
     try{
       factionSheets=(await readCategories(['factions'])).map(e=>{
-        const text=String(e.text??''),header=/^\[Faction:\s*(.+)$/m.exec(text);
+        const text=String(e.text??''),header=/^\[\s*Faction:\s*(.+)$/m.exec(text);
         const name=(header?header[1]:String(e.displayName??'').replace(/\s*\(Faction\)\s*$/,'')).trim().slice(0,LIMITS.name);
         return {slug:slugOf(name),name,reach:field(text,'Reach'),offers:field(text,'Offers'),joining:field(text,'Joining')};
       }).filter(f=>f.slug&&!/template/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name)).filter((f,i,list)=>list.findIndex(x=>x.slug===f.slug)===i);
@@ -432,7 +432,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // others are not known to the protagonist and came back as invented shared history.
   const WHO_FIELDS=['Race','Sex','Age','Role','Residence','Character'];
   const sheetWho=(text:string)=>{
-    const header=/^\[(?:Character|Creature|Encounter)?:?\s*(.+)$/m.exec(text)?.[1]?.trim()??'';
+    const header=/^\[\s*(?:Character|Creature|Encounter)?:?\s*(.+)$/m.exec(text)?.[1]?.trim()??'';
     return [header?'Name: '+header:'',...WHO_FIELDS.map(f=>{const v=field(text,f);return v?f+': '+v:'';})].filter(Boolean).join('\n').slice(0,600);
   };
   // Links a bond to a sheet of the same name and copies its keys.
@@ -466,7 +466,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     });
   }
   function mainText(){
-    const lines:string[]=['[Relationships:'],members=party();
+    const lines:string[]=['[ Relationships:'],members=party();
     if(!members.length)lines.push('Party: The protagonist travels alone.');
     else{
       lines.push('Party (travelling with the protagonist):');
@@ -495,7 +495,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   function bondText(p:any){
     const seen=[p.met.place||p.met.date?'met '+[p.met.place,p.met.date].filter(Boolean).join(', '):'',p.lastSeen.place||p.lastSeen.date?'last seen '+[p.lastSeen.place,p.lastSeen.date].filter(Boolean).join(', '):''].filter(Boolean).join('; ');
     const c=p.companion,comp=c?(c.status==='with'?'Companion, travelling with the protagonist.':c.status==='waiting'?'Companion, not in the party: waits for the protagonist'+(onTile(c.waitingTile)?' here':'')+(whereText(c)?' at '+whereText(c):'')+'.':c.status==='dead'?'Former companion, dead.':'Former companion, parted ways'+(whereText(c)?' at '+whereText(c):'')+'.'):'';
-    return ['[Bond with the protagonist: '+p.name+' ('+typeName(p.type)+')',seen?seen[0].toUpperCase()+seen.slice(1)+'.':'',comp,p.description].filter(Boolean).join('\n')+'\n]';
+    return ['[ Bond with the protagonist: '+p.name+' ('+typeName(p.type)+')',seen?seen[0].toUpperCase()+seen.slice(1)+'.':'',comp,p.description].filter(Boolean).join('\n')+'\n]';
   }
   let syncTail=Promise.resolve(),warned=false;
   // Story storage is the truth; the entries are rewritten from it and never read back.
@@ -517,7 +517,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       let mainId=state.projection.entryId;
       if(!byId.has(mainId))mainId=suite.find(e=>e.displayName===ENTRY_NAME)?.id??'';
       const main=mainText(),oldMain=byId.get(mainId);
-      if(oldMain&&oldMain.text!==main&&!warned&&state.projection.entryId&&oldMain.text&&!oldMain.text.startsWith('[Relationships:')){warned=true;await host.ui.toast('The Relationships entry was edited outside the Relationships dialog and was replaced.',{type:'warning',autoClose:8000});}
+      if(oldMain&&oldMain.text!==main&&!warned&&state.projection.entryId&&oldMain.text&&!/^\[\s*Relationships:/.test(oldMain.text)){warned=true;await host.ui.toast('The Relationships entry was edited outside the Relationships dialog and was replaced.',{type:'warning',autoClose:8000});}
       const nextMain=await put(mainId,{displayName:ENTRY_NAME,text:main,keys:[],enabled:true,forceActivation:true});
       if(nextMain!==state.projection.entryId){state.projection.entryId=nextMain;changed=true;}
       const bonds:Record<string,string>={};

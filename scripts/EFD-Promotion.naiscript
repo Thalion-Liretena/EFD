@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 5b0c8e2a-3f4d-4a61-9b7e-2d8c1f6a9e30
 name: EFD-Promotion
-version: 0.1.0
+version: 0.1.1
 author: EFD
 description: Promotes people and places from the story into Lorebook sheets with the templates of EFD Suite, from the right-click menu or for EFD-Relationships; requires EFD-Core v0.30.0.
 memoryLimit: 32
 ---*/
-/* EFD-Promotion v0.1.0 - promotes people and places from the story into Lorebook sheets, with the templates of EFD Suite. Requires EFD-Core v0.30.0. */
+/* EFD-Promotion v0.1.1 - promotes people and places from the story into Lorebook sheets, with the templates of EFD Suite. Requires EFD-Core v0.30.0. */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.1.0',KEY='efd-promotion-v1',CHANNEL='efd-promotion-v1',VIEW='promote',TOAST='efd-promotion';
+  const VERSION='0.1.1',KEY='efd-promotion-v1',CHANNEL='efd-promotion-v1',VIEW='promote',TOAST='efd-promotion';
   const LIMITS={title:40,template:120,target:80,configs:12,name:120,keys:10,key:80,text:20000,subject:6000,story:6000,notes:2000};
   // A configuration names the Suite template the AI fills and the category the new sheet goes into.
   const DEFAULTS=[
@@ -339,7 +339,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       const template=await templateText(config.template);
       await host.ui.toast('Writing the '+config.title.toLowerCase()+' sheet…',{id:TOAST,type:'info',autoClose:false});
       const answer=parseAnswer(await core.analyze(INSTRUCTIONS,{subject:subject.slice(0,LIMITS.subject),notes:notes.slice(0,LIMITS.notes),recentStory:story||await recentStory(),template},{waiting:true}));
-      draft={configId:config.id,title:config.title,target:config.target,name:answer.name,keys:answer.name,text:answer.text,requester};
+      draft={configId:config.id,title:config.title,target:config.target,name:answer.name,keys:answer.name,text:bracketSpace(answer.text),requester};
       draft.duplicate=await duplicateOf(draft.name,[]);revision++;
       await host.ui.toast('Check the sheet and create it.',{id:TOAST,type:'info',autoClose:3000});
       await closing;
@@ -357,6 +357,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       await promote(config,subject,'','');
     }catch(error){await host.ui.toast('Promotion failed: '+errorText(error),{id:TOAST,type:'error',autoClose:10000});}
   }
+  // Lorebook rule: an opening bracket is always followed by a space or a line break ("[ Character: Name").
+  const bracketSpace=(v:string)=>v.replace(/\[(?=[^ \r\n])/g,'[ ');
   const keyList=(v:string)=>[...new Set(v.split(',').map(k=>k.trim().slice(0,LIMITS.key)).filter(Boolean))].slice(0,LIMITS.keys);
   // The window closes after Core has finished the button action; a new promotion waits for that close before it opens.
   let closing:Promise<void>=Promise.resolve();
@@ -367,7 +369,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   }
   async function create(){
     const d=draft;if(!d)return;
-    const name=d.name.trim(),text=d.text.trim(),keys=keyList(d.keys);
+    const name=d.name.trim(),text=bracketSpace(d.text.trim()),keys=keyList(d.keys);
     if(!name)throw new Error('Give the sheet a name.');
     if(!text)throw new Error('The sheet text is empty.');
     const category=await core.request('lorebook.category.ensure',{name:d.target});

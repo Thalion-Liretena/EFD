@@ -2,7 +2,7 @@
 
 # Echoes of the First Dawn (public beta)
 
-**EFD 0.5.0 — Wound Care Update** (2026-12-15). What changed between versions is in the [changelog](CHANGELOG.md).
+**EFD 0.6.0 — Mobile Optimization** (2026-12-15). What changed between versions is in the [changelog](CHANGELOG.md).
 
 Echoes of the First Dawn (EFD) is a narrative RPG suite for NovelAI, set on Iskara, the grimdark continent of *The Black Inheritance*. You travel Iskara on a tile map, with a real clock, day and night, seasons and weather. When you camp, explore, visit a place, enter a dungeon or meet someone on the road, the suite hands the scene to the NovelAI story with everything the AI needs to know: where you are, what time it is, what the weather does and what just happened.
 
@@ -263,7 +263,7 @@ EFD adds one row of buttons to the NovelAI script panel:
 
 The **Button Style** setting in Core switches these between full buttons and icons only. When a question is waiting for you, a **Decisions** button with an alert icon joins the row (see [Decisions](#decisions)).
 
-Most EFD dialogs share one layout: a list of sheets on the left, the selected sheet on the right. Changes save as you make them; there is no Save or Apply button unless a form says so.
+Most EFD dialogs share one layout: a row of sheet buttons at the top, and the selected sheet below it. The sheet buttons stay in place; a long sheet scrolls on its own underneath them. Changes save as you make them; there is no Save or Apply button unless a form says so.
 
 ## The EFD sidebar
 
@@ -289,12 +289,13 @@ The questions are **Encounter resolved** (see [Encounters](#encounters)), **Meal
 
 ## Settings (Core)
 
-The Settings dialog lists every installed EFD script on the left. Each module's own settings are described in its section below. Core's own pages:
+The Settings dialog lists every installed EFD script in the row at the top. Each module's own settings are described in its section below. Core's own pages:
 
 ![The Settings dialog on the Core page](images/settings-core.png)
 
 **Core**
 - **Button Style**: full toolbar buttons or icons only.
+- **Display Style**: Desktop (default) or Mobile. Mobile is meant for phones: the row of sheet buttons at the top of each dialog gets the same compact look as the buttons on the sheets (like **Maximize**), at least two of them fit side by side (a long name ends in "…"), a setting's controls sit on their own line under its name and use the whole width, and in lists (attributes, skills, items, status effects, bonds and so on, also the Skills section of the sidebar) the value, counters and row buttons move to a second line under the name.
 - **Date Format**, **Time Format** and **Temperature Unit** (°C or °F): how dates, times and temperatures are shown, and how the AI is told to write them.
 - **Difficulty**: Forgiving, Balanced (default) or Unforgiving. Every skill check is one grade easier (Forgiving) or harder (Unforgiving). Encounters lean more helpful or more hostile to match. The dice are never changed.
 - **AI model for Requests**: GLM-4.6 (default) or Xialong. **Run Check** tests whether Xialong is available to you.
@@ -546,7 +547,7 @@ Item types: Clothing, Armor, Accessory, Bag, Weapon, Survival, Light, Tool, Food
 
 New items from trades, loot or the AI always arrive in **Unassigned**, so you decide where they go.
 
-![The Worn page of the Inventory, with one sheet per container on the left](images/inventory-worn.png)
+![The Worn page of the Inventory, with one sheet per container](images/inventory-worn.png)
 
 ### Inventory settings
 
@@ -589,7 +590,7 @@ With the Journal cheat on (Settings > Journal), this sheet lists every arc, even
 
 The beta ships no premade arcs, events or quests, but the system is there:
 
-- The Lorebook has the categories **Arcs**, **Events** and **Quests**, and EFD Suite holds an **Arc Template**, an **Event Template** and a **Quest Template**. Copy a template into the right category and fill it in. Keep the field names as they are; the Journal reads them.
+- The Lorebook has the categories **Arcs**, **Events** and **Quests**, and EFD Suite holds an **Arc Template**, an **Event Template** and a **Quest Template**. Copy a template into the right category and fill it in. Keep the field names as they are; the Journal reads them. Keep the space after the opening bracket too (`[ Quest: Name`, see [What the AI reads](#what-the-ai-reads)).
 - Make your entries **disabled** (and hidden if you like), so they never reach the AI on their own. The Journal feeds the AI what it needs at the right moment.
 - **Arcs** are stories that unfold in the world over time, beat by beat on set days. They run on their own as the days pass and produce news.
 - **Events** are single scenes. **Quests** are multi-stage tasks with a giver, contacts, hand-overs and endings. In this beta you start them from the **Story content** sheet (turn on the Journal cheat). A quest ending can raise or lower your standing with a faction.
@@ -729,6 +730,8 @@ The suite keeps the AI informed through the Author's Note and a few always-on Lo
 - **Relationships** and **Bond: ...** entries: your party, faction standing and bonds.
 
 These entries are rewritten by the scripts. **Edit them through the EFD dialogs, not in the Lorebook**: hand edits are replaced at the next change. The world sheets (nations, cities, characters and so on) are yours to read and edit.
+
+Every EFD sheet opens with a bracket followed by a space or a line break, never directly by text: `[ Character: Name`, not `[Character: Name`. Keep it that way when you edit a sheet or write your own. Promotion adds the space by itself when the AI leaves it out.
 
 ## Undo, retry and saving
 

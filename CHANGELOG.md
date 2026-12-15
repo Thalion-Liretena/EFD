@@ -7,6 +7,44 @@ Echoes of the First Dawn is released as one package with one **EFD version**. Ea
 
 ---
 
+## EFD 0.6.0 — Mobile Optimization (2026-12-15)
+
+A layout update for playing on phones and small screens: the sheet lists of Settings and the script dialogs move to a row of buttons at the top, and a new Display Style setting switches to a compact Mobile layout. New stories also get an author, title and genre header in their Memory, and every Lorebook sheet now opens with a space after its bracket.
+
+**Lorebook changed:** yes (every sheet and template; see below).
+
+| Script | Version |
+| --- | --- |
+| EFD-Core | 0.46.0 |
+| EFD-Base | 0.164.0 |
+| EFD-Theme | 0.32.0 |
+| EFD-Map | 0.3.2 |
+| EFD-Character | 0.35.1 |
+| EFD-Inventory | 0.27.1 |
+| EFD-Journal | 0.12.2 |
+| EFD-Encounter | 0.22.0 |
+| EFD-Encounter-Data | 0.8.0 |
+| EFD-Relationships | 0.6.1 |
+| EFD-Promotion | 0.1.1 |
+| EFD-Dungeons | 0.20.0 |
+| EFD-Dungeons-Data | 0.13.0 |
+| EFD-Dungeons-Theme | 0.6.0 |
+
+### Added
+
+- **Display Style setting** (Core 0.46.0): Settings > Core has a new **Display Style** choice, Desktop (default) or Mobile. Mobile is meant for phones: the sheet buttons at the top of Settings and the script dialogs get the compact look of the buttons on the sheets and are at most half a line wide, so at least two fit side by side (long names end in "…"), a setting's controls sit under its name at full width, and list rows (attributes, skills, items, status effects, bonds, also the sidebar Skills) put their value, counters and buttons on a second line under the name.
+
+### Changed
+
+- **Sheet buttons on top** (Core 0.46.0): Settings and the Character, Inventory, Journal and Relationships dialogs no longer show the sheet list in a column on the left. The sheets are a row of buttons at the top that stays in place, and the selected sheet fills the space below and scrolls on its own. Buttons in these dialogs have no extra space above and below any more, so the rows sit closer together. The map dialog is unchanged. See [The toolbar](README.md#the-toolbar).
+- **New story Memory header**: the scenario's Memory now opens with one bracketed block naming author, title, tags, genre and narration. Only new stories get it; to use it in an existing story, copy it from the Memory of a new story made from `EFD.scenario`.
+
+### Fixed
+
+- **A space after the opening bracket** (Lorebook, Character 0.35.1, Inventory 0.27.1, Journal 0.12.2, Relationships 0.6.1, Promotion 0.1.1): every Lorebook sheet and template now opens with a bracket followed by a space or a line break (`[ Location: Name` instead of `[Location: Name`), and so do the entries the scripts write (Protagonist, Attributes, Skills, Inventory, Tasks, News, Relationships, Bond). Sheets the AI drafts through Promotion get the space added. The scripts still read sheets written the old way. Re-import the Lorebook to get the new sheets (see [Updating an existing story](README.md#updating-an-existing-story)); the script entries update themselves the next time they change. See [What the AI reads](README.md#what-the-ai-reads).
+
+---
+
 ## EFD 0.5.0 — Wound Care Update (2026-12-15)
 
 A small update about getting hurt and getting better: every wound, poisoning and sickness is now its own entry with the place it struck, Treat works on each one and tells you why it can't, relationship reviews stay true to the story, and the README introduces every nation to help you pick a start.

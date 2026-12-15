@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 9e617238-9858-41ba-9d72-6f83a19a54d7
 name: EFD-Core
-version: 0.45.1
+version: 0.46.0
 author: EFD
 description: Central EFD panel buttons and sidebar, shared AI cycles and queued Author's Note, Lorebook and document operations.
 memoryLimit: 128
 ---*/
-/* EFD-Core v0.45.1 - shared AI cycles and serialized story edits. */
+/* EFD-Core v0.46.0 - shared AI cycles and serialized story edits. */
 // BEGIN CORE TRANSPORT
 // Shared framed transport; included in Core and its client by core:build.
 function efdCoreTransport(api: any, receive: (sender: string, packet: any) => void) {
@@ -63,7 +63,7 @@ function efdCoreTransport(api: any, receive: (sender: string, packet: any) => vo
 // BEGIN CORE SETTINGS
 // Two-column form dialogs from flat JSON; Core owns layouts and serialized, per-element saves.
 // Settings uses the registered scripts as navigation (symbol keys are Core's own extra pages, left out of list()); script views supply their own navigation and pages.
-function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:any)=>Promise<any>;action:(owner:any,id:string,extra?:any)=>Promise<any>},options:{dialogId?:string;title?:string;navHeading?:string;idPrefix?:string;formTitle?:(record:any)=>string;navigation?:()=>{key:any;title:string;iconId?:string}[];load?:(key:any)=>Promise<void>;onClosed?:()=>void;window?:{width:number;height:number;x?:number;y?:number};sidebar?:{open:(content:any[])=>Promise<any>}}={}){
+function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:any)=>Promise<any>;action:(owner:any,id:string,extra?:any)=>Promise<any>},options:{dialogId?:string;title?:string;navHeading?:string;idPrefix?:string;formTitle?:(record:any)=>string;navigation?:()=>{key:any;title:string;iconId?:string}[];load?:(key:any)=>Promise<void>;onClosed?:()=>void;window?:{width:number;height:number;x?:number;y?:number};sidebar?:{open:(content:any[])=>Promise<any>};displayStyle?:()=>string}={}){
   // A window or sidebar view is one compact page: no navigation column, no page heading, no label grid.
   const single=!!(options.window||options.sidebar);
   const records=new Map<any,any>(),pages=new Map<any,any>(),tails=new Map<any,Promise<any>>();
@@ -280,7 +280,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     const parentSession=session;
     let dialog:any;
     // wrap (Core 0.40.0): the options flow side by side, each only as wide as its name, and break onto the next line when full.
-    const options=f.options.map((o:any)=>({type:'button',style:f.wrap===true?{textAlign:'center',width:'auto',flex:'0 0 auto',fontWeight:state.value===o.value?'bold':'normal'}:{textAlign:'left'},text:(state.value===o.value?'● ':'')+o.title,disabled:o.disabled===true,callback:async()=>{
+    const options=f.options.map((o:any)=>({type:'button',style:f.wrap===true?{...noMargin,textAlign:'center',width:'auto',flex:'0 0 auto',fontWeight:state.value===o.value?'bold':'normal'}:{...noMargin,textAlign:'left'},text:(state.value===o.value?'● ':'')+o.title,disabled:o.disabled===true,callback:async()=>{
       if(dialog.isClosed()||o.disabled)return;
       if(picker===dialog)picker=undefined;await dialog.close();
       if(parentSession===session&&active&&!active.isClosed())await change(owner,f,state,o.value,false,true);
@@ -303,8 +303,8 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
       if(value!==undefined&&parentSession===session&&active&&!active.isClosed())await act(owner,p,f.id,{rowId:r.id,action:a.id,...(value===null?{}:{value})});
     };
     const content=a.choices
-      ?[...(a.confirm?[{type:'text',text:a.confirm,noTemplate:true}]:[]),...a.choices.map((c:any)=>({type:'button',style:{textAlign:'left'},text:c.title,disabled:c.disabled===true,callback:()=>c.disabled?undefined:run(c.value)}))]
-      :[{type:'text',text:a.confirm,noTemplate:true},{type:'button',text:a.label,callback:()=>run(null)},{type:'button',text:'Cancel',callback:()=>run(undefined)}];
+      ?[...(a.confirm?[{type:'text',text:a.confirm,noTemplate:true}]:[]),...a.choices.map((c:any)=>({type:'button',style:{...noMargin,textAlign:'left'},text:c.title,disabled:c.disabled===true,callback:()=>c.disabled?undefined:run(c.value)}))]
+      :[{type:'text',text:a.confirm,noTemplate:true},{type:'button',text:a.label,style:{...noMargin},callback:()=>run(null)},{type:'button',text:'Cancel',style:{...noMargin},callback:()=>run(undefined)}];
     dialog=await host.ui.modal.open({title:a.label+': '+r.title,size:a.choices?'medium':'small',content});
     picker=dialog;
   }
@@ -317,7 +317,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
       if(picker===dialog)picker=undefined;await dialog.close();
       if(go&&parentSession===session&&active&&!active.isClosed())await act(owner,p,f.id);
     };
-    dialog=await host.ui.modal.open({title:label,size:'small',content:[{type:'text',text:f.confirm,noTemplate:true},{type:'button',text:label,callback:()=>run(true)},{type:'button',text:'Cancel',callback:()=>run(false)}]});
+    dialog=await host.ui.modal.open({title:label,size:'small',content:[{type:'text',text:f.confirm,noTemplate:true},{type:'button',text:label,style:{...noMargin},callback:()=>run(true)},{type:'button',text:'Cancel',style:{...noMargin},callback:()=>run(false)}]});
     picker=dialog;
   }
   async function act(owner:any,p:any,id:string,extra?:any){
@@ -327,16 +327,24 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
   }
   // One control style for every form button and single-line input (the Skills sheet look): 30 px high, text centred vertically.
   // Square buttons centre their sign or icon. Captions beside a control sit in rows aligned to its centre line.
-  const buttonStyle={height:'30px',padding:'0 10px',display:'flex',alignItems:'center',lineHeight:'1',boxSizing:'border-box'};
+  // Core 0.46.0 (Christian 2026-12-15): no margin on any button (NovelAI adds 8px above and below), so lines sit closer.
+  const noMargin={margin:'0'};
+  const buttonStyle={...noMargin,height:'30px',padding:'0 10px',display:'flex',alignItems:'center',lineHeight:'1',boxSizing:'border-box'};
   const inputStyle={height:'30px',padding:'0 10px',lineHeight:'1',boxSizing:'border-box'};
   const squareStyle={...buttonStyle,justifyContent:'center',textAlign:'center',width:'34px',minWidth:'34px',padding:'0'};
   const stepButton=(text:string,disabled:boolean,callback:()=>any)=>({type:'button',text,disabled,disabledWhileCallbackRunning:true,style:{...squareStyle},callback});
   // Form grid: the name in the left third, the controls in the right two thirds; descriptions span the whole row.
+  const mobile=()=>options.displayStyle?.()==='mobile';
   const labelStyle={flex:'0 0 33%',maxWidth:'33%',minHeight:'30px',display:'flex',alignItems:'center',paddingRight:'12px',boxSizing:'border-box',textAlign:'left'};
   // compact (inline sections): caption and controls share one row with no grid.
   function labeled(caption:string|undefined,controls:any[],compact:boolean,colon=true):any{
     if(caption&&caption.endsWith(':'))colon=false;
     if(compact)return caption?{type:'row',spacing:'start',alignment:'center',style:{width:'100%',gap:'12px'},content:[{type:'text',text:colon?caption+':':caption,noTemplate:true,style:{flexShrink:0}},...controls]}:controls.length===1?controls[0]:{type:'row',spacing:'start',alignment:'center',style:{gap:'8px'},content:controls};
+    // Display Style Mobile (Core 0.46.0, Christian 2026-12-15): the controls go on their own line under the name and fill its width.
+    if(mobile())return {type:'column',alignment:'start',style:{width:'100%',gap:'4px'},content:[
+      ...(caption?[{type:'text',text:colon?caption+':':caption,noTemplate:true,style:{textAlign:'left'}}]:[]),
+      {type:'row',wrap:true,spacing:'start',alignment:'center',style:{width:'100%',gap:'8px',textAlign:'left'},content:controls.map((c:any)=>({...c,style:{...c.style,flex:'1 1 auto',minWidth:0,...(c.type==='multilineTextInput'||c.type==='sliderInput'||c.type==='textInput'||c.type==='numberInput'?{width:'100%'}:{})}}))}
+    ]};
     return {type:'row',spacing:'start',alignment:'start',style:{width:'100%'},content:[
       {type:'text',text:caption?(colon?caption+':':caption):'',noTemplate:true,style:labelStyle},
       {type:'row',wrap:true,spacing:'start',alignment:'center',style:{flex:'1 1 0',minWidth:0,gap:'8px 12px',textAlign:'left'},content:controls}
@@ -384,9 +392,10 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
       for(const r of f.rows){
         const value=state.value[r.id],key=record.scriptId+'|'+f.id+'|'+r.id,open=expanded.has(key),min=r.min??f.min,max=r.max??f.max;
         const set=(next:number)=>change(owner,f,state,{...state.value,[r.id]:next});
-        body.push({type:'row',id:id+'-'+r.id,spacing:'start',alignment:'center',style:{width:'100%',gap:'8px',padding:'2px 0'},content:[
+        // Mobile (Core 0.46.0): the value and steppers wrap onto a second line after the name button.
+        body.push({type:'row',id:id+'-'+r.id,...(mobile()?{wrap:true}:{}),spacing:'start',alignment:'center',style:{width:'100%',gap:'8px',padding:'2px 0'},content:[
           ...(f.selectable===false?[]:[{type:'button',iconId:r.selected?'pause':'play',disabled:f.disabled===true,disabledWhileCallbackRunning:true,style:{...squareStyle},callback:()=>act(owner,p,f.id,{rowId:r.id,action:'select'})}]),
-          {type:'button',text:r.title+(r.tag?' · '+r.tag:''),style:{...buttonStyle,justifyContent:'flex-start',textAlign:'left',flex:'1 1 auto',fontWeight:r.selected?'bold':'normal'},callback:async()=>{if(expanded.has(key))expanded.delete(key);else expanded.add(key);await refresh();}},
+          {type:'button',text:r.title+(r.tag?' · '+r.tag:''),style:{...buttonStyle,justifyContent:'flex-start',textAlign:'left',flex:mobile()?(f.selectable===false?'1 1 100%':'1 1 calc(100% - 42px)'):'1 1 auto',fontWeight:r.selected?'bold':'normal'},callback:async()=>{if(expanded.has(key))expanded.delete(key);else expanded.add(key);await refresh();}},
           {type:'text',text:f.valueLabels?.[value-f.min]??String(value),noTemplate:true,style:{minWidth:'90px',textAlign:'right',color:f.valueColors?.[value-f.min]}},
           ...(f.readOnly===true?[{type:'text',text:String(value),noTemplate:true,style:{minWidth:'20px',textAlign:'center'}}]:[
             stepButton('−',f.disabled===true||value<=min,()=>set(value-1)),
@@ -400,13 +409,14 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     else if(f.type==='itemList'){
       if(f.caption)body.push({type:'text',text:f.caption,noTemplate:true,style:{fontWeight:'bold'}});
       if(f.legend?.length&&f.rows.length)body.push({type:'row',id:id+'-legend',wrap:true,spacing:'start',alignment:'center',style:{width:'100%',gap:'4px',fontSize:'0.85em',opacity:'0.8'},content:f.legend.flatMap((l:any,i:number)=>[
-        {type:'button',iconId:l.icon,text:'',style:{flex:'0 0 auto',height:'1.5em',minWidth:0,padding:0,background:'transparent',border:'none',boxShadow:'none',cursor:'default',pointerEvents:'none'},callback:()=>{}},
+        {type:'button',iconId:l.icon,text:'',style:{...noMargin,flex:'0 0 auto',height:'1.5em',minWidth:0,padding:0,background:'transparent',border:'none',boxShadow:'none',cursor:'default',pointerEvents:'none'},callback:()=>{}},
         {type:'text',text:': '+l.text+(i<f.legend.length-1?',':''),noTemplate:true,style:{marginRight:'6px'}}])});
       if(!f.rows.length)body.push({type:'text',text:f.emptyText??'No items.',noTemplate:true,style:{opacity:'0.75'}});
       for(const r of f.rows){
         const key=record.scriptId+'|'+f.id+'|'+r.id,indent=(r.indent??0)*20;
-        body.push({type:'row',id:id+'-'+r.id,spacing:'start',alignment:'center',style:{width:'100%',gap:'8px',padding:'2px 0 2px '+indent+'px',boxSizing:'border-box'},content:[
-          {type:'button',text:r.title+(r.tag?' · '+r.tag:''),...(r.icon?{iconId:r.icon}:{}),style:{...buttonStyle,justifyContent:'flex-start',textAlign:'left',flex:'1 1 auto'},callback:async()=>{
+        // Mobile (Core 0.46.0): count and row actions wrap onto a second line after the name button.
+        body.push({type:'row',id:id+'-'+r.id,...(mobile()?{wrap:true}:{}),spacing:'start',alignment:'center',style:{width:'100%',gap:'8px',padding:'2px 0 2px '+indent+'px',boxSizing:'border-box'},content:[
+          {type:'button',text:r.title+(r.tag?' · '+r.tag:''),...(r.icon?{iconId:r.icon}:{}),style:{...buttonStyle,justifyContent:'flex-start',textAlign:'left',flex:mobile()?'1 1 100%':'1 1 auto'},callback:async()=>{
             if(f.rowClick){if(!f.disabled)await act(owner,p,f.id,{rowId:r.id,action:f.rowClick});return;}
             if(expanded.has(key))expanded.delete(key);else expanded.add(key);await refresh();}},
           ...(r.count!==undefined?[{type:'text',text:'×'+r.count,noTemplate:true,style:{minWidth:'44px',textAlign:'right'}}]:[]),
@@ -449,8 +459,8 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
       }else body.push(part);
     }
     // Descriptions tuck up under their field behind an information icon (an icon-only button that does nothing; UI parts have no plain icon).
-    if(f.description)body.push({type:'row',id:id+'-description',spacing:'start',alignment:'start',style:{width:'100%',marginTop:'-8px',gap:'6px',boxSizing:'border-box'},content:[
-      {type:'button',iconId:'info',text:'',style:{flex:'0 0 auto',marginTop:'0px',height:'1.5em',minWidth:0,padding:0,background:'transparent',border:'none',boxShadow:'none',cursor:'default',pointerEvents:'none',opacity:'0.8'},callback:()=>{}},
+    if(f.description)body.push({type:'row',id:id+'-description',spacing:'start',alignment:'start',style:{width:'100%',marginTop:'0px',gap:'6px',boxSizing:'border-box'},content:[
+      {type:'button',iconId:'info',text:'',style:{...noMargin,flex:'0 0 auto',marginTop:'0px',height:'1.5em',minWidth:0,padding:0,background:'transparent',border:'none',boxShadow:'none',cursor:'default',pointerEvents:'none',opacity:'0.8'},callback:()=>{}},
       {type:'text',text:f.description,noTemplate:true,style:{flex:'1 1 0',minWidth:0,marginTop:'0px',textAlign:'left'}}
     ]});
     if(f.descriptionStatus)body.push({type:'row',spacing:'start',alignment:'center',style:{gap:'6px'},content:[
@@ -504,11 +514,19 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     const record=records.get(selected);
     // Window views are a single compact page: no navigation column.
     if(single)return [{type:'column',alignment:'start',style:{width:'100%',textAlign:'left'},content:record?form(selected,record,page(selected)):[{type:'text',text:'Loading…'}]}];
-    // The navigation and the page scroll separately, each capped below the modal's height, so the sheet list stays visible beside a long page.
-    const pane={maxHeight:paneHeight,overflowY:'auto',overflowX:'hidden',boxSizing:'border-box'};
-    return [{type:'row',alignment:'start',spacing:'start',style:{width:'100%',gap:'20px',textAlign:'left'},content:[
-      {type:'column',id:dialogId+'-nav',style:{flex:'0 0 auto',minWidth:'160px',...pane},content:[...(navHeading?[{type:'text',text:navHeading,style:{fontWeight:'bold'}}]:[]),...nav.map((n:any)=>({type:'button',style:{textAlign:'left',justifyContent:'flex-start',whiteSpace:'nowrap'},text:n.title,...(n.iconId?{iconId:n.iconId}:{}),disabled:n.key===selected,callback:async()=>{selected=n.key;if(!records.has(n.key)&&options.load){await refresh();try{await options.load(n.key);}catch(error){host.log(dialogTitle+' page: '+String(error));await host.ui.toast(String(error),{type:'error'});}}await refresh();}}))]},
-      {type:'column',id:dialogId+'-page',alignment:'start',style:{flex:'1 1 0',minWidth:0,textAlign:'left',paddingRight:'6px',...pane},content:record?form(selected,record,page(selected)):[{type:'text',text:options.load&&selected!==null?'Loading…':'Select a script.'}]}
+    // Core 0.46.0 (Christian 2026-12-15): two rows instead of two columns. The sheet list is a fixed first row that wraps its buttons;
+    // the page below scrolls on its own when it is taller than the dialog. Both share one height cap, so the list never scrolls away.
+    // Display Style Mobile (Core 0.46.0, Christian 2026-12-15): the sheet buttons take the form button style (30px high, like Maximize|Minimize).
+    // Mobile (Christian 2026-12-15): at least two sheet buttons per line (row gap 6px), long names end in an ellipsis.
+    // display:block, because text-overflow does not cut the text of a flex container.
+    const navStyle=mobile()?{...buttonStyle,display:'block',lineHeight:'30px',flex:'0 1 auto',minWidth:0,maxWidth:'calc(50% - 3px)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',textAlign:'left'}:{...noMargin,textAlign:'left',justifyContent:'flex-start',whiteSpace:'nowrap'};
+    const navButtons=nav.map((n:any)=>({type:'button',style:{...navStyle},text:n.title,...(n.iconId?{iconId:n.iconId}:{}),disabled:n.key===selected,callback:async()=>{selected=n.key;if(!records.has(n.key)&&options.load){await refresh();try{await options.load(n.key);}catch(error){host.log(dialogTitle+' page: '+String(error));await host.ui.toast(String(error),{type:'error'});}}await refresh();}}));
+    return [{type:'column',id:dialogId+'-layout',alignment:'start',style:{width:'100%',maxHeight:paneHeight,gap:'12px',textAlign:'left',boxSizing:'border-box'},content:[
+      {type:'column',id:dialogId+'-nav',alignment:'start',style:{flex:'0 0 auto',width:'100%',gap:'6px',paddingBottom:'8px',borderBottom:'1px solid rgba(255,255,255,.12)',boxSizing:'border-box'},content:[
+        ...(navHeading?[{type:'text',text:navHeading,style:{fontWeight:'bold'}}]:[]),
+        {type:'row',id:dialogId+'-nav-list',wrap:true,spacing:'start',alignment:'center',style:{width:'100%',gap:'6px'},content:navButtons}
+      ]},
+      {type:'column',id:dialogId+'-page',alignment:'start',style:{flex:'1 1 auto',minHeight:0,width:'100%',textAlign:'left',paddingRight:'6px',overflowY:'auto',overflowX:'hidden',boxSizing:'border-box'},content:record?form(selected,record,page(selected)):[{type:'text',text:options.load&&selected!==null?'Loading…':'Select a script.'}]}
     ]}];
   }
   async function refresh(){if(active&&!active.isClosed())await active.update({content:content()});await syncModal();}
@@ -629,7 +647,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     catch(error){host.log('EFD-Core panel button: '+errorText(error));await host.ui.toast(errorText(error),{type:'error'});}
   }
   // BEGIN CORE PREFERENCES
-  const corePreferences = {"elements":[{"id":"dateFormat","type":"select","caption":"Date Format","defaultValue":"dd.MM.yyyy","options":[{"title":"dd.MM.yyyy","value":"dd.MM.yyyy"},{"title":"yyyy-MM-dd","value":"yyyy-MM-dd"},{"title":"MM/dd/yyyy","value":"MM/dd/yyyy"},{"title":"dd/MM/yyyy","value":"dd/MM/yyyy"},{"title":"d MMM yyyy","value":"d MMM yyyy"},{"title":"MMMM d, yyyy","value":"MMMM d, yyyy"},{"title":"EEEE, MMMM d, yyyy","value":"EEEE, MMMM d, yyyy"}]},{"id":"timeFormat","type":"select","caption":"Time Format","defaultValue":"HH:mm","options":[{"title":"HH:mm","value":"HH:mm"},{"title":"H:mm","value":"H:mm"},{"title":"h:mm a","value":"h:mm a"},{"title":"hh:mm a","value":"hh:mm a"}]},{"id":"temperatureUnit","type":"radio","caption":"Temperature Unit","defaultValue":"°C","options":[{"title":"°C","value":"°C"},{"title":"°F","value":"°F"}]},{"id":"difficulty","type":"radio","caption":"Difficulty","description":"Forgiving makes every skill check one grade easier, Unforgiving one grade harder.","defaultValue":"balanced","options":[{"title":"Forgiving","value":"forgiving"},{"title":"Balanced","value":"balanced"},{"title":"Unforgiving","value":"unforgiving"}]},{"id":"aiModel","type":"radio","caption":"AI model for Requests","description":"Xialong only works if your subscription tier covers it.","defaultValue":"glm-4-6","options":[{"title":"GLM-4.6","value":"glm-4-6"},{"title":"Xialong","value":"xialong-v1"}]},{"id":"checkAiModel","type":"button","text":"AI Model Availability check","caption":"Run Check"}]};
+  const corePreferences = {"elements":[{"id":"displayStyle","type":"radio","caption":"Display Style","defaultValue":"desktop","options":[{"title":"Desktop","value":"desktop"},{"title":"Mobile","value":"mobile"}]},{"id":"dateFormat","type":"select","caption":"Date Format","defaultValue":"dd.MM.yyyy","options":[{"title":"dd.MM.yyyy","value":"dd.MM.yyyy"},{"title":"yyyy-MM-dd","value":"yyyy-MM-dd"},{"title":"MM/dd/yyyy","value":"MM/dd/yyyy"},{"title":"dd/MM/yyyy","value":"dd/MM/yyyy"},{"title":"d MMM yyyy","value":"d MMM yyyy"},{"title":"MMMM d, yyyy","value":"MMMM d, yyyy"},{"title":"EEEE, MMMM d, yyyy","value":"EEEE, MMMM d, yyyy"}]},{"id":"timeFormat","type":"select","caption":"Time Format","defaultValue":"HH:mm","options":[{"title":"HH:mm","value":"HH:mm"},{"title":"H:mm","value":"H:mm"},{"title":"h:mm a","value":"h:mm a"},{"title":"hh:mm a","value":"hh:mm a"}]},{"id":"temperatureUnit","type":"radio","caption":"Temperature Unit","defaultValue":"°C","options":[{"title":"°C","value":"°C"},{"title":"°F","value":"°F"}]},{"id":"difficulty","type":"radio","caption":"Difficulty","description":"Forgiving makes every skill check one grade easier, Unforgiving one grade harder.","defaultValue":"balanced","options":[{"title":"Forgiving","value":"forgiving"},{"title":"Balanced","value":"balanced"},{"title":"Unforgiving","value":"unforgiving"}]},{"id":"aiModel","type":"radio","caption":"AI model for Requests","description":"Xialong only works if your subscription tier covers it.","defaultValue":"glm-4-6","options":[{"title":"GLM-4.6","value":"glm-4-6"},{"title":"Xialong","value":"xialong-v1"}]},{"id":"checkAiModel","type":"button","text":"AI Model Availability check","caption":"Run Check"}]};
   // END CORE PREFERENCES
   const formatLabels={dateFormat:'Use Date Format',timeFormat:'User Time Format',temperatureUnit:'Use Temperature Unit'};
   const preferencesKey='efd-core-preferences-v1';
@@ -637,7 +655,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
   const availabilityKey='efd-core-model-availability-v1';
   const savedAvailability=await host.storyStorage.get(availabilityKey);
   let xialongAvailability:boolean|undefined=typeof savedAvailability?.xialong==='boolean'?savedAvailability.xialong:undefined;
-  type CorePreferences={dateFormat:string;timeFormat:string;temperatureUnit:string;difficulty:string;aiModel:string};
+  type CorePreferences={displayStyle:string;dateFormat:string;timeFormat:string;temperatureUnit:string;difficulty:string;aiModel:string};
   let preferences=Object.fromEntries(corePreferences.elements.filter(element=>element.options).map(element=>{
     const value=savedPreferences?.[element.id];
     return [element.id,element.options.some(option=>option.value===value)?value:element.defaultValue];
@@ -679,8 +697,8 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
       if(!field||!field.options.some(option=>option.value===change.currentValue))throw new Error('Invalid Core format preference.');
       return queue('mutation',async()=>{
         const values={...preferences,[change.elementId]:change.currentValue};
-        // Difficulty and model are script configuration only; they are not projected into the Author's Note.
-        if(change.elementId==='aiModel'||change.elementId==='difficulty'){await host.storyStorage.set(preferencesKey,values);preferences=values;return {currentValue:change.currentValue};}
+        // Difficulty, model and display style (Core 0.46.0) are script configuration only; they are not projected into the Author's Note.
+        if(change.elementId==='aiModel'||change.elementId==='difficulty'||change.elementId==='displayStyle'){await host.storyStorage.set(preferencesKey,values);preferences=values;if(change.elementId==='displayStyle'){await settings.refresh();for(const v of openViews.values())if(v.registry?.isOpen())await v.registry.refresh();}return {currentValue:change.currentValue};}
         await permission('storyEdit');const revision=epoch,note=await host.an.get();
         const lines=note.split(/\r?\n/).filter(line=>!/^\s*(?:Use Date Format|User Time Format|Use Temperature Unit):/i.test(line));
         const body=lines.join('\n').replace(/\n+$/,'');
@@ -691,7 +709,8 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
       });
     },
     action:async(owner,id,extra)=>{if(owner===banOwner)throw new Error('Unknown Ban settings action.');if(owner===null){if(id==='buttonStyle')return toggleButtonStyle();if(id!=='checkAiModel')throw new Error('Unknown Core settings action.');return checkXialong();}return invokeModule(owner,'script.settings.action',{elementId:id,...(extra&&typeof extra==='object'?{rowId:extra.rowId,action:extra.action,value:extra.value}:{})});}
-  });
+  // Core 0.46.0: the renderer reads the Display Style on every redraw.
+  },{displayStyle:()=>preferences.displayStyle});
   settings.commit(null,settings.prepare({schemaVersion:1,scriptId:'efd-core',name:'Core',settings:preferenceDefinition()}));
   settings.commit(banOwner,settings.prepare({schemaVersion:1,scriptId:'efd-core-ban',name:'Ban',settings:banDefinition()}));
   // Script views reuse the Settings renderer; the owning script supplies navigation and one page at a time.
@@ -776,7 +795,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
       }
     },{dialogId:'EFD-Core-view-'+spec.domId,title:spec.title,navHeading:spec.navHeading??spec.title,idPrefix:'EFD-Core-view-'+spec.domId+'-',formTitle:(record:any)=>record.name,
       navigation:()=>(view.navigation??[]).map((n:any)=>({key:n.pageId,title:n.title,iconId:n.iconId})),load:pageId=>loadViewPage(view,pageId).then(()=>{}),
-      onClosed:()=>{if(openViews.get(key)===view)openViews.delete(key);},window:spec.window,
+      onClosed:()=>{if(openViews.get(key)===view)openViews.delete(key);},window:spec.window,displayStyle:()=>preferences.displayStyle,
       ...(spec.sidebar?{sidebar:{open:sidebarSection(key,spec,'story:efd-core-sidebar-'+scriptId+'-'+viewId)}}:{})});
     const first=await loadViewPage(view);
     openViews.set(key,view);await view.registry.open(first);
@@ -1568,7 +1587,7 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
     }
     if(method==='lorebook.categories')return queue('mutation',()=>host.lorebook.categories());
     if(method==='lorebook.category.read')return queue('mutation',()=>categoryRead(sender,p));
-    if(method==='core.status')return {name:'EFD-Core',version:'0.45.1',protocol:1,instanceId,capabilities:['script.register','script.settings.update','script.view','script.view.open','script.view.close','script.view.modal','script.view.window','script.view.sidebar','ui.button.register','decision','lorebook.category.read','lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','context.contribute','preferences.get','generation.events','ai.input.action','document.chapter'],subscriptions:subscriptions.size,mutations,analyses,model:preferences.aiModel};
+    if(method==='core.status')return {name:'EFD-Core',version:'0.46.0',protocol:1,instanceId,capabilities:['script.register','script.settings.update','script.view','script.view.open','script.view.close','script.view.modal','script.view.window','script.view.sidebar','ui.button.register','decision','lorebook.category.read','lorebook.suite.ensure','lorebook.suite.read','lorebook.create','lorebook.category.ensure','lorebook.remove','context.contribute','preferences.get','generation.events','ai.input.action','document.chapter'],subscriptions:subscriptions.size,mutations,analyses,model:preferences.aiModel};
     if(method==='ai.subscribe'){
       if(!phases.includes(p.phase))fail('Invalid AI phase.');const id=text(p.subscriptionId,'subscription ID');
       const key=subscriptionKey(sender,id);if(!subscriptions.has(key)&&subscriptions.size>=128)fail('Subscription limit reached.');
@@ -1733,6 +1752,6 @@ function createEfdSettingsRegistry(host:any,callbacks:{save:(owner:any,change:an
       if(!granted)host.log('EFD-Core: edit permissions not granted on load ('+missing.join(', ')+'); they are asked again when first needed.');
     }catch(error){host.log('EFD-Core permission request failed: '+errorText(error));}
   }
-  await host.hooks.register('onScriptsLoaded',async()=>{await transport.broadcast({protocol:1,type:'efd-core/available',version:'0.45.1',instanceId});void requestPermissionsUpFront();});
-  host.log('EFD-Core v0.45.1 ready. Message endpoints on efd-core-v1.');
+  await host.hooks.register('onScriptsLoaded',async()=>{await transport.broadcast({protocol:1,type:'efd-core/available',version:'0.46.0',instanceId});void requestPermissionsUpFront();});
+  host.log('EFD-Core v0.46.0 ready. Message endpoints on efd-core-v1.');
 })().catch(error=>api.v1.log('EFD-Core initialization failed: '+String(error)));

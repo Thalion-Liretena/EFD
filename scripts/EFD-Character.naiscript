@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 65cece1c-f654-4798-9be0-6dfc6bfdaf02
 name: EFD-Character
-version: 0.35.0
+version: 0.35.1
 author: EFD
 description: Character generation, protagonist sheet, combat (armour blocks on body zones, weapon and spell damage, foe Toughness, companions and summons, Outnumbered), status effects with Treat Wounds, Treat Poison and Treat Sickness using medical supplies, the Meals decision for days that end in the story, Assess Healing, skill advancement through use, import/export, attributes, skills, Text Adventure skill checks and the Skills, Status and Initiative sections of the EFD sidebar; requires EFD-Core v0.33.0 (v0.44.0 for the sidebar Status section, v0.45.0 for the Initiative section).
 memoryLimit: 32
 ---*/
-/* EFD-Character v0.35.0 - character generation, protagonist sheet, combat (armour strength on body zones, held weapons, off-hand and shields, weapon and spell damage, foe Toughness, companions, summons, Outnumbered), status effects, Treat Wounds, Treat Poison and Treat Sickness with medical supplies, Assess Healing (every wound, poisoning and sickness is its own entry with its body zone or source, treated on its own once a day; a refused treatment names medical supplies that are not carried and where they are), skill advancement, import/export, Protagonist lorebook entries, skill checks and the Skills, Status and Initiative sections of the EFD sidebar; status effects, the fight and skill progress follow undo and redo. Requires EFD-Core v0.33.0 (v0.37.0 for the Meals decision, v0.38.0 for the sidebar, v0.44.0 for icon Treat buttons, v0.45.0 for an Initiative section shown only during a fight). */
+/* EFD-Character v0.35.1 - character generation, protagonist sheet, combat (armour strength on body zones, held weapons, off-hand and shields, weapon and spell damage, foe Toughness, companions, summons, Outnumbered), status effects, Treat Wounds, Treat Poison and Treat Sickness with medical supplies, Assess Healing (every wound, poisoning and sickness is its own entry with its body zone or source, treated on its own once a day; a refused treatment names medical supplies that are not carried and where they are), skill advancement, import/export, Protagonist lorebook entries, skill checks and the Skills, Status and Initiative sections of the EFD sidebar; status effects, the fight and skill progress follow undo and redo. Requires EFD-Core v0.33.0 (v0.37.0 for the Meals decision, v0.38.0 for the sidebar, v0.44.0 for icon Treat buttons, v0.45.0 for an Initiative section shown only during a fight). */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.35.0',STORAGE_KEY='efd-character-v1';
+  const VERSION='0.35.1',STORAGE_KEY='efd-character-v1';
   // The sidebar Initiative section (v0.31.0) waits for the Core registration; persist() may run before it.
   let initiativeReady=false,initiativeQueued=false;
 
@@ -518,10 +518,10 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     lines.push('Attributes: '+ATTRIBUTES.map(a=>a.name+' '+p.attributes[a.id]+' ('+ATTRIBUTE_LEVELS[p.attributes[a.id]-1]+')').join(', '));
     lines.push('Skills: '+SKILLS.map(s=>s.name+' '+level(s.id)+' ('+LEVELS[level(s.id)]+')').join(', '));
     const condition=conditionText();if(condition)lines.push('',condition);
-    return '[Protagonist:\n'+lines.join('\n')+'\n]';
+    return '[ Protagonist:\n'+lines.join('\n')+'\n]';
   }
-  const attributesText=()=>'[Attributes: the protagonist\'s attributes range from 1 to 5: '+ATTRIBUTE_LEVELS.map((l,i)=>(i+1)+' '+l).join(', ')+'.\n'+ATTRIBUTES.map(a=>a.name+': '+a.description).join('\n')+'\n]';
-  const skillsText=()=>'[Skills: the protagonist\'s skill levels range from 0 (Untrained) to 5 (Master): '+LEVELS.map((l,i)=>i+' '+l).join(', ')+'. Each skill uses the attribute in brackets.\n'+SKILLS.map(s=>s.name+' ('+attributeName(s.attribute)+'): '+s.definition).join('\n')+'\n]';
+  const attributesText=()=>'[ Attributes: the protagonist\'s attributes range from 1 to 5: '+ATTRIBUTE_LEVELS.map((l,i)=>(i+1)+' '+l).join(', ')+'.\n'+ATTRIBUTES.map(a=>a.name+': '+a.description).join('\n')+'\n]';
+  const skillsText=()=>'[ Skills: the protagonist\'s skill levels range from 0 (Untrained) to 5 (Master): '+LEVELS.map((l,i)=>i+' '+l).join(', ')+'. Each skill uses the attribute in brackets.\n'+SKILLS.map(s=>s.name+' ('+attributeName(s.attribute)+'): '+s.definition).join('\n')+'\n]';
   const entryIds:Record<string,string>={};
   let syncTail=Promise.resolve(),warnedManualEdit=false;
   async function findEntries(){
