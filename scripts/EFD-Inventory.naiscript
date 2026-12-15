@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 654d6687-1edf-4ae5-836d-0c035a2b7bb0
 name: EFD-Inventory
-version: 0.26.1
+version: 0.27.0
 author: EFD
 description: Armour (light or heavy, body zones, strength, condition, one piece per zone), weapons with grips, Wield and Sheathe, masterwork or magic arms and armour for combat, coin purse, rations refilled from Food and Drink items, worn, dropped and stored items and custom containers for EFD, projected into the always-on Inventory lorebook entry, plus Fetch transaction (buying, selling and giving, with items marked to sell) and Fetch mending offer for selected story text, Repair with a Crafting check and fares for EFD-Base Fast Travel and found items from EFD-Dungeons; requires EFD-Core v0.44.0.
 memoryLimit: 32
 ---*/
-/* EFD-Inventory v0.26.1 - armor (light/heavy, body zones, strength, condition, one piece per zone), weapons with grips, Wield and Sheathe, masterwork/magic arms and armor for combat, coin purse, rations with Food and Drink items to refill them, worn, dropped and stored items and custom containers, projected into the always-on Inventory lorebook entry, Fetch transaction (with items marked to sell) and Fetch mending offer for selected story text, and Repair with a Crafting check. Requires EFD-Core v0.25.0 (v0.43.0 to sheathe weapons on a new chapter, v0.44.0 for icon buttons). */
+/* EFD-Inventory v0.27.0 - armor (light/heavy, body zones, strength, condition, one piece per zone), weapons with grips, Wield and Sheathe, masterwork/magic arms and armor for combat, coin purse, rations with Food and Drink items to refill them, worn, dropped and stored items and custom containers, projected into the always-on Inventory lorebook entry, Fetch transaction (with items marked to sell) and Fetch mending offer for selected story text, and Repair with a Crafting check. Medical supplies out of reach are named to EFD-Character so it can say where they are. Requires EFD-Core v0.25.0 (v0.43.0 to sheathe weapons on a new chapter, v0.44.0 for icon buttons). */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.26.1',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
+  const VERSION='0.27.0',STORAGE_KEY='efd-inventory-v1',ENTRY_NAME='Inventory',VIEW='inventory';
   // BEGIN ITEM TYPES
   // EFD item types (v0.24.0 of EFD-Inventory, Christian 2026-12-12): the one list of item types and their guide for the AI.
   // The build splices this file between the ITEM TYPES markers of EFD-Inventory and EFD-Dungeons; edit it here only.
@@ -1490,6 +1490,14 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   const carriedLight=()=>state.items.some((it:any)=>it.type==='light'&&!it.dropped&&rootPlace(it)==='worn');
   // Medical supplies carried on the body (v0.21.0), for Treat Wounds and Treat Poison in EFD-Character.
   const carriedMedical=()=>state.items.filter((it:any)=>it.type==='medical'&&!it.dropped&&rootPlace(it)==='worn').slice(0,30).map((it:any)=>({id:it.id,name:it.name,count:it.count,treats:treatsOf(it)}));
+  // v0.27.0 (Christian 2026-12-14, salve in a bag not accepted): Medical items that are not carried, with where they are,
+  // so EFD-Character can say "Small Salve Pot is on Unassigned (in Satchel): move it or its container to Worn".
+  const PLACE_NAMES:Record<string,string>={unassigned:'Unassigned',stored:'Stored',worn:'Worn'};
+  const topContainer=(it:any)=>{let cursor=it,top:any=null;const seen=new Set<string>();while(!PLACES.includes(cursor.location)&&!seen.has(cursor.id)){seen.add(cursor.id);cursor=item(cursor.location);if(!cursor)return null;top=cursor;}return top;};
+  const medicalWhere=(it:any)=>{const top=topContainer(it),root=rootPlace(it);
+    if(it.dropped)return {place:'Dropped'};
+    return {place:PLACE_NAMES[root]??'Unassigned',...(top?{container:top.name}:{})};};
+  const medicalAway=()=>state.items.filter((it:any)=>it.type==='medical'&&(it.dropped||rootPlace(it)!=='worn')).slice(0,30).map((it:any)=>({id:it.id,name:it.name,count:it.count,treats:treatsOf(it),...medicalWhere(it)}));
   // Worn armour and carried weapons (v0.22.0) for EFD-Character's hits, armour blocks, magic penalty and weapon damage.
   // Only armour worn directly on the body counts (not in a bag, not dropped), outermost layer first.
   const LAYER_RANK:Record<string,number>={outer:0,middle:1,under:2};
@@ -1498,7 +1506,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     .map((it:any)=>({id:it.id,name:it.name,weight:it.weight,covers:covers(it),condition:it.condition,layer:it.layer??'middle',strength:armorStrength(it),masterwork:it.masterwork===true,magic:it.magic===true}));
   const carriedWeapons=()=>state.items.filter((it:any)=>it.type==='weapon'&&!it.dropped&&!droppedAncestor(it)&&rootPlace(it)==='worn').slice(0,20)
     .map((it:any)=>({id:it.id,name:it.name,masterwork:it.masterwork===true,magic:it.magic===true,grip:it.grip??'one-handed',...(it.wielded?{wielded:it.wielded}:{})}));
-  const statusPacket=()=>({type:'efd-inventory/status',protocol:1,available:true,version:VERSION,light:carriedLight(),medical:carriedMedical(),armor:wornArmor(),weapons:carriedWeapons(),startingEquipment:state.startingEquipment,rations:clone(state.rations),max:{food:rationMax('food'),water:rationMax('water')}});
+  const statusPacket=()=>({type:'efd-inventory/status',protocol:1,available:true,version:VERSION,light:carriedLight(),medical:carriedMedical(),medicalAway:medicalAway(),armor:wornArmor(),weapons:carriedWeapons(),startingEquipment:state.startingEquipment,rations:clone(state.rations),max:{food:rationMax('food'),water:rationMax('water')}});
   // Kit size and the minimum of everyday belongings in the bag; the prompt and the validation share them.
   // v0.18.0 (Christian 2026-12-08): the AI answers in slots. Layers come from the slot, containers hold their contents
   // directly (no ids or location links), and a failed check is asked once more with the reason.

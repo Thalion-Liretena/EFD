@@ -2,7 +2,7 @@
 
 # Echoes of the First Dawn (public beta)
 
-**EFD 0.4.0 — Sidebar Extension Update** (2026-12-13). What changed between versions is in the [changelog](CHANGELOG.md).
+**EFD 0.5.0 — Wound Care Update** (2026-12-15). What changed between versions is in the [changelog](CHANGELOG.md).
 
 Echoes of the First Dawn (EFD) is a narrative RPG suite for NovelAI, set on Iskara, the grimdark continent of *The Black Inheritance*. You travel Iskara on a tile map, with a real clock, day and night, seasons and weather. When you camp, explore, visit a place, enter a dungeon or meet someone on the road, the suite hands the scene to the NovelAI story with everything the AI needs to know: where you are, what time it is, what the weather does and what just happened.
 
@@ -20,6 +20,7 @@ This is a **beta**. Expect rough edges, and keep backups of stories you care abo
 - [Installation](#installation)
 - [Updating an existing story](#updating-an-existing-story)
 - [Getting started](#getting-started)
+- [Choosing where to start](#choosing-where-to-start): an introduction to each nation
 - [The toolbar](#the-toolbar)
 - [The EFD sidebar](#the-efd-sidebar)
 - [Decisions](#decisions)
@@ -124,11 +125,128 @@ When the CHANGELOG says the system prompt changed, copy it into the story's sett
 ## Getting started
 
 1. **Create your character.** A new story opens a *Character Generation* dialog. Press **Character Generator**, choose a race (it sets your starting attributes and skills), fill in your name, sex, age and the rest, and spend your free points: 5 attribute points and 12 skill points.
-2. **Choose a starting region** on the **Confirm Character** page, and press **Generate Starting Equipment** if you want the AI to dress and equip you (clothing, a bag with belongings, a weapon, 10 silver, 10 copper and two days of food and water; coins and rations stop at your purse and ration limits).
+2. **Choose a starting region** on the **Confirm Character** page (see [Choosing where to start](#choosing-where-to-start) for an introduction to each nation), and press **Generate Starting Equipment** if you want the AI to dress and equip you (clothing, a bag with belongings, a weapon, 10 silver, 10 copper and two days of food and water; coins and rations stop at your purse and ration limits).
 3. **Confirm Character.** You are placed next to a random settlement of your starting region, the character sheet closes and the map opens.
 4. On the map, travel, or press **Visit...** or **Explore** to step into the story. From there you play in the story as usual, and the suite keeps the clock, weather and your situation up to date in the Author's Note.
 
 For skill checks, play in **Text Adventure** mode (see [Skill checks](#skill-checks)).
+
+## Choosing where to start
+
+Iskara has twelve nations, and where you start sets the tone of your first chapters: the landscape and weather you travel through, the people you meet, the laws that can catch you and the troubles that come looking for you. On the **Confirm Character** page, **Select Region** lists every region as *Nation, Region*. You start next to a random settlement of the region you pick.
+
+Every nation is grim in its own way. If you are unsure, the Weirlands, Old Veyrmark and the Lantern League make the gentlest start: temperate country, mostly Human towns and dangers that are easy to read. The full sheets are in the Lorebook under **Nations**, with more on each region under **Regions**.
+
+| Nation | Where | Climate | Feels like |
+| --- | --- | --- | --- |
+| [Old Veyrmark](#old-veyrmark) | inland west | four seasons, snowy winters | a decaying kingdom where everything is for sale |
+| [Weirlands](#weirlands) | central | warm summers, cold winters, spring floods | a river commonwealth living by its levees |
+| [Lantern League](#lantern-league) | western coast and isles | cool, rainy, windy | trading ports, pirates and slave markets |
+| [Iron Dominion](#iron-dominion) | southwest | warm, dry winters, stormy summers | a theocracy of inquisitors and templars |
+| [Havenreach](#havenreach) | southwest | hot, wet and dry seasons | a lawless refuge for fugitives |
+| [Court of the Unburied](#court-of-the-unburied) | south-central | hot and humid | a rainforest realm ruled by the lucid dead |
+| [Wellmark Compact](#wellmark-compact) | southern desert | scorching days, cold nights | guild oases and caravan roads |
+| [Swordmark](#swordmark) | east-central uplands | hot summers, cold winters | a frontier of forts and garrisons |
+| [Longroad Confederacy](#longroad-confederacy) | eastern steppe | hot, dry summers, cold winters | horse clans, raiders and toll fords |
+| [Serathine Empire](#serathine-empire) | east | hot, humid summers, mild winters | an old, decadent empire of tribute and intrigue |
+| [Elder Holds](#elder-holds) | far north | long, severe winters | Dwarf holds, pine forests and tundra |
+| [Deep Accord](#deep-accord) | underground | set by depth and hot springs | caverns of Deep Dwarfs, Drow and Night Goblins |
+
+### Old Veyrmark
+
+*A crown for sale.* An elective monarchy in the forested basin of the River Veyr, with heath moors and peat bogs to the north and dry quarry hills to the south. Once the great Human realm of the west, it has lost a third of its land to the Weirlands and its south to the Iron Dominion, and its queen now borrows to pay her garrisons. Lords pocket the watch pay, so villages hang the names of the missing on shrine doors, and gatekeepers charge strangers an unofficial toll.
+
+- **Capital:** Dunmere. **Regions:** Crown Basin, Sallow Moors, Ashbarrow Hills.
+- **People:** Temperate Humans, Stout Halflings and Bugbears; Hill Dwarfs and Lightfoot Halflings in the south.
+- **Good for:** a classic low-fantasy start with four seasons, corrupt nobles, bought pardons and monsters where the watch should be.
+
+### Weirlands
+
+*Ruled by the flood.* A river commonwealth of town assemblies on the Venn and its tributaries, across the floodplains, prairie and mixed forest of central Iskara. Every spring the snowmelt tests the levees, and the towns that keep the largest levees can flood the poorer Reedwash to save their fields. Monsters shelter in drowned ruins and come out as the water falls. Royalists want reunion with Old Veyrmark, and Longroad riders raid the eastern frontier.
+
+- **Capital:** Sluicehall. **Regions:** Venn Basin, Reedwash, Eastreach Prairie, Alderbelt.
+- **People:** Temperate Humans in the river towns, Centaurs on the prairie, Bugbears in the forests, Lightfoot Halflings in the Reedwash.
+- **Good for:** an easy first story: farmland, ferries, village politics and fair grain measures, with trouble on the rivers and the prairie edge.
+
+### Lantern League
+
+*Lanterns in every window.* A loose league of chartered port cities on the western coast and the Breakwater Isles, with rocky headlands, windswept heath and bog roads inland. Families light lanterns for overdue crews; storms close the harbours, sea monsters follow the fishing fleets and pirates raid the coast. The League's contracts are trusted abroad, but its docks run on enslaved labour, and a captive condemned in one port may be sold in the next.
+
+- **Capital:** Wickhaven. **Regions:** Lantern Coast, Breakwater Isles, Blackreed Heath.
+- **People:** Temperate Humans in the ports; Stout Halflings, Bugbears and Goblins inland.
+- **Good for:** sailors, merchants, smugglers and pirate hunters, in a damp, stormy land.
+
+### Iron Dominion
+
+*Faith with an iron hand.* A clerical theocracy in the Redwater and Venn valleys of the southwest, with dry uplands and wooded foothills. It broke from Old Veyrmark in a bloody revolt two centuries ago and banned magic. Inquisitors hunt heresy and forbidden magic, templars with warrants can enter any home, and temple courts flog, hang or burn. **Only Humans may settle here;** other visitors need permits, and Tieflings are often denied even that. Drought drives monsters to the wells, and summer storms flood the villages.
+
+- **Capital:** Caldris. **Regions:** Redwater Vale, Cinder Hills, Crownward March, Lower Redwater.
+- **People:** Temperate Humans.
+- **Good for:** Human characters who want a tense, paranoid start: hiding magic, a secret faith, or serving the Sanctuary. Non-Humans and spellcasters start in real danger.
+
+### Havenreach
+
+*Open gates, no protection.* A loose republic of river settlements in the hot southwest, where seasonal forests and savanna surround the lower Venn and the river meets the sea in the Drowned Verge. Refugees founded it, and its gates still open to fugitives. Guests are safe while their hosts can defend them, but the law reaches little further than Farbank's river gates: strongmen seize boats and stores, stolen goods are sold openly, cults recruit in lonely camps, and feral dead come over the eastern border.
+
+- **Capital:** Farbank. **Regions:** Confluence Reach, Drowned Verge, Embergrass.
+- **People:** Tropical Humans and Goblins in the river towns; Light Centaurs and Steppe Orcs on the savanna.
+- **Good for:** outlaws, refugees and anyone running from their past; a hard, lawless start where your sword is your only right.
+
+### Court of the Unburied
+
+*The dead still hold office.* An ancestral oligarchy in the flooded rainforests of south-central Iskara, where braided rivers run through swamps to the southern coast. Lucid dead ancestors testify, own estates and sit in court, and the living recount the news to them at meals. Floods spoil stores and drown roads, and feral undead fill abandoned villages. Its neighbours fear it and keep a cold war on both borders.
+
+- **Capital:** Veyrun. **Regions:** Blackwater Basin, Mossvault, Siltmouth.
+- **People:** Wood Elves, Goblins and Water Lizardfolk, living and lucid undead alike.
+- **Good for:** an eerie, unusual start among ancient ruins, inheritance feuds and ghosts with long memories.
+
+### Wellmark Compact
+
+*Water is wealth.* A guild commonwealth of walled oases on the caravan roads of the southern desert, fed by buried channels from the foothills. Guild seals grant votes, water and work, and water skips the plots of those in debt. Caravanserais greet travellers with water and honest scales, but debts follow you from well to well. Off the guarded roads, bandits and monsters wait, and the Scar Rim holds the ruins of an ancient city around the site of a failed ritual.
+
+- **Capital:** Brasswell. **Regions:** Chain of Wells, Thorn Barrens, Scar Rim.
+- **People:** Desert Humans in the oasis towns, Land Lizardfolk in the barrens.
+- **Good for:** caravan guards, traders and ruin explorers; a survival start where water and rations matter.
+
+### Swordmark
+
+*Held by the sword.* A military protectorate in the rocky uplands of east-central Iskara, between the northern steppe and the southern desert, with irrigated valleys of palm groves. Serathine crusaders took these lands from the Orcs eight centuries ago, and their garrisons still hold them. Military service earns farmland, deserters are staked, and villages struck from the defence rolls lose their escorts. Drought drains the wells, and Longroad clans still claim the land.
+
+- **Capital:** Cairnwatch. **Regions:** Redstone Pass, Serewater Vale, Flint Heights, Dryward.
+- **People:** Desert Humans in valleys and well towns; Mountain Orcs and Stone Giantkin in the uplands.
+- **Good for:** soldiers, mercenaries and caravan escorts; a frontier start full of raids, bandits and divided loyalties.
+
+### Longroad Confederacy
+
+*The routes are older than writing.* A confederacy of clans on the dry steppe and river fords of eastern Iskara, held together by passage oaths and a seasonal council. Herds crowd around guarded wells in drought, and monsters follow the migrations. Some Orc chiefs collect tribute from Goblin ferry towns through Hobgoblin captains, and some shelter slave hunters. Caravaners pay the riders to cross the same country safely that border farmers say they raid.
+
+- **Capital:** Khar Ford (the council's seasonal seat). **Regions:** Redgrass Steppe, Reedbank Reach, Westgrass.
+- **People:** Steppe Orcs, Light and Heavy Centaurs, Goblins and Hobgoblins.
+- **Good for:** Orc, Centaur and Goblin characters, riders and nomads; a wide, open start with raids and clan politics.
+
+### Serathine Empire
+
+*Gold leaf and kneeling survivors.* One of Iskara's oldest Human realms, in the east: broad rivers, wooded hills, coastal marshes and a rainforest frontier, with snow on the high Lacquer Hills. A hereditary empress rules through provincial elites, holds their heirs as wards and sells pardons. Its roads are well guarded, but tribute is owed even after a failed harvest, and debtors can be enslaved. Storm surges flood the coast each late summer.
+
+- **Capital:** Selukar. **Regions:** Pearl Delta, Lacquer Hills, Reed Coast, Rainward March.
+- **People:** Subtropical Humans, Stout Halflings, High Elves, Goblins and Water Lizardfolk.
+- **Good for:** courtly intrigue, merchants and High Elf characters; a rich, many-peopled start with cruel politics.
+
+### Elder Holds
+
+*The gates close with the first snow.* A federation of mountain holds in the far north, from glacial valleys and high ridges down to boreal forest, peat and coastal tundra. Winters are long and severe, avalanches bury the supply roads, and monster tribes occupy fallen holds. The holds swore an oath to shelter refugees, but only up to their quotas. Its runework and steel tools are prized across Iskara.
+
+- **Capital:** Highgate. **Regions:** Hearthrange, Splitpine Valleys, Blackfir Basin, Rime Verge.
+- **People:** Mountain Dwarfs, Mountain Orcs, Cold-Region Humans and Frost Giantkin.
+- **Good for:** Dwarf, Orc and Giantkin characters and anyone who wants a harsh winter survival start.
+
+### Deep Accord
+
+*A world without sky.* A confederacy of cavern settlements entirely underground, linked by dry galleries, hot springs, fungus beds and underground rivers. You start on the **underground map**. Deep Dwarfs control the air shafts and cut off clans who do not pay their air debts; Drow nobles hold cruel feasts and stage betrayals for sport; Night Goblin guides post false refuge signs. Collapses choke the shafts, and sealing a monster breach can strand a whole settlement.
+
+- **Capital:** Three Locks. **Regions:** Ventward, Gloamvault, Spore Warrens, Drowned Ways.
+- **People:** Deep Dwarfs, Drow, Night Goblins and Water Lizardfolk; a few Tieflings in Vesperhold.
+- **Good for:** Drow, Deep Dwarf and Night Goblin characters and experienced players who want the strangest, most dangerous start.
 
 ## The toolbar
 
@@ -373,16 +491,16 @@ Every level of a negative effect is −1 on all skill checks.
 | Effect | Comes from | Goes away |
 | --- | --- | --- |
 | Thirsty, Hungry (1–3) | A midnight without water or food. | Drinking or eating. |
-| Wounded (up to 1 + Constitution) | A blow your armour doesn't stop, a significant wound in the story (the AI is asked after each response), traps, a backfiring spell. One wound too many makes you **Incapacitated**. | Treat Wounds (once a day, uses medical supplies), a nightly recovery roll, **Assess Healing**. |
+| Wounded (up to 1 + Constitution) | A blow your armour doesn't stop, a significant wound in the story (the AI is asked after each response), traps, a backfiring spell. One wound too many makes you **Incapacitated**. | Treat Wounds (once a day for each wound, uses medical supplies), a nightly recovery roll for each wound, **Assess Healing**. |
 | Exhausted (1–3) | 24 hours awake without 6 hours of sleep. | 6 hours of sleep in one stretch, restoring magic (**Assess Healing**). Waking for up to an hour (an encounter in the night camp, an alarm) doesn't break the stretch when you sleep on: Continue journey after a night encounter still makes a full night. |
-| Sick (1–3) | Untreated wounds that fester. | Treat Sickness (once a day, uses medical supplies), the nightly recovery roll, **Assess Healing**. |
-| Poisoned (1–3) | Poison in the story, traps. | Treat Poison (once a day, uses medical supplies), the nightly recovery roll, **Assess Healing**. |
+| Sick (1–3) | Untreated wounds that fester. | Treat Sickness (once a day for each sickness, uses medical supplies), the nightly recovery roll, **Assess Healing**. |
+| Poisoned (1–3) | Poison in the story, traps. | Treat Poison (once a day for each poisoning, uses medical supplies), the nightly recovery roll, **Assess Healing**. |
 | Well Rested (+1) | A full night's sleep in a settlement. | The next midnight. |
 | Incapacitated | Too many wounds. No skill checks, no travel. | Any wound healing. |
 
 ### Treating with medical supplies
 
-**Treat Wounds**, **Treat Poison** and **Treat Sickness** are Medicine checks you can try once a day each. Each one needs medical supplies that fit. You must carry them, on your body or in a bag you wear. Items that are stored or dropped don't count.
+**Treat Wounds**, **Treat Poison** and **Treat Sickness** are Medicine checks. Every hit is its own wound with the body zone it struck, and every poisoning and festering wound is its own entry, so you can try each treatment **once a day for each wound, poisoning or sickness**. With more than one untreated entry, the dialog first asks which one to treat (for example "Torso 2 (Bandit A)" or "Left leg 1 (Wolf)"); a success lowers that wound by 1, a critical success by 2. The Status row lists your wounds and which were treated today, and at midnight each one rolls its own recovery: an untreated wound that fails badly festers into its own sickness. Each one needs medical supplies that fit. You must carry them, on your body or in a bag you wear. Items that are stored, dropped or on Unassigned don't count. A greyed-out button says why in its status row, and it names supplies you own but don't carry and where they are.
 
 - Every **Medical** item in the Inventory says what it **treats**: wounds (bandages, salves, splints), poison (antidotes) or sickness (fever remedies, tonics). A bandage never treats poison.
 - A Treat button is greyed out while you carry nothing that fits, or when EFD-Inventory is not installed.
@@ -489,7 +607,9 @@ The **Relationships** button opens these sheets:
 - **History**: every change, with date, place and reason.
 - **Import / Export**.
 
-You can also select a name or passage in the story, right-click and choose **Review Relationships**. A name without a bond creates the bond directly.
+You can also select a name or passage in the story, right-click and choose **Review Relationships**. A name without a bond creates the bond directly. A first name alone works too: if the story uses one Lorebook person's full name (for example "Nara Pike" when you select "Nara"), the bond takes that name and links their sheet. Your own character's name never creates a bond.
+
+The AI writes bond descriptions only from what the story shows, so a new bond's description can be short. Add anything it left out with **Edit**.
 
 ![The Add Bond page of the Relationships dialog](images/relationships-add-bond.png)
 

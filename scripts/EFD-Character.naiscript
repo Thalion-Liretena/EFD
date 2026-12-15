@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 65cece1c-f654-4798-9be0-6dfc6bfdaf02
 name: EFD-Character
-version: 0.33.0
+version: 0.35.0
 author: EFD
 description: Character generation, protagonist sheet, combat (armour blocks on body zones, weapon and spell damage, foe Toughness, companions and summons, Outnumbered), status effects with Treat Wounds, Treat Poison and Treat Sickness using medical supplies, the Meals decision for days that end in the story, Assess Healing, skill advancement through use, import/export, attributes, skills, Text Adventure skill checks and the Skills, Status and Initiative sections of the EFD sidebar; requires EFD-Core v0.33.0 (v0.44.0 for the sidebar Status section, v0.45.0 for the Initiative section).
 memoryLimit: 32
 ---*/
-/* EFD-Character v0.33.0 - character generation, protagonist sheet, combat (armour strength on body zones, held weapons, off-hand and shields, weapon and spell damage, foe Toughness, companions, summons, Outnumbered), status effects, Treat Wounds, Treat Poison and Treat Sickness with medical supplies, Assess Healing, skill advancement, import/export, Protagonist lorebook entries, skill checks and the Skills, Status and Initiative sections of the EFD sidebar; status effects, the fight and skill progress follow undo and redo. Requires EFD-Core v0.33.0 (v0.37.0 for the Meals decision, v0.38.0 for the sidebar, v0.44.0 for icon Treat buttons, v0.45.0 for an Initiative section shown only during a fight). */
+/* EFD-Character v0.35.0 - character generation, protagonist sheet, combat (armour strength on body zones, held weapons, off-hand and shields, weapon and spell damage, foe Toughness, companions, summons, Outnumbered), status effects, Treat Wounds, Treat Poison and Treat Sickness with medical supplies, Assess Healing (every wound, poisoning and sickness is its own entry with its body zone or source, treated on its own once a day; a refused treatment names medical supplies that are not carried and where they are), skill advancement, import/export, Protagonist lorebook entries, skill checks and the Skills, Status and Initiative sections of the EFD sidebar; status effects, the fight and skill progress follow undo and redo. Requires EFD-Core v0.33.0 (v0.37.0 for the Meals decision, v0.38.0 for the sidebar, v0.44.0 for icon Treat buttons, v0.45.0 for an Initiative section shown only during a fight). */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -245,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.33.0',STORAGE_KEY='efd-character-v1';
+  const VERSION='0.35.0',STORAGE_KEY='efd-character-v1';
   // The sidebar Initiative section (v0.31.0) waits for the Core registration; persist() may run before it.
   let initiativeReady=false,initiativeQueued=false;
 
@@ -331,10 +331,10 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   const STATUS_EFFECTS=[
     {id:'thirsty',name:'Thirsty',description:'Each day without drinking raises Thirsty by 1. At midnight the character drinks one day of water from EFD-Inventory if nothing was drunk that day. Drinking removes Thirsty completely.'},
     {id:'hungry',name:'Hungry',description:'Each day without eating raises Hungry by 1. At midnight the character eats one day of food from EFD-Inventory if nothing was eaten that day. Eating removes Hungry completely.'},
-    {id:'wounded',name:'Wounded',description:'Each significant wound in the story raises Wounded by 1, up to 1 + Constitution; a wound beyond that leaves the character incapacitated. Treat Wounds (a Medicine check, once a day, using up one carried medical item that treats wounds) removes 1 level, 2 on a critical success. Every midnight a Constitution recovery roll (3d6 + Constitution, 13 or more) removes 1 level.'},
+    {id:'wounded',name:'Wounded',description:'Each hit is a wound on a body zone that raises Wounded by its points, up to 1 + Constitution; a wound beyond that leaves the character incapacitated. Treat Wounds (a Medicine check, once a day for each wound, using up one carried medical item that treats wounds) lowers the chosen wound by 1, 2 on a critical success. Every midnight each wound gets a Constitution recovery roll (3d6 + Constitution, 13 or more) that lowers it by 1.'},
     {id:'exhausted',name:'Exhausted',description:'Every 24 hours without 6 hours of sleep in one stretch raise Exhausted by 1. Sleeping 6 hours in one stretch removes it.'},
-    {id:'sick',name:'Sick',description:'Festering wounds: when the midnight recovery roll for wounds that were not treated that day ends at 8 or less, Sick rises by 1. Treat Sickness (a Medicine check, once a day, using up one carried medical item that treats sickness) removes 1 level, 2 on a critical success. Every midnight a Constitution recovery roll (3d6 + Constitution, 13 or more) removes 1 level.'},
-    {id:'poisoned',name:'Poisoned',description:'Each poisoning in the story raises Poisoned by 1. Treat Poison (a Medicine check, once a day, using up one carried medical item that treats poison) removes 1 level, 2 on a critical success. Every midnight a Constitution recovery roll (3d6 + Constitution, 13 or more) removes 1 level.'}
+    {id:'sick',name:'Sick',description:'Festering wounds: when the midnight recovery roll of a wound that was not treated that day ends at 8 or less, Sick rises by 1. Treat Sickness (a Medicine check, once a day for each sickness, using up one carried medical item that treats sickness) lowers the chosen sickness by 1, 2 on a critical success. Every midnight each sickness gets a Constitution recovery roll (3d6 + Constitution, 13 or more) that lowers it by 1.'},
+    {id:'poisoned',name:'Poisoned',description:'Each poisoning in the story raises Poisoned by 1. Treat Poison (a Medicine check, once a day for each poisoning, using up one carried medical item that treats poison) lowers the chosen poisoning by 1, 2 on a critical success. Every midnight each poisoning gets a Constitution recovery roll (3d6 + Constitution, 13 or more) that lowers it by 1.'}
   ];
   const WELL_RESTED_TEXT='Six hours of sleep in one stretch in a settlement. +1 on skill checks until the next midnight.';
   const INCAPACITATED_TEXT='A wound beyond the Wounded maximum left the character unconscious or unable to act. Skill checks and map travel are blocked until a wound level heals.';
@@ -388,8 +388,55 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // minutes awake since the last full sleep, and the recent post-response answers (so a retry can replace one).
   function defaultStatus(){
     return {levels:Object.fromEntries(STATUS_EFFECTS.map(e=>[e.id,0])) as Record<string,number>,wellRested:false,incapacitated:false,
-      today:{ate:false,drank:false,woundsTreated:false,poisonTreated:false,sicknessTreated:false},awake:0,sleeps:0,sleepRun:{minutes:0,bed:false,gap:0,counted:false},narrative:[] as any[],healed:[] as string[],meals:[] as {date:string;ate:boolean;drank:boolean;companions:number}[]};
+      today:{ate:false,drank:false,woundsTreated:false,poisonTreated:false,sicknessTreated:false},awake:0,sleeps:0,sleepRun:{minutes:0,bed:false,gap:0,counted:false},narrative:[] as any[],healed:[] as string[],meals:[] as {date:string;ate:boolean;drank:boolean;companions:number}[],
+      ailments:{wounded:[],poisoned:[],sick:[]} as Record<string,Ailment[]>,nextAilment:1};
   }
+  // ---------- Separate wounds, poisonings and sicknesses (v0.35.0, Christian 2026-12-15) ----------
+  // Every hit is one wound entry with its body zone, source and level (its points); every poisoning and every festering
+  // wound is one entry too. levels[effect] stays the sum and the authority: code that changes a level directly is
+  // followed by reconcileAilments, which adds an entry without a zone for a missing level and trims the newest entries
+  // for a level too many (undo, retries, Cheats). Each entry can be treated once a day.
+  type Ailment={id:string,level:number,zone:string,source:string,treated:boolean};
+  const AILING=['wounded','poisoned','sick'];
+  function reconcileAilments(status:any){
+    if(!isObject(status.ailments))status.ailments={};
+    if(!Number.isInteger(status.nextAilment)||status.nextAilment<1)status.nextAilment=1;
+    for(const id of AILING){
+      const list:Ailment[]=(Array.isArray(status.ailments[id])?status.ailments[id]:[]).filter((a:any)=>isObject(a)&&typeof a.id==='string'&&Number.isInteger(a.level)&&a.level>0).slice(0,40)
+        .map((a:any)=>({id:a.id.slice(0,20),level:a.level,zone:typeof a.zone==='string'?a.zone.slice(0,40):'',source:typeof a.source==='string'?a.source.slice(0,80):'',treated:a.treated===true}));
+      const target=Math.max(0,status.levels[id]??0);let sum=list.reduce((n,a)=>n+a.level,0);
+      if(sum<target){list.push({id:'a'+(status.nextAilment++),level:target-sum,zone:'',source:'',treated:false});sum=target;}
+      while(sum>target&&list.length){const last=list[list.length-1];last.level--;sum--;if(!last.level)list.pop();}
+      status.ailments[id]=list;
+    }
+    return status;
+  }
+  const ailments=(id:string):Ailment[]=>reconcileAilments(state.status).ailments[id];
+  // Adds one entry of `level` (already capped by the caller) and raises the effect's level.
+  function addAilment(id:string,level:number,zone='',source=''){
+    if(level<=0)return;const s=state.status;ailments(id);
+    s.ailments[id].push({id:'a'+(s.nextAilment++),level,zone,source,treated:false});s.levels[id]+=level;
+  }
+  // Lowers one entry by n (it goes at 0) and the effect's level with it; returns the levels removed.
+  function lowerAilment(id:string,entryId:string,n:number){
+    const s=state.status,list=ailments(id),entry=list.find(a=>a.id===entryId);if(!entry||n<=0)return 0;
+    const by=Math.min(n,entry.level);entry.level-=by;s.levels[id]=Math.max(0,s.levels[id]-by);
+    if(!entry.level)s.ailments[id]=list.filter(a=>a!==entry);
+    if(id==='wounded'&&by)s.incapacitated=false;
+    return by;
+  }
+  // Lowers an effect by n, the worst entries first (healing in the story).
+  function lowerWorst(id:string,n:number){let left=n;while(left>0){const list=ailments(id);if(!list.length)break;const worst=list.reduce((a,b)=>b.level>a.level?b:a);left-=lowerAilment(id,worst.id,left);}}
+  // Status rows: " Now: Torso 2 (Bandit A), treated today; Left leg 1."
+  const ailmentList=(id:string)=>AILING.includes(id)&&ailments(id).length?' Now: '+ailments(id).map(a=>ailmentLabel(id,a)+(a.treated?', treated today':'')).join('; ')+'.':'';
+  const capital=(t:string)=>t?t[0].toUpperCase()+t.slice(1):t;
+  // "Torso 2 (Bandit A)", "Spider bite 1", "Festering torso wound 1".
+  function ailmentLabel(id:string,a:Ailment){
+    if(id==='wounded')return capital(a.zone||'unknown place')+' '+a.level+(a.source?' ('+a.source+')':'');
+    return capital(a.source||(id==='poisoned'?'poison':'sickness'))+' '+a.level;
+  }
+  // Condition line detail: only when an entry has a zone or source.
+  function ailmentDetail(id:string){const list=ailments(id);return list.some(a=>a.zone||a.source)?' ('+list.map(a=>id==='wounded'?(a.zone||'unknown place')+' '+a.level:(a.source||(id==='poisoned'?'poison':'sickness'))+' '+a.level).join(', ')+')':'';}
   function normalizeStatus(saved:any,constitution:number){
     const status=defaultStatus();if(!isObject(saved))return status;
     for(const e of STATUS_EFFECTS){const v=saved.levels?.[e.id];if(Number.isInteger(v)&&v>0)status.levels[e.id]=Math.min(v,e.id==='wounded'?1+constitution:3);}
@@ -403,7 +450,10 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(Array.isArray(saved.healed))status.healed=saved.healed.filter((x:any)=>typeof x==='string'&&x.length<=40).slice(-20);
     if(Array.isArray(saved.meals))status.meals=saved.meals.filter((m:any)=>isObject(m)&&typeof m.date==='string'&&m.date.length<=20).slice(-30).map((m:any)=>({date:m.date,ate:m.ate===true,drank:m.drank===true,companions:Number.isInteger(m.companions)&&m.companions>=0&&m.companions<=20?m.companions:0}));
     if(Array.isArray(saved.narrative))status.narrative=saved.narrative.filter((n:any)=>isObject(n)&&Number.isFinite(n.nodeId)).slice(-16);
-    return status;
+    // v0.35.0: wound, poison and sickness entries; older saves get entries without a zone for their levels.
+    if(isObject(saved.ailments))status.ailments=clone(saved.ailments);
+    if(Number.isInteger(saved.nextAilment)&&saved.nextAilment>0)status.nextAilment=saved.nextAilment;
+    return reconcileAilments(status);
   }
   function normalize(saved:any){
     const state=defaults();if(!isObject(saved))return state;
@@ -444,7 +494,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // historyEpoch rises on import, so turns of an earlier character are never restored.
   const HISTORY_KEY='efd-character-turn-v1';
   function persist(){
-    scheduleInitiative();const snapshot=clone(state);
+    scheduleInitiative();reconcileAilments(state.status);const snapshot=clone(state);
     const turn={schemaVersion:1,epoch:state.historyEpoch,status:snapshot.status,combat:snapshot.combat,progress:snapshot.progress};
     const next=storageTail.then(async()=>{
       await host.storyStorage.set(STORAGE_KEY,snapshot);
@@ -1476,7 +1526,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     // The potential hit on the protagonist: a rolled zone and the armour there, used only if a hit lands in the response.
     const attacker=target&&!target.out?target:standingFoes()[0];
     const crit=check.outcome==='Critical failure',points=(isCombat?attacker?.dealt??1:1)*(crit?2:1),{roll,zone}=rollZone();
-    plan.hit=hitPlan(zone,points);plan.hit.roll=roll;plan.hit.crit=crit;
+    plan.hit=hitPlan(zone,points);plan.hit.roll=roll;plan.hit.crit=crit;if(isCombat&&attacker)plan.hit.by=foeTitle(attacker);
     plan.lines.push('Potential hit: if the protagonist is hit in this response, '+(crit?'it is a brutal blow ('+points+' points, critical failure): ':'')+hitText(plan.hit)+' Use this only if a blow or harm actually lands.');
     plan.toast.push('📍 Potential hit: '+zone.name+' (d20 '+roll+(crit?', ×2':'')+')'+(plan.hit.steps.length?' · 🛡️ '+plan.hit.steps.map((s:any)=>s.name+' −'+s.stopped+' → '+s.after).join(', '):'')+(plan.hit.wounds?' · 🩸 '+plan.hit.wounds:' · no wound'));
     // Outnumbered and flanked (I2/I3): one foe per member of the protagonist's side presses an attack.
@@ -1514,7 +1564,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       if(plan.clearOpened){const foe=c.foes.find((f:any)=>f.label===plan.clearOpened);if(foe)foe.opened=false;}
       if(plan.summon&&c.summons.length<6)c.summons.push({...plan.summon,damage:0});
       if(plan.flaw==='exhausted'&&state.status.levels.exhausted<3){state.status.levels.exhausted++;undo.exhausted=true;notes.push('😮‍💨 The failed spell drains you: Exhausted '+state.status.levels.exhausted+'.');}
-      if(plan.flaw==='wounded'){const w=addWounds(1,notes,'the spell backfires');undo.wounds+=w.levels;undo.incapacitated=undo.incapacitated||w.incapacitated;}
+      if(plan.flaw==='wounded'){const z=rollZone().zone;const w=addWounds(1,notes,'the spell backfires ('+z.name+')',z.name,'backfiring spell');undo.wounds+=w.levels;undo.incapacitated=undo.incapacitated||w.incapacitated;}
       c.idle=0;
       // The check's initiative is who acts after this response (v0.31.0).
       if(plan.initiative){c.initiative=plan.initiative;c.fight=true;}
@@ -1537,7 +1587,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(plan?.hit&&answer.hit){
       const h=plan.hit;
       for(const step of h.steps){const r=await askInventory('efd-inventory/armor-condition',{itemId:step.itemId,condition:step.after},'efd-inventory/armor-condition-result');if(r?.ok){undo.armor.push({itemId:step.itemId,condition:step.before});notes.push('🛡️ '+step.name+' stopped '+step.stopped+': '+r.condition+' ('+h.zoneName+').');}else h.wounds+=step.stopped;}
-      if(h.wounds){const w=addWounds(h.wounds,notes,'hit on the '+h.zoneName);undo.wounds+=w.levels;undo.incapacitated=undo.incapacitated||w.incapacitated;}
+      if(h.wounds){const w=addWounds(h.wounds,notes,'hit on the '+h.zoneName,h.zoneName,h.by??'');undo.wounds+=w.levels;undo.incapacitated=undo.incapacitated||w.incapacitated;}
       else if(!h.steps.length)notes.push('📍 Hit on the '+h.zoneName+'.');
     }
     if(!plan)c.idle++;
@@ -1556,12 +1606,14 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     if(undo.exhausted)state.status.levels.exhausted=Math.max(0,state.status.levels.exhausted-1);
   }
   // One Wounded level per point, up to 1 + Constitution; a point beyond the maximum incapacitates.
-  function addWounds(n:number,notes:string[],why=''){
+  // v0.35.0: one hit is one wound entry with its body zone and source.
+  function addWounds(n:number,notes:string[],why='',zone='',source=''){
     const s=state.status;let levels=0,incapacitated=false;
     for(let i=0;i<n;i++){
-      if(s.levels.wounded<maxLevel('wounded')){s.levels.wounded++;levels++;}
+      if(s.levels.wounded+levels<maxLevel('wounded'))levels++;
       else if(!s.incapacitated){s.incapacitated=true;incapacitated=true;}
     }
+    if(levels)addAilment('wounded',levels,zone,source);
     if(levels)notes.push('🩸 Wounded '+s.levels.wounded+' of '+maxLevel('wounded')+(why?': '+why:'.'));
     if(incapacitated)notes.push('💀 Another wound beyond the maximum: the protagonist is incapacitated.');
     return {levels,incapacitated};
@@ -1606,8 +1658,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       const left=plan.wounds?' It stops '+step.stopped+' of '+plan.points+'; '+plan.wounds+(plan.wounds===1?' wound gets':' wounds get')+' through.':'';
       await core.openDecision({decisionId:ARMOR_DECISION,title:'Armour',text:'You were hit on the '+plan.zoneName+(plan.points>1?' ('+plan.points+' points)':'')+'. '+step.name+' ('+step.weight+' armour, strength '+step.strength+', '+step.before+') covers it. Block damage with armour?'+left,
         options:[{optionId:'block',text:'Block with armour',iconId:'shield'},{optionId:'wound',text:'Take the wound',iconId:'x'}],window:{x:340,y:120},
-        data:{nodeId:record.nodeId,zone:plan.zone,zoneName:plan.zoneName,itemId:step.itemId,name:step.name,weight:step.weight,before:step.before,after:step.after,points:plan.points,through:plan.wounds}});
-    }catch(error){log('Armour decision: '+String(error));const notes:string[]=[];addWounds(plan.points,notes,'hit on the '+plan.zoneName);await statusChanged();}
+        data:{nodeId:record.nodeId,zone:plan.zone,zoneName:plan.zoneName,itemId:step.itemId,name:step.name,weight:step.weight,before:step.before,after:step.after,points:plan.points,through:plan.wounds,...(plan.by?{by:plan.by}:{})}});
+    }catch(error){log('Armour decision: '+String(error));const notes:string[]=[];addWounds(plan.points,notes,'hit on the '+plan.zoneName,plan.zoneName,plan.by??'');await statusChanged();}
   }
   async function settleArmorBlock(block:boolean,data:any,why=''){
     const notes:string[]=[];
@@ -1619,7 +1671,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
         notes.push('🛡️ '+data.name+' took the blow: '+r.condition+' ('+data.zoneName+').');
         if(record)record.armor=[{itemId:data.itemId,condition:data.before}];
         // Damage beyond the armour's strength still wounds (v0.27.0).
-        if(Number.isInteger(data.through)&&data.through>0){const w=addWounds(data.through,notes,'through '+data.name);if(record){record.woundLevels=(record.woundLevels??0)+w.levels;if(w.incapacitated)record.wound='incapacitated';}}
+        if(Number.isInteger(data.through)&&data.through>0){const w=addWounds(data.through,notes,'through '+data.name,data.zoneName??'',data.by??'');if(record){record.woundLevels=(record.woundLevels??0)+w.levels;if(w.incapacitated)record.wound='incapacitated';}}
         await statusChanged();
         await host.ui.toast(notes.join('\n'),{id:'efd-character-condition',type:'info',autoClose:10000});
         try{
@@ -1631,7 +1683,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       }
       notes.push('The armour could not be reached in EFD-Inventory, so the blow wounds you.');
     }
-    const w=addWounds(Number.isInteger(data?.points)&&data.points>0?data.points:1,notes,'hit on the '+(data?.zoneName??'body')+(why?' ('+why+')':''));
+    const w=addWounds(Number.isInteger(data?.points)&&data.points>0?data.points:1,notes,'hit on the '+(data?.zoneName??'body')+(why?' ('+why+')':''),data?.zoneName??'',data?.by??'');
     if(record){record.woundLevels=(record.woundLevels??0)+w.levels;if(w.incapacitated)record.wound='incapacitated';}
     await statusChanged();
     await host.ui.toast(notes.join('\n'),{id:'efd-character-condition',type:'warning',autoClose:10000});
@@ -1697,7 +1749,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   function statusModifier(){return (state.status.wellRested?1:0)-activeEffects().reduce((sum,e)=>sum+state.status.levels[e.id],0);}
   function modifierText(){return [...activeEffects().map(e=>e.name+' '+state.status.levels[e.id]),...(state.status.wellRested?['Well Rested']:[])].join(', ');}
   function conditionText(){
-    const s=state.status,parts=activeEffects().map(e=>e.name+' '+s.levels[e.id]+' of '+maxLevel(e.id));
+    const s=state.status,parts=activeEffects().map(e=>e.name+' '+s.levels[e.id]+' of '+maxLevel(e.id)+(AILING.includes(e.id)?ailmentDetail(e.id):''));
     if(s.wellRested)parts.push('Well Rested');
     if(!parts.length&&!s.incapacitated&&!fightText())return '';
     const lines=parts.length?['Condition: '+parts.join(', ')+'.']:[];
@@ -1715,8 +1767,10 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       if(e.id==='thirsty')actions.push({id:'drink',label:'Drink',disabled:ration('water')});
       if(e.id==='hungry')actions.push({id:'eat',label:'Eat',disabled:ration('food')});
       const treatment=TREATMENTS.find(t=>t.effect===e.id);
-      if(treatment)actions.push({id:treatment.action,label:treatment.button,disabled:!!treatError(treatment)});
-      rows.push({id:e.id,title:e.name+' '+n,tag:penaltyTag(-n),description:e.description+' Maximum '+maxLevel(e.id)+'.',actions:[...actions,...del]});
+      const error=treatment?treatError(treatment):'';
+      if(treatment)actions.push({id:treatment.action,label:treatment.button,disabled:!!error});
+      // v0.34.0: a greyed-out treatment says why, as in the sidebar.
+      rows.push({id:e.id,title:e.name+' '+n,tag:penaltyTag(-n),description:e.description+' Maximum '+maxLevel(e.id)+'.'+ailmentList(e.id)+(treatment&&error?' '+treatment.button+': '+error:''),actions:[...actions,...del]});
     }
     if(s.wellRested)rows.push({id:'well-rested',title:'Well Rested',tag:penaltyTag(1),description:WELL_RESTED_TEXT,actions:del});
     if(s.incapacitated)rows.push({id:'incapacitated',title:'Incapacitated',tag:'no skill checks, no travel',description:INCAPACITATED_TEXT,actions:del});
@@ -1738,7 +1792,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     for(const e of activeEffects()){
       const n=s.levels[e.id],treatment=TREATMENTS.find(t=>t.effect===e.id),error=treatment?treatError(treatment):undefined;
       rows.push({id:e.id,title:e.name+' '+n,tag:penaltyTag(-n),
-        description:e.description+' Maximum '+maxLevel(e.id)+'.'+(treatment&&error?' '+treatment.button+': '+error:''),
+        description:e.description+' Maximum '+maxLevel(e.id)+'.'+ailmentList(e.id)+(treatment&&error?' '+treatment.button+': '+error:''),
         ...(treatment?{actions:[{id:treatment.action,label:treatment.button,icon:TREAT_ICON,disabled:!!error}]}:{})});
     }
     if(s.wellRested)rows.push({id:'well-rested',title:'Well Rested',tag:penaltyTag(1),description:WELL_RESTED_TEXT});
@@ -1833,7 +1887,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // Recovery is not a skill check: 3d6 + Constitution against 12, success at margin +1. No difficulty, status or luck.
   function recoveryRoll(){const dice=[d6(),d6(),d6()],total=dice[0]+dice[1]+dice[2]+state.protagonist.attributes.constitution;return {dice,total,success:total>RECOVERY_TARGET};}
   const rollText=(r:any)=>r.dice.join(' + ')+' + '+state.protagonist.attributes.constitution+' = '+r.total;
-  function lowerWounds(by:number){const s=state.status;s.levels.wounded=Math.max(0,s.levels.wounded-by);s.incapacitated=false;}
+  function lowerWounds(by:number){lowerWorst('wounded',by);state.status.incapacitated=false;}
   // One day of meals from the rations: the protagonist (unless already fed that day) and each companion.
   async function eatDay(report:string[],day:{ate:boolean;drank:boolean;companions:number}){
     const s=state.status,companions=day.companions;
@@ -1866,14 +1920,16 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       s.meals=[...s.meals,{date,ate:s.today.ate,drank:s.today.drank,companions}].slice(-30);
       report.push('Meals for '+(date||'the day')+': waiting for your answer (rations or food in the story).');
     }else if(inventory&&!cheatDay&&!inTown)await eatDay(report,{ate:s.today.ate,drank:s.today.drank,companions});
-    if(s.levels.sick>0){const r=recoveryRoll();if(r.success)s.levels.sick--;report.push('Sick recovery '+rollText(r)+(r.success?' ✓ Sick '+s.levels.sick:' ✗'));}
-    if(s.levels.wounded>0){
-      const r=recoveryRoll(),fester=!r.success&&!s.today.woundsTreated&&r.total<=FESTER_TOTAL&&s.levels.sick<3;
-      if(r.success)lowerWounds(1);
-      if(fester)s.levels.sick++;
-      report.push('Wound recovery '+rollText(r)+(r.success?' ✓ Wounded '+s.levels.wounded:' ✗')+(fester?' — the untreated wounds fester: Sick '+s.levels.sick:''));
+    // v0.35.0: one recovery roll per entry; an untreated wound that fails badly festers into its own sickness entry.
+    for(const a of [...ailments('sick')]){const r=recoveryRoll();if(r.success)lowerAilment('sick',a.id,1);report.push('Sick recovery ('+ailmentLabel('sick',a).replace(/ \d+$/,'')+') '+rollText(r)+(r.success?' ✓ Sick '+s.levels.sick:' ✗'));}
+    for(const a of [...ailments('wounded')]){
+      const r=recoveryRoll(),fester=!r.success&&!a.treated&&r.total<=FESTER_TOTAL&&s.levels.sick<3,where=a.zone||'unknown place';
+      if(r.success)lowerAilment('wounded',a.id,1);
+      if(fester)addAilment('sick',1,'','festering '+where+' wound');
+      report.push('Wound recovery ('+where+') '+rollText(r)+(r.success?' ✓ Wounded '+s.levels.wounded:' ✗')+(fester?' — the untreated wound festers: Sick '+s.levels.sick:''));
     }
-    if(s.levels.poisoned>0){const r=recoveryRoll();if(r.success)s.levels.poisoned--;report.push('Poison recovery '+rollText(r)+(r.success?' ✓ Poisoned '+s.levels.poisoned:' ✗'));}
+    for(const a of [...ailments('poisoned')]){const r=recoveryRoll();if(r.success)lowerAilment('poisoned',a.id,1);report.push('Poison recovery ('+ailmentLabel('poisoned',a).replace(/ \d+$/,'')+') '+rollText(r)+(r.success?' ✓ Poisoned '+s.levels.poisoned:' ✗'));}
+    for(const id of AILING)for(const a of ailments(id))a.treated=false;
     s.today={ate:false,drank:false,woundsTreated:false,poisonTreated:false,sicknessTreated:false};
     healCompanions(report);
   }
@@ -1962,20 +2018,31 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // v0.25.0 (Christian 2026-12-11): a treatment needs medical supplies. The button opens a dialog listing the carried
   // Medical items of EFD-Inventory; the chosen one is used up (one of a stack) whatever the roll shows.
   // v0.25.0: each Medical item says what it treats (wounds, poison, sickness); the dialog lists only the fitting ones.
-  type Treatment={effect:'wounded'|'poisoned'|'sick',treats:'wounds'|'poison'|'sickness',flag:'woundsTreated'|'poisonTreated'|'sicknessTreated',action:string,button:string,confirm:string,what:string};
+  type Treatment={effect:'wounded'|'poisoned'|'sick',treats:'wounds'|'poison'|'sickness',flag:'woundsTreated'|'poisonTreated'|'sicknessTreated',action:string,button:string,confirm:string,what:string,noun:string};
   const TREATMENTS:Treatment[]=[
-    {effect:'wounded',treats:'wounds',flag:'woundsTreated',action:'treat',button:'Treat Wounds',confirm:'Treat Wound',what:'your wounds'},
-    {effect:'poisoned',treats:'poison',flag:'poisonTreated',action:'treat-poison',button:'Treat Poison',confirm:'Treat Poison',what:'the poison'},
-    {effect:'sick',treats:'sickness',flag:'sicknessTreated',action:'treat-sickness',button:'Treat Sickness',confirm:'Treat Sickness',what:'the sickness'}
+    {effect:'wounded',treats:'wounds',flag:'woundsTreated',action:'treat',button:'Treat Wounds',confirm:'Treat Wound',what:'your wounds',noun:'wound'},
+    {effect:'poisoned',treats:'poison',flag:'poisonTreated',action:'treat-poison',button:'Treat Poison',confirm:'Treat Poison',what:'the poison',noun:'poisoning'},
+    {effect:'sick',treats:'sickness',flag:'sicknessTreated',action:'treat-sickness',button:'Treat Sickness',confirm:'Treat Sickness',what:'the sickness',noun:'sickness'}
   ];
+  const untreated=(t:Treatment)=>ailments(t.effect).filter(a=>!a.treated);
   const medicalSupplies=(t:Treatment)=>(inventory?.medical??[]).filter(m=>m.treats.includes(t.treats));
   function treatError(t:Treatment){
     const s=state.status;
     if(!s.levels[t.effect])return 'There is nothing to treat.';
-    if(s.today[t.flag])return 'Already treated today. Try again after midnight.';
+    // v0.35.0: each wound, poisoning and sickness can be treated once a day on its own.
+    if(!untreated(t).length)return 'Every '+t.noun+' was treated today. Try again after midnight or after a new '+t.noun+'.';
     if(s.incapacitated)return 'An incapacitated character cannot treat anything.';
     if(!inventory)return 'EFD-Inventory was not found: treating needs medical supplies from the inventory.';
-    if(!medicalSupplies(t).length)return 'No medical supplies for '+t.treats+' carried. '+t.button+' needs a Medical item that treats '+t.treats+', on your body or in a carried bag.';
+    if(!medicalSupplies(t).length){
+      // v0.34.0 (Christian 2026-12-14): name fitting supplies that are not carried and where they are.
+      const away=(inventory.medicalAway??[]).filter(m=>m.treats.includes(t.treats));
+      if(away.length){
+        const m=away[0];
+        if(m.place==='Dropped')return m.name+' is dropped, not carried. Pick it up to use it.';
+        return m.name+' is on '+m.place+(m.container?' (in '+m.container+')':'')+', not carried. '+(m.container?'Move '+m.container+' to Worn':'Move it into a worn bag')+' to use it.';
+      }
+      return 'No medical supplies for '+t.treats+' carried. '+t.button+' needs a Medical item that treats '+t.treats+', on your body or in a carried bag.';
+    }
     return '';
   }
   // An open treatment dialog follows the carried supplies while it is open.
@@ -1983,21 +2050,30 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   async function openTreatDialog(t:Treatment){
     const error=treatError(t);if(error)throw new Error(error);
     if(treatDialog&&!treatDialog.isClosed?.())try{await treatDialog.close();}catch{}
-    let chosen='',dialog:any=null,busy=false;
+    let chosen='',target='',dialog:any=null,busy=false;
+    const radio={minHeight:'30px',padding:'4px 10px',display:'flex',alignItems:'center',lineHeight:'1.2',boxSizing:'border-box',textAlign:'left',width:'100%'};
+    const redraw=()=>{void dialog.update({content:content()}).catch((e:any)=>log('treat dialog: '+String(e)));};
     const content=():any[]=>{
-      const supplies=medicalSupplies(t);
+      const supplies=medicalSupplies(t),open=untreated(t);
       if(chosen&&!supplies.some(m=>m.id===chosen))chosen='';
+      // v0.35.0 (Christian 2026-12-15): with more than one untreated entry the player picks which one to treat.
+      if(open.length===1)target=open[0].id;else if(target&&!open.some(a=>a.id===target))target='';
+      const picks=open.length>1?[
+        {type:'text',text:'Choose the '+t.noun+' to treat:'},
+        {type:'column',style:{gap:'4px'},content:open.map((a,index)=>({type:'button',id:'efd-character-ailment-'+index,text:(a.id===target?'● ':'○ ')+ailmentLabel(t.effect,a),style:radio,
+          callback:()=>{if(busy||dialog?.isClosed?.())return;target=a.id;redraw();}}))}]:open.length?[{type:'text',text:'Treating: '+ailmentLabel(t.effect,open[0])+'.'}]:[];
       return [
-        {type:'text',text:'Choose the medical supplies to treat '+t.what+' with. One of the chosen item is used up, whatever the Medicine check shows.'},
+        ...picks,
+        {type:'text',text:'Choose the medical supplies to treat '+(open.length>1?'it':t.what)+' with. One of the chosen item is used up, whatever the Medicine check shows.'},
         // Plain buttons styled like radio buttons (● chosen, ○ choosable), as in the Starting Region dialog.
         {type:'column',style:{gap:'4px'},content:supplies.length?supplies.map((m,index)=>({type:'button',id:'efd-character-medical-'+index,text:(m.id===chosen?'● ':'○ ')+m.name+(m.count>1?' ×'+m.count:''),
-          style:{minHeight:'30px',padding:'4px 10px',display:'flex',alignItems:'center',lineHeight:'1.2',boxSizing:'border-box',textAlign:'left',width:'100%'},
-          callback:()=>{if(busy||dialog?.isClosed?.())return;chosen=m.id;void dialog.update({content:content()}).catch((e:any)=>log('treat dialog: '+String(e)));}})):[{type:'text',text:'No fitting medical supplies carried.'}]},
+          style:radio,
+          callback:()=>{if(busy||dialog?.isClosed?.())return;chosen=m.id;redraw();}})):[{type:'text',text:'No fitting medical supplies carried.'}]},
         {type:'row',spacing:'end',content:[
-          {type:'button',text:t.confirm,disabled:!chosen,callback:()=>{
-            if(busy||!chosen)return;busy=true;const itemId=chosen;
+          {type:'button',text:t.confirm,disabled:!chosen||!target,callback:()=>{
+            if(busy||!chosen||!target)return;busy=true;const itemId=chosen,entryId=target;
             void dialog.close();
-            void statusTask(()=>treat(t,itemId)).catch(async(e:any)=>{await host.ui.toast(String(e?.message??e).replace(/^Error:\s*/,''),{id:'efd-character-check',type:'error',autoClose:10000});});
+            void statusTask(()=>treat(t,itemId,entryId)).catch(async(e:any)=>{await host.ui.toast(String(e?.message??e).replace(/^Error:\s*/,''),{id:'efd-character-check',type:'error',autoClose:10000});});
           }},
           {type:'button',text:'Cancel',callback:()=>{void dialog.close();}}]}
       ];
@@ -2005,9 +2081,12 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     dialog=treatDialog=await host.ui.modal.open({title:t.button,size:'small',content:content()});
     treatRefresh=()=>{if(dialog.isClosed?.()){if(treatDialog===dialog)treatRefresh=null;return;}void dialog.update({content:content()}).catch((e:any)=>log('treat dialog: '+String(e)));};
   }
-  async function treat(t:Treatment,itemId:string){
+  async function treat(t:Treatment,itemId:string,entryId:string){
     const s=state.status,id=t.effect,flag=t.flag;
     const error=treatError(t);if(error)throw new Error(error);
+    const entry=untreated(t).find(a=>a.id===entryId);
+    if(!entry)throw new Error('That '+t.noun+' is gone or was already treated today.');
+    const label=ailmentLabel(id,entry).replace(/ \d+$/,'');
     const used=await askInventory('efd-inventory/use-item',{itemId,treats:t.treats},'efd-inventory/item-used');
     if(!used)throw new Error('EFD-Inventory did not answer, so nothing was treated.');
     if(!used.ok)throw new Error(String(used.error||'The medical item could not be used.'));
@@ -2017,8 +2096,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     const skill=SKILLS.find(k=>k.id==='medicine')!;
     const check=resolveCheck({kind:'check',grade:TREAT_GRADE,reason:t.button+'.',application:'non-combat'},skill,difficulty);
     const before=s.levels[id],levels={...s.levels},removed=check.outcome==='Critical success'?2:check.outcome==='Success'?1:0;
-    s.today[flag]=true;
-    if(id==='wounded'){if(removed)lowerWounds(removed);}else s.levels[id]=Math.max(0,s.levels[id]-removed);
+    s.today[flag]=true;entry.treated=true;
+    if(removed)lowerAilment(id,entry.id,removed);
     const line=practiceLine(check),result=practice(check);
     hardships(levels,result.notes);
     await statusChanged();
@@ -2026,7 +2105,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     const lines=toastText(check).split('\n').filter(l=>!l.startsWith('📝'));
     if(line)lines.push(line);
     lines[0]=lines[0]+' ('+t.button+')';
-    lines.push(removed?effectName(id)+' '+before+' → '+s.levels[id]:effectName(id)+' stays at '+before+'.');
+    lines.push((removed?effectName(id)+' '+before+' → '+s.levels[id]:effectName(id)+' stays at '+before)+' ('+label+').');
     lines.push(usedLine);
     await host.ui.toast(lines.join('\n'),{id:'efd-character-check',type:'info',autoClose:15000});
   }
@@ -2130,11 +2209,11 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
         // A wound in narration: the zone from the answer or a d20 roll; working armour there asks the armour Decision.
         // v0.27.0: the foe that struck (woundedBy) sets the points: 2 for a big one, 1 without a tracked fight.
         const by=typeof value.woundedBy==='string'?combat().foes.find((f:any)=>f.label===value.woundedBy.trim().toUpperCase()):undefined;
-        const zone=zoneById(value.zone)??rollZone().zone,plan=hitPlan(zone,by?.dealt??1);
+        const zone=zoneById(value.zone)??rollZone().zone,plan:any=hitPlan(zone,by?.dealt??1);if(by)plan.by=foeTitle(by);
         if(plan.steps.length)await askArmorBlock(plan,record);
-        else{const w=addWounds(plan.points,notes,'hit on the '+zone.name+(by?' by '+foeTitle(by):''));record.woundLevels=w.levels;if(w.incapacitated)record.wound='incapacitated';}
+        else{const w=addWounds(plan.points,notes,'hit on the '+zone.name+(by?' by '+foeTitle(by):''),zone.name,by?foeTitle(by):'');record.woundLevels=w.levels;if(w.incapacitated)record.wound='incapacitated';}
       }
-      if(poisoned&&s.levels.poisoned<3){s.levels.poisoned++;record.poison=true;notes.push('🧪 Poisoned '+s.levels.poisoned+' of 3.');}
+      if(poisoned&&s.levels.poisoned<3){addAilment('poisoned',1);record.poison=true;notes.push('🧪 Poisoned '+s.levels.poisoned+' of 3.');}
       // v0.27.0: weapons the story dropped or put away are confirmed in a Decision before Inventory changes.
       const names=(v:any)=>Array.isArray(v)?v.filter((x:any)=>typeof x==='string').map((x:string)=>x.trim().toLowerCase()):[];
       const dropped=names(value.weaponsDropped),sheathed=names(value.weaponsSheathed);
@@ -2151,7 +2230,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // ---------- EFD-Inventory rations and EFD-Base time ----------
   // Inventory reports its rations on efd-inventory-v1; Character asks it to hand out one day of food or water.
   const INVENTORY_CHANNEL='efd-inventory-v1',BASE_CHANNEL='efd-base-v1',RELATIONSHIPS_CHANNEL='efd-relationships-v1';
-  let inventory:{scriptId:string,food:number,water:number,medical:{id:string,name:string,count:number,treats:string[]}[],armor?:any[],weapons?:any[]}|null=null;
+  let inventory:{scriptId:string,food:number,water:number,medical:{id:string,name:string,count:number,treats:string[]}[],medicalAway?:{name:string,treats:string[],place:string,container?:string}[],armor?:any[],weapons?:any[]}|null=null;
   const consumeRequests=new Map<string,(used:number)=>void>();
   const equipmentRequests=new Map<string,(data:any)=>void>();
   async function generateEquipment(){
@@ -2249,6 +2328,9 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
         // medical (Inventory v0.21.0): carried Medical items for Treat Wounds and Treat Poison; older Inventories send none.
         const medical=(Array.isArray(data.medical)?data.medical:[]).filter((m:any)=>typeof m?.id==='string'&&typeof m.name==='string'&&Number.isInteger(m.count)&&m.count>0).slice(0,30)
           .map((m:any)=>({id:m.id.slice(0,40),name:m.name.slice(0,80),count:m.count,treats:Array.isArray(m.treats)?m.treats.filter((x:any)=>['wounds','poison','sickness'].includes(x)):['wounds']}));
+        // medicalAway (Inventory v0.27.0): Medical items that are not carried, with their place, for a refusal that says where they are.
+        const medicalAway=(Array.isArray(data.medicalAway)?data.medicalAway:[]).filter((m:any)=>typeof m?.name==='string'&&typeof m.place==='string').slice(0,30)
+          .map((m:any)=>({name:m.name.slice(0,80),treats:Array.isArray(m.treats)?m.treats.filter((x:any)=>['wounds','poison','sickness'].includes(x)):['wounds'],place:m.place.slice(0,40),...(typeof m.container==='string'?{container:m.container.slice(0,80)}:{})}));
         // armor and weapons (Inventory v0.22.0): worn armour pieces (outermost first) and carried weapons.
         const zones=['head','torso','left-arm','right-arm','left-leg','right-leg'];
         const armor=(Array.isArray(data.armor)?data.armor:[]).filter((a:any)=>typeof a?.id==='string'&&typeof a.name==='string'&&['light','heavy'].includes(a.weight)&&['normal','worn','damaged'].includes(a.condition)&&Array.isArray(a.covers)).slice(0,40)
@@ -2258,7 +2340,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
         const grips=['one-handed','two-handed','shield','parrying','ammunition'];
         const weapons=(Array.isArray(data.weapons)?data.weapons:[]).filter((w:any)=>typeof w?.id==='string'&&typeof w.name==='string').slice(0,20).map((w:any)=>({id:w.id.slice(0,40),name:w.name.slice(0,80),masterwork:w.masterwork===true,magic:w.magic===true,
           grip:grips.includes(w.grip)?w.grip:'one-handed',...(['main','off','both'].includes(w.wielded)?{wielded:w.wielded}:{})}));
-        const next=whole(data.rations?.food)&&whole(data.rations?.water)?{scriptId:message.fromScriptId,food:data.rations.food,water:data.rations.water,medical,armor,weapons}:null;
+        const next=whole(data.rations?.food)&&whole(data.rations?.water)?{scriptId:message.fromScriptId,food:data.rations.food,water:data.rations.water,medical,medicalAway,armor,weapons}:null;
         if(JSON.stringify(next)!==JSON.stringify(inventory)){inventory=next;void host.timers.setTimeout(()=>{void refreshPages('status','confirm');treatRefresh?.();},0);}
         else if(data.startingEquipment===true)void host.timers.setTimeout(()=>refreshPages('confirm'),0);
       }else if(data.type==='efd-inventory/starting-equipment-result'&&message.fromScriptId===inventory?.scriptId&&typeof data.requestId==='string'){
@@ -2395,7 +2477,9 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
         if(!paid?.ok){await host.ui.toast('The healing was not paid'+(paid?.error?': '+paid.error:': EFD-Inventory did not answer.'),{id:HEAL_TOAST,type:'error',autoClose:10000});return;}
       }
       const summary=clearsText(clears),levels={...s.levels},notes:string[]=[];
-      for(const[id,n]of Object.entries(clears) as [string,number][]){if(id==='wounded')lowerWounds(n);else s.levels[id]=Math.max(0,s.levels[id]-n);}
+      for(const[id,n]of Object.entries(clears) as [string,number][]){if(id==='wounded')lowerWounds(n);else lowerWorst(id,n);}
+      // v0.35.0: what is left of a healed effect counts as treated today.
+      for(const id of Object.keys(clears))for(const a of ailments(id))a.treated=true;
       // Healing counts as the day's treatment: treated wounds do not fester at midnight.
       if(clears.wounded)s.today.woundsTreated=true;
       if(clears.poisoned)s.today.poisonTreated=true;
@@ -2476,8 +2560,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
         // v0.26.0: a trap hits a rolled zone, and the armour there takes the blow when it can.
         const {zone}=rollZone(),plan=hitPlan(zone,1);
         for(const step of plan.steps){const r=await askInventory('efd-inventory/armor-condition',{itemId:step.itemId,condition:step.after},'efd-inventory/armor-condition-result');if(r?.ok)notes.push('🛡️ '+step.name+' took it: '+r.condition+' ('+zone.name+')'+(reason?': '+reason:'.'));else plan.wounds+=step.stopped;}
-        if(plan.wounds)addWounds(plan.wounds,notes,(reason?reason+', ':'')+zone.name);
-      }else if(s.levels.poisoned<3){s.levels.poisoned++;notes.push('🧪 Poisoned '+s.levels.poisoned+' of 3'+(reason?': '+reason:'.'));}
+        if(plan.wounds)addWounds(plan.wounds,notes,(reason?reason+', ':'')+zone.name,zone.name,reason.replace(/\.$/,'').slice(0,80));
+      }else if(s.levels.poisoned<3){addAilment('poisoned',1,'',reason.replace(/\.$/,'').slice(0,80));notes.push('🧪 Poisoned '+s.levels.poisoned+' of 3'+(reason?': '+reason:'.'));}
       if(!notes.length)return;
       await statusChanged();
       await host.ui.toast(notes.join('\n'),{id:'efd-character-condition',type:'warning',autoClose:10000});

@@ -7,6 +7,45 @@ Echoes of the First Dawn is released as one package with one **EFD version**. Ea
 
 ---
 
+## EFD 0.5.0 — Wound Care Update (2026-12-15)
+
+A small update about getting hurt and getting better: every wound, poisoning and sickness is now its own entry with the place it struck, Treat works on each one and tells you why it can't, relationship reviews stay true to the story, and the README introduces every nation to help you pick a start.
+
+**Lorebook changed:** no.
+
+| Script | Version |
+| --- | --- |
+| EFD-Core | 0.45.1 |
+| EFD-Base | 0.164.0 |
+| EFD-Theme | 0.32.0 |
+| EFD-Map | 0.3.2 |
+| EFD-Character | 0.35.0 |
+| EFD-Inventory | 0.27.0 |
+| EFD-Journal | 0.12.1 |
+| EFD-Encounter | 0.22.0 |
+| EFD-Encounter-Data | 0.8.0 |
+| EFD-Relationships | 0.6.0 |
+| EFD-Promotion | 0.1.0 |
+| EFD-Dungeons | 0.20.0 |
+| EFD-Dungeons-Data | 0.13.0 |
+| EFD-Dungeons-Theme | 0.6.0 |
+
+### New
+
+- **Wounds you can tell apart** (Character 0.35.0): every hit is now its own wound, with the body zone it struck and who dealt it, and every poisoning and festering wound is its own entry too. Treat Wounds lets you pick which wound to treat ("Torso 2 (Bandit A)" or "Left leg 1 (Wolf)"), and each wound can be treated once a day. At midnight each wound rolls its own recovery, and an untreated wound that festers names itself ("festering left leg wound"). The Status page, the sidebar and the story's character entry list where you are hurt ("Wounded 3 of 4 (left leg 1, torso 2)"). Wounds from before the update show as "unknown place". See [Treating with medical supplies](README.md#treating-with-medical-supplies).
+
+### Fixed
+
+- **Relationship reviews stick to the story** (Relationships 0.6.0): reviews and new bond descriptions no longer invent shared history or get names wrong as often. The AI now knows your character's name and never proposes a bond with your own character. It writes only what the story shows and leaves out the rest, instead of filling in debts or promises that never happened. From a person's Lorebook sheet it learns only who they are (race, role, character), not their agenda, secrets or ties to others. Names match on their words, so the story's "Nara Pike" updates your bond "Nara" instead of proposing a second bond, and selecting "Nara" links the Nara Pike sheet when the story uses that full name. See [Relationships](README.md#relationships).
+- **New wounds can be treated the same day** (Character 0.34.0): Treat Wounds and Treat Poison stayed greyed out for the rest of the day after any treatment, even for a fresh wound or poisoning. Now each wound or poisoning can be treated on its own once a day (see above), so a new one can be treated even after an earlier attempt. See [Treating with medical supplies](README.md#treating-with-medical-supplies).
+- **Why a Treat button is greyed out** (Character 0.34.0, Inventory 0.27.0): the Status page now shows the reason in the effect's description, as the sidebar does. When you own fitting supplies but don't carry them, the reason names the item and where it is, for example "Small Salve Pot is on Unassigned (in Leather satchel), not carried. Move Leather satchel to Worn to use it."
+
+### Documentation
+
+- **Choosing where to start**: the README now introduces each of Iskara's twelve nations (landscape, climate, peoples, regions, what kind of start it makes), with an overview table, to help you pick a starting region. See [Choosing where to start](README.md#choosing-where-to-start).
+
+---
+
 ## EFD 0.4.0 — Sidebar Extension Update (2026-12-13)
 
 The EFD sidebar grows: your status effects with a one-click Treat button, and during fights an Initiative section that shows who acts next and how everyone in the fight is faring, in words, never numbers. Dungeon hazards you spotted no longer catch you off guard, permissions are asked once on story load, and undo now takes back wounds, poison and fight progress.
