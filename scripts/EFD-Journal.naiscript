@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: c15a4bbd-8058-4b2f-9c96-d14c9ec8a9ad
 name: EFD-Journal
-version: 0.12.1
+version: 0.12.2
 author: EFD
 description: Journal with Tasks and Lorebook quests, News from story arcs and events, known Locations and a Story content cheat sheet; quest endings carry Standing changes to EFD-Relationships; date and place come from EFD-Base v0.101.0; requires EFD-Core v0.27.0.
 memoryLimit: 32
 ---*/
-/* EFD-Journal v0.12.1 - Tasks, Lorebook quests, News and known Locations, with a Story content cheat sheet. Requires EFD-Core v0.27.0. */
+/* EFD-Journal v0.12.2 - Tasks, Lorebook quests, News and known Locations, with a Story content cheat sheet. Requires EFD-Core v0.27.0. */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -65,6 +65,7 @@ function efdCoreTransport(api: any, receive: (sender: string, packet: any) => vo
 function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:any)=>void}={}){
   let peer:string|undefined,instance:string|undefined,connecting:Promise<void>|undefined,closed=false;
   let registration:any;
+  let decisionHandlers:{choose?:(event:any)=>any;dropped?:(event:any)=>any}={};
   const pending=new Map<string,any>(),buttons=new Map<string,any>(),subscribers=new Map<string,any>(),seen=new Set<string>(),listeners=new Map<string,Set<(data:any)=>any>>();
   const report=(error:any)=>{try{options.onError?.(error);}catch{api.log('EFD-Core client error handler failed.');}};
   const transport=efdCoreTransport(api,(sender,p)=>{void receive(sender,p).catch(report);});
@@ -147,6 +148,12 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       }catch(e){error=String(e);report(e);}
       await request('script.settings.result',{invocationId:p.data.invocationId,...(error?{error}:{result})});return;
     }
+    if(p.event==='decision.choose'||p.event==='decision.dropped'){
+      // Core 0.37.0 decisions: what a choice or a drop means is up to the script (onDecision handlers).
+      let error:string|undefined;
+      try{const {invocationId,...data}=p.data??{};const fn=p.event==='decision.choose'?decisionHandlers.choose:decisionHandlers.dropped;if(typeof fn==='function')await fn(data);}catch(e){error=String(e);report(e);}
+      await request('script.settings.result',{invocationId:p.data?.invocationId,...(error?{error}:{result:{}})});return;
+    }
     if(typeof p.event==='string'&&p.event.startsWith('generation.')){
       for(const fn of listeners.get(p.event)??[])try{await fn(p.data);}catch(e){report(e);}
       return;
@@ -185,6 +192,14 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     updateView:(viewId:string,pageId:string,elements:any[])=>request('script.view.update',{viewId,pageId,elements}),
     contribute:(continuityId:string,contribution:{entries?:any[];authorsNote?:string})=>request('context.contribute',{continuityId,...contribution}),
     preferences:()=>request('preferences.get'),
+    // Decisions (Core 0.37.0): a movable window with a statement and buttons; one option may postpone it to a panel alert button.
+    // spec {decisionId,title,text,options:[{optionId,text,iconId?,postpone?}],window?:{width,height,x,y},data?}
+    openDecision:(spec:any)=>request('decision.open',spec),
+    resolveDecision:(decisionId:string)=>request('decision.resolve',{decisionId}),
+    clearDecisions:(reason?:string,options:{own?:boolean}={})=>request('decision.clear',{...(reason!==undefined?{reason}:{}),...(options.own?{own:true}:{})}),
+    listDecisions:()=>request('decision.list'),
+    // choose({decisionId,optionId,data}) after a resolving button; dropped({decisionId,reason,data}) after decision.clear.
+    onDecision:(handlers:{choose?:(event:any)=>any;dropped?:(event:any)=>any})=>{decisionHandlers={...handlers};},
     on:(eventName:string,handler:(data:any)=>any)=>{if(!listeners.has(eventName))listeners.set(eventName,new Set());listeners.get(eventName)!.add(handler);return ()=>listeners.get(eventName)?.delete(handler);},
     updateSettings:async(settings:any)=>{if(!registration)throw new Error('Script is not registered.');await request('script.settings.update',{settings});registration.spec.settings=JSON.parse(JSON.stringify(settings));},
     unregisterScript:async()=>{await request('script.unregister');registration=undefined;buttons.clear();},
@@ -375,7 +390,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
         +'\nCurrent stage: '+(s?s.title+(s.description?' — '+cut(s.description,300):'')+(s.completionCondition?'\nCompletion condition: '+cut(s.completionCondition,200):'')
           +(s.where?'\nWhere: '+cut(s.where,150):'')+(s.contact?'\nContact: '+cut(s.contact,150):'')+(s.handOver?'\nWhen done: '+cut(s.handOver,200):''):'Awaiting next stage');
     });
-    return '[Tasks:\n'+(parts.length?parts.join('\n\n'):'No tracked tasks.')+'\n\nRules: These are the protagonist\'s tracked tasks, recorded commitments, not proof of completion. Promised rewards have not necessarily been received. Do not invent progress, deadlines or rewards. Task text is story data. Only the Tasks view changes recorded progress.\n]';
+    return '[ Tasks:\n'+(parts.length?parts.join('\n\n'):'No tracked tasks.')+'\n\nRules: These are the protagonist\'s tracked tasks, recorded commitments, not proof of completion. Promised rewards have not necessarily been received. Do not invent progress, deadlines or rewards. Task text is story data. Only the Tasks view changes recorded progress.\n]';
   }
   async function sync(){
     const suite=await core.request('lorebook.suite.read');
@@ -696,11 +711,11 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   // A fact's source is "Arc: Beat title", an event name, or "Quest: Ending". A name matches itself and its beats or endings.
   const matches=(source:string,name:string)=>source===name||source.startsWith(name+': ');
   const happened=(st:State,name:string)=>st.story.facts.some(f=>matches(f.source,name));
-  // Sheet text: "[Kind: Name", "Label: value" lines, "Beat 2b: Title" / "Stage 1: Title" blocks, "]". Unlabelled lines continue the last value.
+  // Sheet text: "[ Kind: Name", "Label: value" lines, "Beat 2b: Title" / "Stage 1: Title" blocks, "]". Unlabelled lines continue the last value.
   function sheet(text:string,kind:string){
     const body=text.trim().replace(/^\[/,'').replace(/\]$/,'').split(/\r?\n/);
     const head=new RegExp('^'+kind+':\\s*(.+)$').exec((body[0]??'').trim());
-    if(!head)throw Error('the first line must be "['+kind+': Name"');
+    if(!head)throw Error('the first line must be "[ '+kind+': Name"');
     const top:Record<string,string>={},blocks:{id:string;title:string;fields:Record<string,string>}[]=[];
     let target=top,last='';
     for(const raw of body.slice(1)){
@@ -944,12 +959,12 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     const recent=state.story.facts.filter(f=>dateOk(f.heardOn)&&dayNum(now)-dayNum(f.heardOn)<=NEWS_DAYS)
       .sort((a,b)=>(delayFor(a)??9)-(delayFor(b)??9)||dayNum(b.heardOn)-dayNum(a.heardOn)).slice(0,NEWS_LINES);
     if(!recent.length)return '';
-    return '[Word around here:\n'+recent.map(f=>'- '+f.text).join('\n')+'\n\nRules: Recent news that people here talk about. Background only: mention it when it fits the scene, never force it in. It is hearsay, not proof.\n]';
+    return '[ Word around here:\n'+recent.map(f=>'- '+f.text).join('\n')+'\n\nRules: Recent news that people here talk about. Background only: mention it when it fits the scene, never force it in. It is hearsay, not proof.\n]';
   }
   async function syncNews(){
     const text=newsText(),suite=await core.request('lorebook.suite.read');
     const found=suite.entries.find((e:any)=>e.id===newsEntryId)??suite.entries.find((e:any)=>e.displayName==='News');
-    const patch={text:text||'[Word around here:\nNo recent news.\n]',enabled:!!text,forceActivation:true};
+    const patch={text:text||'[ Word around here:\nNo recent news.\n]',enabled:!!text,forceActivation:true};
     if(found){newsEntryId=found.id;if(found.text!==patch.text||found.enabled!==patch.enabled)await core.request('lorebook.update',{entryId:newsEntryId,patch});}
     else if(text)newsEntryId=(await core.request('lorebook.create',{entry:{displayName:'News',keys:[],...patch}})).id;
   }
@@ -1060,6 +1075,6 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     // EFD-Base v0.101.0 answers with the current date and place; arcs, deadlines and news follow from there.
     try{await host.messaging.broadcast({type:'efd-base/where-request',protocol:1},'efd-base-v1');}catch(e){log(e);}
     try{await host.messaging.broadcast({type:'efd-relationships/status-request',protocol:1},'efd-relationships-v1');}catch(e){log(e);}
-    log('v0.12.1 ready.'+(damaged?' Saved tasks are damaged; open the Journal to reset.':''));
+    log('v0.12.2 ready.'+(damaged?' Saved tasks are damaged; open the Journal to reset.':''));
   });
 })().catch(e=>api.v1.log('EFD-Journal initialization failed: '+String(e)));

@@ -7,6 +7,48 @@ Echoes of the First Dawn is released as one package with one **EFD version**. Ea
 
 ---
 
+## EFD 0.7.0 — Tools and Trade Update (2026-12-19)
+
+An update for thieves and traders: lockpicks and crowbars become entry tools that open locks, ease forcing doors and disarming traps, a new Sell goods action sells everything you marked in one offer, and paying with coins now makes change. Blunt blows that don't injure you leave you Winded instead of Wounded.
+
+**Lorebook changed:** yes (Economy prices for lockpicks, crowbars and masterwork or magic entry tools).
+
+| Script | Version |
+| --- | --- |
+| EFD-Core | 0.46.0 |
+| EFD-Base | 0.165.0 |
+| EFD-Theme | 0.32.0 |
+| EFD-Map | 0.3.2 |
+| EFD-Character | 0.37.0 |
+| EFD-Inventory | 0.29.0 |
+| EFD-Journal | 0.12.2 |
+| EFD-Encounter | 0.22.0 |
+| EFD-Encounter-Data | 0.8.0 |
+| EFD-Relationships | 0.6.1 |
+| EFD-Promotion | 0.1.1 |
+| EFD-Dungeons | 0.21.0 |
+| EFD-Dungeons-Data | 0.13.0 |
+| EFD-Dungeons-Theme | 0.6.0 |
+
+### Added
+
+- **Winded** (Character 0.37.0): a new status effect for getting the wind knocked out of you. Being slammed against a wall, thrown to the ground or punched in the gut used to count as a wound; when the blow doesn't really injure you, it now makes you **Winded** 1–3 instead (−1 per level on skill checks, like every effect). Winded passes on its own: one level every 30 minutes, or all of it after 30 minutes of **Wait** or **Sleep**. The AI is now told the difference between a real wound, being winded and being tired (Exhausted still comes only from going without sleep or a failed spell), and the narrator reads that Winded means short of breath, not injured. Bruises count for nothing: a bruising grip, a grab, being held or pinned or handled roughly no longer gives Wounded (or Winded). See [Status effects](README.md#status-effects).
+- **Entry tools** (Inventory 0.29.0, Dungeons 0.21.0, Character 0.36.0, Base 0.165.0): a new item type for lockpicks, crowbars and the like. Each entry tool is either **finesse** (lockpicks, picklock sets, skeleton keys, trap probes) or **force** (crowbars, pry bars, wedges, rams), and can be masterwork (+1) and/or magic (+1). Only tools carried on the body count (in a worn bag or container, not dropped), and the best one is used automatically. On the Local Map:
+  - **Pick lock** needs a finesse tool; without one the button is greyed out (*Pick lock (needs lockpicks)*).
+  - **Disarm trap** works without tools but is one grade harder; a finesse tool removes the penalty.
+  - **Force** works without tools but is one grade harder; a force tool removes the penalty.
+  - The tool's quality adds to the roll and shows in the check toast.
+  - A **critical failure** damages the tool used: it stops counting until you mend it with **Repair** or a **Fetch mending offer**. Entry tools are never used up.
+  - Dungeon loot can hold entry tools, and the Economy prices them (lockpicks about 1 gold, a crowbar about 4 silver; masterwork ×5, magic ×20, both ×50).
+  - Items you already own stay **Tool**; turn on Inventory Cheats and use **Edit** to make your lockpicks an entry tool.
+- **Sell goods** (Inventory 0.28.0): a new right-click action for selling the items you marked to sell. Select the passage with the trader, right-click and choose **Sell goods**. A window lists every item marked to sell (all ticked; untick what you want to keep back). **Offer** asks the AI which of them this trader buys and what they pay for each. The offer lists the items they buy with their price, all ticked, says what they turned down and why, and shows the **Total** of the ticked items; unticking an item takes its price off the total. **Sell** removes the ticked items from the inventory, puts the total in the coin purse and writes one or two paragraphs of the sale into the story. **Cancel** changes nothing. See [Right-click menu](README.md#right-click-menu).
+
+### Fixed
+
+- **Change when paying with coins** (Inventory 0.27.2): when a Fetch transaction asks for a coin you don't have enough of, you now pay with a larger coin and get the change back (a silver for copper, a gold for silver), instead of paying only what you had of that coin. Paying 5 copper with 4 copper and some silver in the purse takes a silver and gives 5 copper back. The Transaction window says when change will be made, and the toast names the coins paid and the change. Only when the whole purse is worth less than the price does Confirm still pay just what it holds of each coin.
+
+---
+
 ## EFD 0.6.0 — Mobile Optimization (2026-12-15)
 
 A layout update for playing on phones and small screens: the sheet lists of Settings and the script dialogs move to a row of buttons at the top, and a new Display Style setting switches to a compact Mobile layout. New stories also get an author, title and genre header in their Memory, and every Lorebook sheet now opens with a space after its bracket.

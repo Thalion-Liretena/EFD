@@ -65,6 +65,7 @@ function efdCoreTransport(api: any, receive: (sender: string, packet: any) => vo
 function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:any)=>void}={}){
   let peer:string|undefined,instance:string|undefined,connecting:Promise<void>|undefined,closed=false;
   let registration:any;
+  let decisionHandlers:{choose?:(event:any)=>any;dropped?:(event:any)=>any}={};
   const pending=new Map<string,any>(),buttons=new Map<string,any>(),subscribers=new Map<string,any>(),seen=new Set<string>(),listeners=new Map<string,Set<(data:any)=>any>>();
   const report=(error:any)=>{try{options.onError?.(error);}catch{api.log('EFD-Core client error handler failed.');}};
   const transport=efdCoreTransport(api,(sender,p)=>{void receive(sender,p).catch(report);});
@@ -147,6 +148,12 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       }catch(e){error=String(e);report(e);}
       await request('script.settings.result',{invocationId:p.data.invocationId,...(error?{error}:{result})});return;
     }
+    if(p.event==='decision.choose'||p.event==='decision.dropped'){
+      // Core 0.37.0 decisions: what a choice or a drop means is up to the script (onDecision handlers).
+      let error:string|undefined;
+      try{const {invocationId,...data}=p.data??{};const fn=p.event==='decision.choose'?decisionHandlers.choose:decisionHandlers.dropped;if(typeof fn==='function')await fn(data);}catch(e){error=String(e);report(e);}
+      await request('script.settings.result',{invocationId:p.data?.invocationId,...(error?{error}:{result:{}})});return;
+    }
     if(typeof p.event==='string'&&p.event.startsWith('generation.')){
       for(const fn of listeners.get(p.event)??[])try{await fn(p.data);}catch(e){report(e);}
       return;
@@ -185,6 +192,14 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     updateView:(viewId:string,pageId:string,elements:any[])=>request('script.view.update',{viewId,pageId,elements}),
     contribute:(continuityId:string,contribution:{entries?:any[];authorsNote?:string})=>request('context.contribute',{continuityId,...contribution}),
     preferences:()=>request('preferences.get'),
+    // Decisions (Core 0.37.0): a movable window with a statement and buttons; one option may postpone it to a panel alert button.
+    // spec {decisionId,title,text,options:[{optionId,text,iconId?,postpone?}],window?:{width,height,x,y},data?}
+    openDecision:(spec:any)=>request('decision.open',spec),
+    resolveDecision:(decisionId:string)=>request('decision.resolve',{decisionId}),
+    clearDecisions:(reason?:string,options:{own?:boolean}={})=>request('decision.clear',{...(reason!==undefined?{reason}:{}),...(options.own?{own:true}:{})}),
+    listDecisions:()=>request('decision.list'),
+    // choose({decisionId,optionId,data}) after a resolving button; dropped({decisionId,reason,data}) after decision.clear.
+    onDecision:(handlers:{choose?:(event:any)=>any;dropped?:(event:any)=>any})=>{decisionHandlers={...handlers};},
     on:(eventName:string,handler:(data:any)=>any)=>{if(!listeners.has(eventName))listeners.set(eventName,new Set());listeners.get(eventName)!.add(handler);return ()=>listeners.get(eventName)?.delete(handler);},
     updateSettings:async(settings:any)=>{if(!registration)throw new Error('Script is not registered.');await request('script.settings.update',{settings});registration.spec.settings=JSON.parse(JSON.stringify(settings));},
     unregisterScript:async()=>{await request('script.unregister');registration=undefined;buttons.clear();},

@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 7c4e2b19-5d83-4a6f-b0e1-3f9a8d6c2e47
 name: EFD-Dungeons
-version: 0.11.4
+version: 0.21.0
 author: EFD
 description: Explorable dungeons, caves, tombs, ruins and cemeteries for EFD, with seeded maps walked cell by cell with light and sight, encounters, lootables, doors, keys and traps, entered with Enter on the EFD-Base map; requires EFD-Core v0.30.0, EFD-Base v0.139.0, EFD-Dungeons-Data v0.6.0 and EFD-Inventory v0.15.0 for loot and lights.
 memoryLimit: 32
 ---*/
-/* EFD-Dungeons v0.11.4 - explorable dungeons, caves, tombs, ruins and cemeteries for EFD, with seeded maps walked cell by cell with light and sight. Requires EFD-Core v0.30.0, EFD-Base v0.140.0 (the Local Map) and EFD-Dungeons-Data v0.12.0 (the places, their levels, encounter pools, door shares and lootables); EFD-Inventory v0.15.0 takes the loot and has the lights. */
+/* EFD-Dungeons v0.21.0 - explorable dungeons, caves, tombs, ruins and cemeteries for EFD, with seeded maps walked cell by cell with light and sight. Requires EFD-Core v0.30.0, EFD-Base v0.160.0 (the Local Map; v0.159.0 without the teleport cheat, v0.158.1 without camping inside, v0.140.0 without Stealth, Run and Explore) and EFD-Dungeons-Data v0.13.0 (the places, their levels, encounter pools, door shares and lootables); EFD-Inventory v0.15.0 takes the loot and has the lights (v0.29.0 the entry tools: without it, Pick lock is greyed out); EFD-Character v0.24.0 rolls the concealed Stealth and Run checks. */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -65,6 +65,7 @@ function efdCoreTransport(api: any, receive: (sender: string, packet: any) => vo
 function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:any)=>void}={}){
   let peer:string|undefined,instance:string|undefined,connecting:Promise<void>|undefined,closed=false;
   let registration:any;
+  let decisionHandlers:{choose?:(event:any)=>any;dropped?:(event:any)=>any}={};
   const pending=new Map<string,any>(),buttons=new Map<string,any>(),subscribers=new Map<string,any>(),seen=new Set<string>(),listeners=new Map<string,Set<(data:any)=>any>>();
   const report=(error:any)=>{try{options.onError?.(error);}catch{api.log('EFD-Core client error handler failed.');}};
   const transport=efdCoreTransport(api,(sender,p)=>{void receive(sender,p).catch(report);});
@@ -147,6 +148,12 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       }catch(e){error=String(e);report(e);}
       await request('script.settings.result',{invocationId:p.data.invocationId,...(error?{error}:{result})});return;
     }
+    if(p.event==='decision.choose'||p.event==='decision.dropped'){
+      // Core 0.37.0 decisions: what a choice or a drop means is up to the script (onDecision handlers).
+      let error:string|undefined;
+      try{const {invocationId,...data}=p.data??{};const fn=p.event==='decision.choose'?decisionHandlers.choose:decisionHandlers.dropped;if(typeof fn==='function')await fn(data);}catch(e){error=String(e);report(e);}
+      await request('script.settings.result',{invocationId:p.data?.invocationId,...(error?{error}:{result:{}})});return;
+    }
     if(typeof p.event==='string'&&p.event.startsWith('generation.')){
       for(const fn of listeners.get(p.event)??[])try{await fn(p.data);}catch(e){report(e);}
       return;
@@ -185,6 +192,14 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     updateView:(viewId:string,pageId:string,elements:any[])=>request('script.view.update',{viewId,pageId,elements}),
     contribute:(continuityId:string,contribution:{entries?:any[];authorsNote?:string})=>request('context.contribute',{continuityId,...contribution}),
     preferences:()=>request('preferences.get'),
+    // Decisions (Core 0.37.0): a movable window with a statement and buttons; one option may postpone it to a panel alert button.
+    // spec {decisionId,title,text,options:[{optionId,text,iconId?,postpone?}],window?:{width,height,x,y},data?}
+    openDecision:(spec:any)=>request('decision.open',spec),
+    resolveDecision:(decisionId:string)=>request('decision.resolve',{decisionId}),
+    clearDecisions:(reason?:string,options:{own?:boolean}={})=>request('decision.clear',{...(reason!==undefined?{reason}:{}),...(options.own?{own:true}:{})}),
+    listDecisions:()=>request('decision.list'),
+    // choose({decisionId,optionId,data}) after a resolving button; dropped({decisionId,reason,data}) after decision.clear.
+    onDecision:(handlers:{choose?:(event:any)=>any;dropped?:(event:any)=>any})=>{decisionHandlers={...handlers};},
     on:(eventName:string,handler:(data:any)=>any)=>{if(!listeners.has(eventName))listeners.set(eventName,new Set());listeners.get(eventName)!.add(handler);return ()=>listeners.get(eventName)?.delete(handler);},
     updateSettings:async(settings:any)=>{if(!registration)throw new Error('Script is not registered.');await request('script.settings.update',{settings});registration.spec.settings=JSON.parse(JSON.stringify(settings));},
     unregisterScript:async()=>{await request('script.unregister');registration=undefined;buttons.clear();},
@@ -1265,7 +1280,7 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
 (async()=>{
   const host=api.v1;
   const CHARACTER_CHANNEL='efd-character-v1',INVENTORY_CHANNEL='efd-inventory-v1';
-  const VERSION='0.11.4',SETTINGS_KEY='efd-dungeons-settings-v1',STATE_KEY='efd-dungeons-v1',CHANNEL='efd-dungeons-v1',BASE_CHANNEL='efd-base-v1',PREFIX='efd-dungeons';
+  const VERSION='0.21.0',SETTINGS_KEY='efd-dungeons-settings-v1',STATE_KEY='efd-dungeons-v1',CHANNEL='efd-dungeons-v1',BASE_CHANNEL='efd-base-v1',PREFIX='efd-dungeons';
   const DATA_CHANNEL='efd-dungeons-data-v1',DATA_CHUNK_SIZE=16384,DATA_MAX_PARTS=64;
   const log=(message:string)=>host.log('EFD-Dungeons: '+message);
   const plain=(v:any)=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -1282,16 +1297,22 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     {id:'lightRadius',type:'numberInput',caption:'Light radius (cells)',description:'How far a carried light reaches',defaultValue:3,min:1,max:10,integer:true},
     {id:'darkvisionRange',type:'numberInput',caption:'Darkvision range (cells)',description:'How far a protagonist of a darkvision race (Deep Dwarf, Drow, Night Goblin; from EFD-Character) sees without light',defaultValue:4,min:1,max:20,integer:true},
     {id:'restockDays',type:'numberInput',caption:'Restock (days)',description:'Beaten foes, never the boss, return after this many days away from the place; 0 for never',defaultValue:7,min:0,max:365,integer:true},
+    // v0.12.0 (concept/dungeon-stealth.md, Christian 2026-12-11): encounters notice the protagonist within the control
+    // radius (walking steps); visible ones wander each turn by this chance.
+    {id:'controlRadius',type:'numberInput',caption:'Control radius (steps)',description:'How many walking steps away an encounter notices you (noise adds to it)',defaultValue:5,min:1,max:20,integer:true},
+    {id:'wanderChance',type:'numberInput',caption:'Wander chance (%)',description:'The chance per turn that an encounter not hunting you moves one tile',defaultValue:33,min:0,max:100,integer:true},
+    // v0.14.0 (Christian 2026-12-11): camping inside; only the roaming foes of the level can find the camp.
+    {id:'campChance',type:'numberInput',caption:'Camp encounter chance (%)',description:'The chance per hour of Wait or Sleep inside that a roaming foe of this level close by finds you; farther ones less, none once every roaming foe is beaten',defaultValue:10,min:0,max:100,integer:true},
     {id:'worldSeed',type:'textInput',caption:'World seed',description:'Every dungeon map follows from this text and the place. Each story starts with a random one; change it for new layouts (not while inside a dungeon).',defaultValue:'',placeholder:'any text'},
     {id:'cheatLeave',type:'checkbox',caption:'Cheat: Leave from anywhere',defaultValue:[],options:[{title:'active',value:'active'}]},
     {id:'cheatReveal',type:'checkbox',caption:'Cheat: Show the whole level',defaultValue:[],options:[{title:'active',value:'active'}]},
     {id:'cheatReset',type:'checkbox',caption:'Cheat: Reset button',description:'A Reset dungeon button on the Local Map: the place forgets everything (map, beaten foes, opened chests) and you stand at the entrance again',defaultValue:[],options:[{title:'active',value:'active'}]},
-    {id:'about',type:'text',text:'Enter an explorable place (a cave, tomb, ruin, cemetery, fort, temple, mine or vault) with Enter on the EFD-Base map. The dungeon shows in the EFD-Base map dialog as the Local Map: click a neighbouring tile with a green border to step there. Red marks foes (crimson the boss), gold marks chests; stepping onto a foe opens the encounter in the story, then choose Defeated or Avoided. Leave at the entrance, or Flee from anywhere (the place forgets your map and beaten foes return); the time spent passes on the map clock.'}
+    {id:'about',type:'text',text:'Enter an explorable place (a cave, tomb, ruin, cemetery, fort, temple, mine or vault) with Enter on the EFD-Base map. The dungeon shows in the EFD-Base map dialog as the Local Map: click a neighbouring tile with a green border to step there. Red marks foes (crimson the boss), gold marks chests; stepping onto a foe opens the encounter in the story, then choose Defeated or Avoided. Leave at the entrance (from anywhere once the place is cleared), or Flee from anywhere (the place forgets your map and beaten foes return); the time spent passes on the map clock. The Camp row (Enter, Wait, Sleep) works inside too: only roaming foes of the level can find your camp.'}
   ];
   const isFlag=(v:any)=>Array.isArray(v)&&(v.length===0||v.length===1&&typeof v[0]==='string');
   const validSetting:Record<string,(v:any)=>boolean>={
     stepSeconds:v=>Number.isInteger(v)&&v>=1&&v<=60,sightRange:v=>Number.isInteger(v)&&v>=2&&v<=30,lightRadius:v=>Number.isInteger(v)&&v>=1&&v<=10,
-    darkvisionRange:v=>Number.isInteger(v)&&v>=1&&v<=20,restockDays:v=>Number.isInteger(v)&&v>=0&&v<=365,cheatLeave:isFlag,cheatReveal:isFlag,cheatReset:isFlag,
+    darkvisionRange:v=>Number.isInteger(v)&&v>=1&&v<=20,restockDays:v=>Number.isInteger(v)&&v>=0&&v<=365,controlRadius:v=>Number.isInteger(v)&&v>=1&&v<=20,wanderChance:v=>Number.isInteger(v)&&v>=0&&v<=100,campChance:v=>Number.isInteger(v)&&v>=0&&v<=100,cheatLeave:isFlag,cheatReveal:isFlag,cheatReset:isFlag,
     worldSeed:v=>typeof v==='string'&&v.trim().length>=1&&v.length<=64
   };
   const savedSettings=await host.storyStorage.get(SETTINGS_KEY);
@@ -1453,7 +1474,7 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     const darkHere=!litAt(l,state.active.x,state.active.y);
     const lines=[current.place.name,l.name+(current.levels.length>1?' ('+(state.active.level+1)+' of '+current.spec.levels.length+')':''),
       (l.overground?(current.daylight?'Open sky, daylight':'Open sky, night'):darkHere?'Dark here':'Lit here')+(carrying()?', you carry a light':'')+(darkRange()?', darkvision '+darkRange()*2+' m':''),
-      'Time inside: '+minutesSpent()+' min ('+state.active.steps+' steps of '+settings.stepSeconds+' s)'];
+      'Time inside: '+minutesSpent()+' min ('+state.active.steps+' steps of '+settings.stepSeconds+' s)'+(Number.isInteger(state.active.camped)&&state.active.camped>0?', camped '+state.active.camped+' min':'')];
     if(t)lines.push(t.kind==='stairs-down'?'Stairs lead down here.':t.kind==='stairs-up'?'Stairs lead up here.':'A way on: '+t.kind+'.');
     else if(atEntrance())lines.push('The way out is here.');
     const p=pendingSpot(),s=spotHere();
@@ -1461,7 +1482,11 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     const dr=!p?doorHere():undefined;
     if(dr)lines.push((dr.kind==='hidden'?'A hidden door':'A door')+(dr.kind==='locked'&&!has('unlocked',dr.uid)?', locked'+(dr.key&&hasKey(dr.key)?' (you have its key)':''):'')+(dr.trapped&&has('found',dr.uid+':trap')&&!has('disarmed',dr.uid)?', trapped':'')+'.');
     const keys=visitRecord().keys?.length??0;if(keys)lines.push('Keys: '+keys+'.');
-    if(visitRecord().cleared)lines.push('Cleared.');
+    // v0.12.0: how the protagonist moves, and who hunts them (the ones in view or found).
+    const st=stanceOf();if(st)lines.push(st.kind==='stealth'?'Sneaking.':'Running.');
+    const chase=chaseList(),hunters=spotsOf(state.active.level).filter(t=>chase.has(t.uid)&&hunts(t)&&seenFoe(t)).map(t=>t.name);
+    if(hunters.length)lines.push('Hunted by '+[...new Set(hunters)].join(', ')+'.');
+    if(visitRecord().cleared)lines.push(atEntrance()||p?'Cleared.':'Cleared. Leave walks you back out from here.');
     if(p){}
     else if(s?.kind==='chest')lines.push(article(s.name)+(lootOf(s)&&!has('looted',s.uid)?', opened':'')+(s.locked&&!has('unlocked',s.uid)?', locked'+(s.lockKey&&hasKey(s.lockKey)?' (you have its key)':''):'')+(s.trapped&&has('found',s.uid)&&!has('disarmed',s.uid)?', trapped':'')+'.');
     return lines.join('\n');
@@ -1478,7 +1503,7 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
   // The checks go to EFD-Character at the level's grade, shifted by the Core Difficulty preference; no model request.
   const GRADE_NAMES=['Easy','Routine','Challenging','Hard','Very hard','Extreme','Extraordinary'];
   const DIFFICULTY_STEP:Record<string,number>={forgiving:-1,balanced:0,unforgiving:1};
-  type Spot={uid:string;kind:string;id?:string;name:string;tier:number;boss?:boolean;hidden?:boolean;x:number;y:number;locked?:boolean;trapped?:boolean;poison?:boolean;key?:string;loot?:string;lockKey?:string;stance?:'friendly'|'neutral'};
+  type Spot={uid:string;kind:string;id?:string;name:string;tier:number;hx?:number;hy?:number;boss?:boolean;hidden?:boolean;x:number;y:number;locked?:boolean;trapped?:boolean;poison?:boolean;key?:string;loot?:string;lockKey?:string;stance?:'friendly'|'neutral'};
   const ROOM_CELLS='.ok',HALL_CELLS=',pb';
   const levelGrade=(index:number)=>Math.max(0,GRADE_NAMES.indexOf(current?.spec.levels[index]?.difficulty??current?.place.difficulty??'Routine'));
   function visitRecord(){
@@ -1602,6 +1627,8 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
       const locked=r()*10<(shares.locked??0)&&lockable,trapped=r()*10<(shares.trapped??0)&&lockable,poison=r()<1/3;
       add({...spot,...(locked?{locked:true}:{}),...(trapped?{trapped:true,...(poison?{poison:true}:{})}:{})});
     }
+    // v0.12.0: encounters that walked keep their place for the visit (state.active.pos); home is where the seed put them.
+    for(const t of spots){t.hx=t.x;t.hy=t.y;const at=state.active?.pos?.[t.uid];if(Array.isArray(at)&&walkable(cell(l,at[0],at[1]))){t.x=at[0];t.y=at[1];}}
     return spots;
   }
   // An avoided encounter lets the protagonist by for the rest of this visit (state.active.avoided, gone on leaving).
@@ -1616,20 +1643,57 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
   const checkWaiters=new Map<string,(data:any)=>void>();
   // After a check went unanswered, passive checks are skipped (no waiting on every step) until EFD-Character answers again.
   let characterSilent=false;
-  async function check(skill:string,reason:string,quiet=false){
-    if(quiet&&characterSilent)return false;
-    let step=0;try{step=DIFFICULTY_STEP[(await core.preferences())?.difficulty]??0;}catch{}
+  // v0.21.0: extra grade steps (circumstances, such as no fitting entry tool) and roll modifiers (gear, such as a
+  // masterwork set of lockpicks) pass through; rollCheck gives the outcome itself, check only whether it succeeded.
+  async function rollCheck(skill:string,reason:string,quiet=false,options:{step?:number;modifiers?:{value:number;text:string}[]}={}):Promise<string|null>{
+    if(quiet&&characterSilent)return null;
+    let step=options.step??0;try{step+=DIFFICULTY_STEP[(await core.preferences())?.difficulty]??0;}catch{}
     const grade=GRADE_NAMES[Math.max(0,Math.min(6,levelGrade(state.active.level)+step))],requestId=host.uuid();
+    const modifiers=(options.modifiers??[]).filter(m=>m.value);
     const answer:any=await new Promise(resolve=>{
       checkWaiters.set(requestId,resolve);
       void host.timers.setTimeout(()=>resolve({ok:false,silent:true,error:'EFD-Character did not answer.'}),5000);
-      void Promise.resolve(host.messaging.broadcast({type:'efd-character/check',protocol:1,requestId,skill,grade,reason,...(quiet?{quiet:true}:{})},CHARACTER_CHANNEL)).catch(()=>resolve({ok:false}));
+      void Promise.resolve(host.messaging.broadcast({type:'efd-character/check',protocol:1,requestId,skill,grade,reason,...(quiet?{quiet:true}:{}),...(modifiers.length?{modifiers}:{})},CHARACTER_CHANNEL)).catch(()=>resolve({ok:false}));
     });
     checkWaiters.delete(requestId);
     characterSilent=answer?.silent===true;
-    if(!answer?.ok){if(!quiet)log('Check: '+(answer?.error??'no answer'));return false;}
-    return answer.outcome==='Success'||answer.outcome==='Critical success';
+    if(!answer?.ok){if(!quiet)log('Check: '+(answer?.error??'no answer'));return null;}
+    return typeof answer.outcome==='string'?answer.outcome:null;
   }
+  const succeeded=(outcome:string|null)=>outcome==='Success'||outcome==='Critical success';
+  async function check(skill:string,reason:string,quiet=false){return succeeded(await rollCheck(skill,reason,quiet));}
+  // ---------- Entry tools (v0.21.0, Christian 2026-12-18) ----------
+  // EFD-Inventory lists the entry tools carried on the body. Pick lock needs a finesse tool (lockpicks); Disarm without
+  // one and Force without a force tool (crowbar) are one grade harder, the same step a fitting tool gives Repair. The
+  // tool's masterwork and magic add +1 each to the roll. A critical failure damages the tool used: it stops counting
+  // until Repair or a mending offer restores it.
+  type EntryTool={id:string;name:string;use:'finesse'|'force';bonus:number;masterwork:boolean;magic:boolean;damaged:boolean};
+  let entryTools:EntryTool[]=[];
+  const readEntryTools=(list:any)=>(Array.isArray(list)?list:[]).filter((t:any)=>t&&typeof t.id==='string'&&typeof t.name==='string'&&(t.use==='finesse'||t.use==='force')).slice(0,20)
+    .map((t:any)=>({id:t.id,name:t.name.slice(0,80),use:t.use,bonus:Number.isInteger(t.bonus)?Math.max(0,Math.min(2,t.bonus)):0,masterwork:t.masterwork===true,magic:t.magic===true,damaged:t.damaged===true}));
+  const bestTool=(use:'finesse'|'force')=>entryTools.filter(t=>t.use===use&&!t.damaged).sort((a,b)=>b.bonus-a.bonus)[0]??null;
+  const qualityText=(t:EntryTool)=>[t.masterwork?'masterwork':'',t.magic?'magic':''].filter(Boolean).join(' ')+' '+t.name.toLowerCase();
+  const inventoryReplies=new Map<string,(data:any)=>void>();
+  async function damageTool(t:EntryTool){
+    const requestId=host.uuid();
+    const answer:any=await new Promise(resolve=>{
+      inventoryReplies.set(requestId,resolve);
+      void host.timers.setTimeout(()=>resolve({ok:false,error:'EFD-Inventory did not answer.'}),5000);
+      void Promise.resolve(host.messaging.broadcast({type:'efd-inventory/damage-tool',protocol:1,requestId,itemId:t.id},INVENTORY_CHANNEL)).catch(()=>resolve({ok:false}));
+    });
+    inventoryReplies.delete(requestId);
+    if(!answer?.ok){log('Damage tool: '+(answer?.error??'no answer'));return;}
+    entryTools=entryTools.map(x=>x.id===t.id?{...x,damaged:true}:x);
+    await toast((answer.name??t.name)+' is damaged and unusable until mended.','warning');
+  }
+  // A check with an entry tool: without the fitting tool one grade harder; with it, its quality on the roll.
+  async function toolCheck(skill:string,reason:string,use:'finesse'|'force'){
+    const tool=bestTool(use);
+    const outcome=await rollCheck(skill,reason,false,tool?{modifiers:tool.bonus?[{value:tool.bonus,text:qualityText(tool)}]:[]}:{step:1});
+    if(tool&&outcome==='Critical failure')await damageTool(tool);
+    return succeeded(outcome);
+  }
+  const PICK_NEEDS='Picking a lock needs a finesse entry tool such as lockpicks, carried on the body and not damaged.';
   async function harm(effect:'wounded'|'poisoned',reason:string){
     try{await host.messaging.broadcast({type:'efd-character/harm',protocol:1,effect,reason},CHARACTER_CHANNEL);}catch(error){log('Harm: '+String(error));}
   }
@@ -1658,16 +1722,185 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     }
   }
   // Stepping onto an encounter: the visit waits, and EFD-Base hands the encounter to the narrative.
-  async function trigger(s:Spot,ambush:boolean){
-    state.active={...state.active,pending:{uid:s.uid}};
+  // v0.12.0: an encounter ends Stealth or Run; chased says it hunted the protagonist down, moving how they went.
+  // v0.14.0: a foe that found the camp is not broadcast; the packet goes back to EFD-Base with the camp reply, which
+  // hands it over after the clock has moved (camp, asleep, watch say how it finds the protagonist).
+  async function trigger(s:Spot,ambush:boolean,chased=false,camp?:{asleep:boolean;watch?:any}){
+    const moving=stanceOf()?.kind==='stealth'?'sneaking':stanceOf()?.kind==='run'?'running':undefined;
+    state.active={...state.active,pending:{uid:s.uid},stance:null};
     if(ambush)mark('found',s.uid);
     await save();
     const l=loadLevel(state.active.level);
-    try{await host.messaging.broadcast({type:'efd-dungeons/encounter',protocol:1,uid:s.uid,id:s.id,name:s.name,kind:s.kind,grade:gradeOf(s),boss:!!s.boss,ambush,...(s.stance?{stance:s.stance}:{}),
-      place:current!.place.name,level:l.name,dark:!litAt(l,state.active.x,state.active.y)&&!carrying()&&!darkRange()},BASE_CHANNEL);}catch(error){log('Encounter hand-off: '+String(error));}
-    log('Encounter: '+s.name+' ('+gradeOf(s)+(s.boss?', boss':'')+(ambush?', ambush':'')+(s.stance?', '+s.stance:'')+').');
+    const packet={type:'efd-dungeons/encounter',protocol:1,uid:s.uid,id:s.id,name:s.name,kind:s.kind,grade:gradeOf(s),boss:!!s.boss,ambush,
+      // v0.20.0 (Christian 2026-12-13): a hazard says whether the protagonist knew of it (spotted by Perception or Search)
+      // and stops short of it, or did not and may walk right into it.
+      ...(s.kind==='hazard'?{known:!ambush}:{}),...(s.stance?{stance:s.stance}:{}),...(chased?{chased:true}:{}),...(moving?{moving}:{}),
+      ...(camp?{camp:true,asleep:camp.asleep===true,...(camp.watch?{watch:camp.watch}:{})}:{}),
+      place:current!.place.name,level:l.name,dark:!litAt(l,state.active.x,state.active.y)&&!carrying()&&!darkRange()};
+    log('Encounter: '+s.name+' ('+gradeOf(s)+(s.boss?', boss':'')+(s.kind==='hazard'?(ambush?', not noticed':', known'):ambush?', ambush':'')+(chased?', hunted you down':'')+(camp?', found the camp':'')+(s.stance?', '+s.stance:'')+').');
+    if(camp)return packet;
+    try{await host.messaging.broadcast(packet,BASE_CHANNEL);}catch(error){log('Encounter hand-off: '+String(error));}
+    return packet;
   }
   const spend=(seconds:number)=>{state.active={...state.active,extra:(state.active.extra??0)+seconds};};
+  // ---------- Stealth, running and moving encounters (v0.12.0, concept/dungeon-stealth.md, Christian 2026-12-11) ----------
+  // A turn is one move (two tiles while running), the stairs, or a door, trap, chest or Search action. After the
+  // protagonist's turn the encounters act: visible ones wander (Wander chance, within the control radius of their home),
+  // the ones that noticed the protagonist hunt them one tile a turn (two when they outrun a runner), hidden ambushers wait
+  // and strike from the next tile. An encounter notices the protagonist when they come within its control radius
+  // (walking steps): always without Stealth, else when the saved Stealth total does not reach its Physical grade. Stealth
+  // and Run are concealed checks against Routine (EFD-Character shows only a "?"), kept for as long as the stance lasts.
+  const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+  const TARGETS=[10,12,14,16,18,20,22];
+  const rollHolds=(o:string)=>o!=='Failure'&&o!=='Critical failure';
+  let difficultyStep=0;
+  async function readDifficulty(){try{difficultyStep=DIFFICULTY_STEP[(await core.preferences())?.difficulty]??0;}catch{}return difficultyStep;}
+  // A concealed check: Routine shifted by Difficulty; the total and outcome come back, the player sees neither.
+  async function concealed(skill:string,reason:string):Promise<{total:number;outcome:string}>{
+    const grade=GRADE_NAMES[Math.max(0,Math.min(6,1+difficultyStep))],requestId=host.uuid();
+    const answer:any=await new Promise(resolve=>{
+      checkWaiters.set(requestId,resolve);
+      void host.timers.setTimeout(()=>resolve({ok:false,error:'EFD-Character did not answer.'}),5000);
+      void Promise.resolve(host.messaging.broadcast({type:'efd-character/check',protocol:1,requestId,skill,grade,reason,concealed:true},CHARACTER_CHANNEL)).catch(()=>resolve({ok:false}));
+    });
+    checkWaiters.delete(requestId);
+    if(!answer?.ok||!Number.isFinite(answer.total)||typeof answer.outcome!=='string'){log('Concealed check: '+(answer?.error??'no answer'));return {total:0,outcome:'Failure'};}
+    return {total:answer.total,outcome:answer.outcome};
+  }
+  // The threshold: the encounter's Physical grade (EFD-Dungeons-Data 0.13.0 roster), shifted by Difficulty; the tier
+  // without one. A Draw goes to the protagonist, a critical success beats every grade.
+  const physicalOf=(s:Spot)=>{const g=s.id?table?.roster?.[s.id]?.[3]:null,i=typeof g==='string'?GRADE_NAMES.indexOf(g):-1;return i>=0?i:Math.max(0,Math.min(6,s.tier));};
+  const thresholdOf=(s:Spot)=>TARGETS[Math.max(0,Math.min(6,physicalOf(s)+difficultyStep))];
+  const beats=(roll:any,s:Spot)=>!!roll&&rollHolds(roll.outcome)&&(roll.outcome==='Critical success'||roll.total>=thresholdOf(s));
+  const turnOf=()=>state.active?.turn??0;
+  const stanceOf=()=>plain(state.active?.stance)?state.active.stance:null;
+  const stanceLocked=()=>turnOf()<=(Number.isInteger(state.active?.stanceLock)?state.active.stanceLock:-1);
+  const radiusNow=()=>settings.controlRadius+(stanceOf()?.noise??0)+(plain(state.active?.noise)&&state.active.noise.until>=turnOf()?state.active.noise.add:0);
+  // Who notices and hunts: live hostile foes (not hazards, not the rare friendly or neutral ones). Who moves: those and
+  // the friendly or neutral ones (wandering only).
+  const hunts=(s:Spot)=>liveFoe(s)&&s.kind!=='hazard'&&!s.stance;
+  const movable=(s:Spot)=>liveFoe(s)&&s.kind!=='hazard';
+  const seenFoe=(s:Spot)=>!s.hidden||has('found',s.uid);
+  const chaseList=()=>new Set<string>(Array.isArray(state.active?.chase)?state.active.chase:[]);
+  const makeNoise=(add=4)=>{state.active={...state.active,noise:{add,until:turnOf()}};};
+  // Walking steps from the protagonist, around walls and not through closed doors.
+  function stepsFromMe(limit:number){
+    const l=loadLevel(state.active.level),shut=shutEdges(state.active.level),out=new Map<number,number>(),start=state.active.y*l.W+state.active.x,q=[start];out.set(start,0);
+    for(let i=0;i<q.length;i++){const id=q[i],x=id%l.W,y=(id-x)/l.W,d=out.get(id)!;if(d>=limit)continue;
+      for(const [dx,dy] of DIRS){const nx=x+dx,ny=y+dy,n=ny*l.W+nx;if(out.has(n)||!walkable(cell(l,nx,ny))||shut.has(edgeKey(x,y,nx,ny)))continue;out.set(n,d+1);q.push(n);}}
+    return out;
+  }
+  // Cells an encounter does not step on: chests, armed traps, other live encounters, the way out and stairs.
+  function occupied(mover:Spot){
+    const l=loadLevel(state.active.level),out=new Set<number>();
+    for(const t of spotsOf(state.active.level))if(t!==mover&&(t.kind==='chest'||(t.kind==='trap'?armedTrap(t):liveFoe(t))))out.add(t.y*l.W+t.x);
+    return out;
+  }
+  const setPos=(s:Spot,x:number,y:number)=>{s.x=x;s.y=y;state.active={...state.active,pos:{...(plain(state.active.pos)?state.active.pos:{}),[s.uid]:[x,y]}};};
+  // Noticing: an encounter rolls when the protagonist comes within its radius (from outside it); a hunt ends beyond radius + 2.
+  async function spotPass(){
+    const l=loadLevel(state.active.level),radius=radiusNow(),dist=stepsFromMe(radius+3),near=new Set<string>(Array.isArray(state.active.near)?state.active.near:[]),chase=chaseList();
+    const roll=stanceOf()?.kind==='stealth'?stanceOf():null,inside:string[]=[];
+    for(const s of spotsOf(state.active.level)){
+      if(!hunts(s)){chase.delete(s.uid);continue;}
+      const d=dist.get(s.y*l.W+s.x);
+      if(d!==undefined&&d<=radius){
+        inside.push(s.uid);
+        if(!near.has(s.uid)&&!chase.has(s.uid)&&!beats(roll,s)){chase.add(s.uid);log('Noticed by '+s.name+'.');if(seenFoe(s))await toast(s.name+' has noticed you.','warning');}
+      }else if(chase.has(s.uid)&&(d===undefined||d>radius+2)){chase.delete(s.uid);log('Shook off '+s.name+'.');if(seenFoe(s))await toast('You have shaken off '+s.name+'.');}
+    }
+    state.active={...state.active,near:inside,chase:[...chase]};
+  }
+  async function moveFoes(){
+    const l=loadLevel(state.active.level),shut=shutEdges(state.active.level),px=state.active.x,py=state.active.y,chase=chaseList(),run=stanceOf()?.kind==='run'?stanceOf():null;
+    const dist=stepsFromMe(64),far=(x:number,y:number)=>dist.get(y*l.W+x)??999;
+    const free=(s:Spot)=>{const blocked=occupied(s);return DIRS.map(([dx,dy])=>[s.x+dx,s.y+dy]).filter(([x,y])=>walkable(cell(l,x,y))&&!shut.has(edgeKey(s.x,s.y,x,y))&&!blocked.has(y*l.W+x)&&!(x===px&&y===py)&&cell(l,x,y)!=='E'&&!/[0-9]/.test(cell(l,x,y)));};
+    const nextToMe=(s:Spot)=>Math.abs(s.x-px)+Math.abs(s.y-py)===1&&!shut.has(edgeKey(s.x,s.y,px,py));
+    const spots=spotsOf(state.active.level).filter(movable).sort((a,b)=>far(a.x,a.y)-far(b.x,b.y));
+    for(const s of spots){
+      if(state.active.pending)return;
+      const r=engine.rng(engine.hash(current!.spec.seed+':move:'+s.uid+':'+turnOf()));
+      const hunting=chase.has(s.uid)&&hunts(s);
+      if(!seenFoe(s)){
+        // A hidden ambusher stays put; once it has noticed the protagonist it strikes from the next tile.
+        if(hunting&&nextToMe(s)){await trigger(s,true);return;}
+        continue;
+      }
+      if(hunting){
+        // One tile a turn, two when the runner did not beat its Physical grade; one move in four goes a way that does
+        // not bring it closer, so there is always a chance to get away. Reaching the protagonist starts the encounter.
+        const steps=run&&!beats(run,s)?2:1;
+        for(let i=0;i<steps;i++){
+          const here=far(s.x,s.y),options=free(s);
+          if(r()<0.25){const away=options.filter(([x,y])=>far(x,y)>=here);if(away.length){const [x,y]=away[Math.floor(r()*away.length)];setPos(s,x,y);}continue;}
+          if(nextToMe(s)){await trigger(s,false,true);return;}
+          const closer=options.filter(([x,y])=>far(x,y)<here).sort((a,b)=>far(a[0],a[1])-far(b[0],b[1]));
+          if(closer.length){const best=closer.filter(c=>far(c[0],c[1])===far(closer[0][0],closer[0][1]));const [x,y]=best[Math.floor(r()*best.length)];setPos(s,x,y);}
+        }
+        continue;
+      }
+      // Wandering: within the control radius of its home (or back towards it).
+      if(r()*100<settings.wanderChance){
+        const hx=s.hx??s.x,hy=s.hy??s.y,now=Math.abs(s.x-hx)+Math.abs(s.y-hy);
+        const options=free(s).filter(([x,y])=>{const d=Math.abs(x-hx)+Math.abs(y-hy);return d<=settings.controlRadius||d<now;});
+        if(options.length){const [x,y]=options[Math.floor(r()*options.length)];setPos(s,x,y);}
+      }
+    }
+  }
+  const beginTurn=()=>{state.active={...state.active,turn:turnOf()+1};};
+  // The encounters' half of the turn (nothing while an encounter waits).
+  async function endTurn(){
+    if(!current||!state.active||state.active.pending)return;
+    await readDifficulty();
+    await spotPass();
+    await moveFoes();
+    if(!state.active.pending)await spotPass();
+    const st=stanceOf();if(st&&Number.isInteger(st.endsAt)&&turnOf()>=st.endsAt)state.active={...state.active,stance:null};
+  }
+  // Stealth and Run (the Local Map checkboxes): checking one rolls its concealed check; it cannot be changed again until
+  // the next turn; only one at a time. Stealth checked while hunted compares the new total with every hunter at once:
+  // the ones it beats lose the protagonist; when any keeps hunting, Stealth ends after its locked turn.
+  async function setStance(kind:string,on:boolean){
+    if(!current||!state.active){await paintAll();return;}
+    const st=stanceOf();
+    if(state.active.pending||stanceLocked()||(kind!=='stealth'&&kind!=='run')){await paintAll();return;}
+    if(!on){if(st?.kind===kind){state.active={...state.active,stance:null};await save();}await paintAll();return;}
+    if(st){await paintAll();return;}
+    await readDifficulty();
+    const turn=turnOf();
+    if(kind==='stealth'){
+      const roll=await concealed('stealth','Sneak through '+current.place.name+'.');
+      const stance:any={kind,total:roll.total,outcome:roll.outcome,noise:roll.outcome==='Critical failure'?2:0,since:turn};
+      const chase=chaseList();
+      if(chase.size){
+        for(const s of spotsOf(state.active.level))if(chase.has(s.uid)&&beats(stance,s)){chase.delete(s.uid);log('Slipped away from '+s.name+'.');}
+        if(chase.size)stance.endsAt=turn+1;
+      }
+      state.active={...state.active,stance,stanceLock:turn,chase:[...chase]};
+    }else{
+      const roll=await concealed('athletics','Run through '+current.place.name+'.');
+      // A critical failure: the run collapses at once, and the racket carries 4 steps farther for one turn.
+      if(roll.outcome==='Critical failure'){state.active={...state.active,stance:null,stanceLock:turn,noise:{add:4,until:turn+1}};await toast('You stumble and make a racket.','warning');}
+      else state.active={...state.active,stance:{kind,total:roll.total,outcome:roll.outcome,noise:rollHolds(roll.outcome)?0:2,since:turn},stanceLock:turn};
+    }
+    await save();await paintAll();
+  }
+  // A running step of two tiles: the way through a middle cell (no closed door, no spotted trap, no encounter in sight).
+  function okStep(l:Level,x0:number,y0:number,x1:number,y1:number,shut:Map<string,any>){
+    return walkable(cell(l,x1,y1))&&!shut.has(edgeKey(x0,y0,x1,y1))&&!spotsOf(state.active.level).some(s=>s.x===x1&&s.y===y1&&armedTrap(s)&&has('found',s.uid));
+  }
+  function pathOf(dx:number,dy:number):number[][]|null{
+    const l=loadLevel(state.active.level),shut=shutEdges(state.active.level),px=state.active.x,py=state.active.y;
+    if(Math.abs(dx)+Math.abs(dy)===1)return okStep(l,px,py,px+dx,py+dy,shut)?[[dx,dy]]:null;
+    if(Math.abs(dx)+Math.abs(dy)!==2)return null;
+    for(const [ax,ay] of DIRS){
+      const bx=dx-ax,by=dy-ay;if(Math.abs(bx)+Math.abs(by)!==1)continue;
+      const mx=px+ax,my=py+ay;
+      if(spotsOf(state.active.level).some(s=>s.x===mx&&s.y===my&&shown(s)&&s.kind!=='chest'))continue;
+      if(okStep(l,px,py,mx,my,shut)&&okStep(l,mx,my,px+dx,py+dy,shut))return [[ax,ay],[bx,by]];
+    }
+    return null;
+  }
   // The buttons of the dungeon panel: the open encounter, the chest here, and Search.
   function actions(){
     if(!current||!state.active)return [];
@@ -1677,14 +1910,14 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     if(dr){
       const locked=dr.kind==='locked'&&!has('unlocked',dr.uid),spotted=dr.trapped&&has('found',dr.uid+':trap')&&!has('disarmed',dr.uid);
       if(spotted)out.push({id:'door-disarm',text:'Disarm door trap'});
-      if(locked){if(dr.key&&hasKey(dr.key))out.push({id:'door-key',text:'Use key'});out.push({id:'door-pick',text:'Pick door lock'},{id:'door-force',text:'Force door'});}
+      if(locked){if(dr.key&&hasKey(dr.key))out.push({id:'door-key',text:'Use key'});out.push(bestTool('finesse')?{id:'door-pick',text:'Pick door lock'}:{id:'door-pick',text:'Pick lock (needs lockpicks)',disabled:true},{id:'door-force',text:'Force door'});}
       else out.push({id:'door-open',text:'Open door'});
     }
     if(trapNext())out.push({id:'trap-disarm',text:'Disarm trap'});
     if(s?.kind==='chest'){
       const locked=s.locked&&!has('unlocked',s.uid),spotted=s.trapped&&has('found',s.uid)&&!has('disarmed',s.uid);
       if(spotted)out.push({id:'disarm',text:'Disarm trap'});
-      if(locked){if(s.lockKey&&hasKey(s.lockKey))out.push({id:'chest-key',text:'Use key'});out.push({id:'pick',text:'Pick lock'},{id:'force',text:'Force'});}
+      if(locked){if(s.lockKey&&hasKey(s.lockKey))out.push({id:'chest-key',text:'Use key'});out.push(bestTool('finesse')?{id:'pick',text:'Pick lock'}:{id:'pick',text:'Pick lock (needs lockpicks)',disabled:true},{id:'force',text:'Force'});}
       else out.push({id:'open',text:'Loot'});
     }
     out.push({id:'search',text:'Search'});
@@ -1722,16 +1955,59 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
   const article=(name:string)=>(/^[aeiou]/i.test(name)?'An ':'A ')+name.toLowerCase();
   const coinTotal=(c:any)=>(c?.gold??0)+(c?.silver??0)+(c?.copper??0);
   const lootOf=(s:Spot)=>visitRecord().loot?.[s.uid] as {items:any[];coins:any}|undefined;
-  const ITEM_TYPES=['clothing','armor','accessory','bag','weapon','survival','tool','consumable','material','valuable','document','other'];
+  // v0.18.0: the item types come from src/EFD-Item-Types.ts, the same list EFD-Inventory uses.
+  // BEGIN ITEM TYPES
+  // EFD item types (v0.24.0 of EFD-Inventory, Christian 2026-12-12): the one list of item types and their guide for the AI.
+  // The build splices this file between the ITEM TYPES markers of EFD-Inventory and EFD-Dungeons; edit it here only.
+  // Each type has a short definition with examples; every AI prompt that types items uses itemTypeGuide.
+  const ITEM_TYPES=[
+    // Clothing and armor share the layers; only they, accessories and bags can be worn on their own.
+    {id:'clothing',name:'Clothing',wearable:true,layered:true,guide:'garments and footwear worn on the body: shirts, trousers, dresses, boots, cloaks'},
+    {id:'armor',name:'Armor',wearable:true,layered:true,guide:'protective wear that stops blows: leather jerkins, gambesons worn as armor, mail, plate, helms, greaves (shields are weapons)'},
+    {id:'accessory',name:'Accessory',wearable:true,guide:'worn things that are not clothes: belts, rings, amulets, brooches, gloves'},
+    // Bags (backpacks, satchels, belt pouches) are always containers.
+    {id:'bag',name:'Bag',wearable:true,guide:'things made to carry other items: backpacks, satchels, pouches, sacks'},
+    {id:'weapon',name:'Weapon',wearable:false,guide:'anything made for fighting: blades, axes, bows, staves, shields, arrows and bolts'},
+    {id:'survival',name:'Survival',wearable:false,guide:'camp and wilderness gear: bedrolls, blankets, tents, rope, fire-starting kits, fishing line'},
+    // Light (Inventory v0.15.0): one carried on the body lights the way in EFD-Dungeons.
+    {id:'light',name:'Light',wearable:false,guide:'anything carried to give light: lanterns, lamps, torches, candles, glowstones'},
+    // Entry tools (Inventory v0.29.0, Christian 2026-12-18): finesse ones let EFD-Dungeons pick locks and ease disarming,
+    // force ones ease forcing doors and lids open; masterwork and magic add +1 each to the check.
+    {id:'entry',name:'Entry tool',wearable:false,guide:'tools made to get past locks, doors and lids: lockpicks, picklock sets, skeleton keys, trap probes, crowbars, pry bars, wedges, small rams'},
+    {id:'tool',name:'Tool',wearable:false,guide:'implements for work or a trade: knives, hammers, shovels, sewing kits, whetstones, cookware'},
+    // Food and Drink (Inventory v0.25.0, Christian 2026-12-13): what can be eaten or drunk counts as rations; the Rations
+    // sheet lists them and Refill turns one into a day of food or water.
+    {id:'food',name:'Food',wearable:false,guide:'anything to eat: bread, cheese, dried or smoked meat, fish, fruit, nuts, honey, hardtack, a wrapped meal, a sack of grain (never a potion or anything that heals)'},
+    {id:'drink',name:'Drink',wearable:false,guide:'anything to drink: a filled waterskin or canteen, a flask of wine, ale, mead, milk, juice, spirits (never a potion or anything that heals)'},
+    {id:'consumable',name:'Consumable',wearable:false,guide:'things used up that are not food, drink or medicine: potions that do not heal, lamp oil, soap, ink, tobacco, chalk'},
+    // Medical (Inventory v0.21.0): EFD-Character's Treat Wounds, Treat Poison and Treat Sickness use up one carried item.
+    {id:'medical',name:'Medical',wearable:false,guide:'supplies used to treat wounds, poison or sickness: bandages, salves, splints, antidotes, remedies, healing herbs, aid kits and healer\'s kits'},
+    {id:'material',name:'Material',wearable:false,guide:'raw stuff for crafting or trade: ore, ingots, hides, cloth, timber, herbs that do not heal'},
+    {id:'valuable',name:'Valuable',wearable:false,guide:'things kept for their worth rather than their use: gems, jewellery not worn, art, fine trade goods'},
+    {id:'document',name:'Document',wearable:false,guide:'anything written or drawn: letters, books, scrolls, maps, deeds'},
+    {id:'other',name:'Other',wearable:false,guide:'only what fits none of the types above'}
+  ];
+  const ITEM_TYPE_IDS=ITEM_TYPES.map(t=>t.id);
+  // The guide for the given type ids (all by default): what the item is for decides, never its condition, material or an
+  // adjective in its name.
+  const itemTypeGuide=(ids:string[]=ITEM_TYPE_IDS)=>'type is one of these, by what the item is for: '+ITEM_TYPES.filter(t=>ids.includes(t.id)).map(t=>t.id+' ('+t.guide+')').join('; ')+
+    '. The use decides, not the condition, material or wording: a worn aid kit is medical, a cracked brass lantern is light. When two types fit, light, medical, entry, weapon and armor come before tool, survival, food, drink and consumable. A potion is never food or drink: a healing potion is medical, any other potion is consumable. An empty waterskin or bottle is survival gear.'+
+    (ids.includes('medical')?' A medical item also gets treats, a list of what it can treat: wounds (bandages, salves, splints, styptics), poison (antidotes, antivenom) and/or sickness (fever remedies, cures, tonics).':'')+
+    (ids.includes('entry')?' An entry item also gets use: finesse (lockpicks, picklock sets, skeleton keys, trap probes: opening locks and disarming traps by skill) or force (crowbars, pry bars, wedges, rams: breaking doors and lids open), and masterwork: true only for an uncommon set of exceptional make, magic: true only for a rare enchanted one.':'');
+  // END ITEM TYPES
   const LOOT_INSTRUCTIONS=[
     'Fill one container found while exploring a dungeon of the fantasy world Iskara.',
     'data.container is what holds the loot, data.place the place (its name, kind, type and region), data.level its level, data.value the value tier with a hint, data.items how many kinds of items to put in.',
     'Return a JSON object: {"items":[{"name":"","type":"other","count":1,"description":""}],"coins":{"gold":0,"silver":0,"copper":0}}.',
-    'items: exactly data.items entries (fewer only when the container could not hold more), each a different kind of thing with its count. type is one of: '+ITEM_TYPES.join(', ')+'.',
+    'items: exactly data.items entries (fewer only when the container could not hold more), each a different kind of thing with its count. '+itemTypeGuide(),
     'What lies there fits the container, the place and its people or creatures, and how long it has been abandoned: a crypt holds grave goods, a mine tools and ore, a stronghold arms and supplies. Food left long is spoiled unless sealed.',
     'The value tier sets worth, not number: mundane and useful are everyday things; fine adds one uncommon piece; rare and remarkable one piece of real worth. Magic only at rare or above, and then subtle.',
     'coins: only when they fit the container and the tier (mundane a few copper, useful some silver, fine a little gold, rare and remarkable more gold); otherwise 0. 1 gold = 10 silver = 100 copper.',
-    'description: what it is and its condition, at most 120 characters. No keys (keys are handled elsewhere), no living things, no quest items.'
+    'description: what it is and its condition, at most 120 characters. No keys (keys are handled elsewhere), no living things, no quest items.',
+    // v0.16.0 (Combat Experience): armour weight and zones, masterwork and magic weapons; v0.17.0: grips, masterwork and magic armour.
+    'For armor add weight ("light" if not made of metal, "heavy" if made of metal) and covers, the body zones it protects (head, torso, left-arm, right-arm, left-leg, right-leg); shields are weapons, not armor. For a weapon add grip (one-handed, two-handed, shield, parrying or ammunition). For weapons, armor and entry tools add masterwork (true for an uncommon piece of exceptional make; only from the fine tier up) and magic (true for a rare enchanted piece; only at rare or remarkable). An entry tool also gets use (finesse or force).',
+    // v0.21.0 (Christian 2026-12-18): entry tools belong in the loot lists.
+    'Entry tools fit where thieves, explorers, miners or guards left them: lockpicks in a fallen explorer\'s remains or a footlocker, a crowbar or pry bar in a tool crate, mine or stronghold.'
   ].join(' ');
   const pretty=(slug:string)=>String(slug??'').split(/[.\-]/).filter(Boolean).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
   async function fillLoot(s:Spot){
@@ -1753,7 +2029,11 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
       },{waiting:true,maxTokens:480});
       if(!plain(result)||!Array.isArray(result.items))throw new Error('The AI did not list the contents. Try Loot again.');
       const whole=(v:any,max:number)=>{const n=Math.floor(Number(v));return Number.isFinite(n)?Math.max(0,Math.min(max,n)):0;};
-      const items=result.items.slice(0,8).map((it:any)=>({name:String(it?.name??'').trim().slice(0,80),type:ITEM_TYPES.includes(it?.type)?it.type:'other',count:Math.max(1,whole(it?.count,999)),description:String(it?.description??'').trim().slice(0,200)})).filter((it:any)=>it.name);
+      // v0.16.0: masterwork from the fine tier (2) up, magic from the rare tier (3) up; armour weight and zones pass through.
+      const quality=(it:any)=>({masterwork:it.masterwork===true&&tier>=2,magic:it.magic===true&&tier>=3});
+      const combat=(it:any)=>it?.type==='entry'?{...quality(it),...(it.use==='finesse'||it.use==='force'?{use:it.use}:{})}:it?.type==='weapon'?{...quality(it),...(['one-handed','two-handed','shield','parrying','ammunition'].includes(it.grip)?{grip:it.grip}:{})}
+        :it?.type==='armor'?{...quality(it),...(it.weight==='light'||it.weight==='heavy'?{weight:it.weight}:{}),...(Array.isArray(it.covers)?{covers:it.covers.slice(0,6).map((z:any)=>String(z).slice(0,12))}:{})}:{};
+      const items=result.items.slice(0,8).map((it:any)=>({name:String(it?.name??'').trim().slice(0,80),type:ITEM_TYPE_IDS.includes(it?.type)?it.type:'other',...(Array.isArray(it?.treats)?{treats:it.treats.filter((t:any)=>['wounds','poison','sickness'].includes(t))}:{}),count:Math.max(1,whole(it?.count,999)),description:String(it?.description??'').trim().slice(0,200),...combat(it)})).filter((it:any)=>it.name);
       loot={items,coins:{gold:whole(result.coins?.gold,999),silver:whole(result.coins?.silver,999),copper:whole(result.coins?.copper,999)}};
     }
     visitRecord().loot={...visitRecord().loot,[s.uid]:loot};await save();
@@ -1810,11 +2090,6 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     await toast(poison?'A needle in the door pricks you: poisoned.':'A trap on the door springs: you are wounded.','warning');
     await harm(poison?'poisoned':'wounded',poison?'A poison needle on a door.':'A trap on a door.');
   }
-  async function noise(from:string){
-    const px=state.active.x,py=state.active.y,foe=spotsOf(state.active.level).filter(t=>liveFoe(t)&&t.kind!=='hazard'&&Math.max(Math.abs(t.x-px),Math.abs(t.y-py))<=10).sort((a,b)=>Math.hypot(a.x-px,a.y-py)-Math.hypot(b.x-px,b.y-py))[0];
-    const r=engine.rng(engine.hash(from+':noise:'+state.active.steps+':'+(state.active.extra??0)));
-    if(foe&&r()<1/3){await toast('The noise draws '+foe.name+'.','warning');await trigger(foe,false);}
-  }
   async function springTrap(s:Spot){
     mark('disarmed',s.uid);
     await toast(s.poison?'A needle trap pricks you: poisoned.':'A trap springs: you are wounded.','warning');
@@ -1826,7 +2101,7 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     if(id==='reset'&&flag('cheatReset')){
       delete state.visits[current.key];current.levels=current.levels.map(()=>null);
       const first=loadLevel(0);let start:any=null;first.grid.forEach((r:string,y:number)=>{const x=r.indexOf('E');if(x>=0&&!start)start=[x,y];});
-      state.active={...state.active,level:0,x:start[0],y:start[1],pending:null,avoided:[]};
+      state.active={...state.active,level:0,x:start[0],y:start[1],pending:null,avoided:[],pos:{},chase:[],near:[],stance:null,noise:null,stanceLock:null};
       computeView();remember();await save();await paintAll();log('Reset '+current.place.name+' (cheat).');await toast(current.place.name+' is reset.');return;
     }
     const pending=pendingSpot();
@@ -1838,23 +2113,26 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
       state.active={...state.active,pending:null};
       computeView();remember();await save();await paintAll();return;
     }
-    const s=spotHere(),dr=doorHere();
+    // v0.12.0: door, trap, chest and Search actions are turns; the encounters act after them.
+    const s=spotHere(),dr=doorHere(),turnBefore=turnOf();beginTurn();
+    const undo=()=>{state.active={...state.active,turn:turnBefore};};
     if(dr&&id.startsWith('door-')){
       const locked=dr.kind==='locked'&&!has('unlocked',dr.uid),armed=dr.trapped&&!has('disarmed',dr.uid);
       if(id==='door-open'&&!locked){spend(5);if(armed)await springDoorTrap(dr);mark('opened',dr.uid);}
       else if(id==='door-key'&&locked&&dr.key&&hasKey(dr.key)){spend(10);mark('unlocked',dr.uid);if(armed)await springDoorTrap(dr);mark('opened',dr.uid);await toast('The key turns. The door opens.');}
-      else if(id==='door-pick'&&locked){spend(60);if(await check('thievery','Pick the lock of a door.')){mark('unlocked',dr.uid);await toast('The lock gives.');}else await toast('The lock holds.');}
-      else if(id==='door-force'&&locked){spend(30);if(await check('athletics','Force a locked door.')){mark('unlocked',dr.uid);if(armed)await springDoorTrap(dr);mark('opened',dr.uid);await toast('The door bursts open.');}else await toast('The door holds.');await noise(dr.uid);}
-      else if(id==='door-disarm'&&armed){spend(60);if(await check('thievery','Disarm a trap on a door.')){mark('disarmed',dr.uid);await toast('You disarm the trap.');}else await springDoorTrap(dr);}
-      else{await paintAll();return;}
-      computeView();await passive();remember();await save();await paintAll();return;
+      else if(id==='door-pick'&&locked&&!bestTool('finesse')){undo();await toast(PICK_NEEDS,'warning');await paintAll();return;}
+      else if(id==='door-pick'&&locked){spend(60);if(await toolCheck('thievery','Pick the lock of a door.','finesse')){mark('unlocked',dr.uid);await toast('The lock gives.');}else await toast('The lock holds.');}
+      else if(id==='door-force'&&locked){spend(30);if(await toolCheck('athletics','Force a locked door.','force')){mark('unlocked',dr.uid);if(armed)await springDoorTrap(dr);mark('opened',dr.uid);await toast('The door bursts open.');}else await toast('The door holds.');makeNoise();}
+      else if(id==='door-disarm'&&armed){spend(60);if(await toolCheck('thievery','Disarm a trap on a door.','finesse')){mark('disarmed',dr.uid);await toast('You disarm the trap.');}else await springDoorTrap(dr);}
+      else{undo();await paintAll();return;}
+      computeView();await passive();await endTurn();computeView();remember();await save();await paintAll();return;
     }
     if(id==='trap-disarm'){
-      const t=trapNext();if(!t){await paintAll();return;}
+      const t=trapNext();if(!t){undo();await paintAll();return;}
       spend(60);
-      if(await check('thievery','Disarm a '+t.name.toLowerCase()+'.')){mark('disarmed',t.uid);await toast('You disarm the '+t.name.toLowerCase()+'.');}
+      if(await toolCheck('thievery','Disarm a '+t.name.toLowerCase()+'.','finesse')){mark('disarmed',t.uid);await toast('You disarm the '+t.name.toLowerCase()+'.');}
       else{mark('disarmed',t.uid);await toast('The '+t.name.toLowerCase()+' goes off!','warning');await harm(t.poison?'poisoned':'wounded','A '+t.name.toLowerCase()+' in '+current.place.name+'.');}
-      computeView();remember();await save();await paintAll();return;
+      await endTurn();computeView();remember();await save();await paintAll();return;
     }
     if(id==='search'){
       spend(60);
@@ -1873,31 +2151,31 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     }else if(s?.kind==='chest'){
       const locked=s.locked&&!has('unlocked',s.uid),armed=s.trapped&&!has('disarmed',s.uid);
       if(id==='chest-key'&&locked&&s.lockKey&&hasKey(s.lockKey)){spend(10);mark('unlocked',s.uid);await toast('The key turns. The '+s.name.toLowerCase()+' is unlocked.');}
-      else if(id==='pick'&&locked){spend(60);if(await check('thievery','Pick the lock of a chest.')){mark('unlocked',s.uid);await toast('The lock gives.');}else await toast('The lock holds.');}
+      else if(id==='pick'&&locked&&!bestTool('finesse')){undo();await toast(PICK_NEEDS,'warning');await paintAll();return;}
+      else if(id==='pick'&&locked){spend(60);if(await toolCheck('thievery','Pick the lock of a chest.','finesse')){mark('unlocked',s.uid);await toast('The lock gives.');}else await toast('The lock holds.');}
       else if(id==='force'&&locked){
         spend(30);
-        if(await check('athletics','Force a locked chest open.')){mark('unlocked',s.uid);if(armed)await springTrap(s);else await toast('You break the chest open.');}
+        if(await toolCheck('athletics','Force a locked chest open.','force')){mark('unlocked',s.uid);if(armed)await springTrap(s);else await toast('You break the chest open.');}
         else await toast('The chest holds.');
-        // Forcing is loud: one time in three the nearest foe within ten cells comes to see.
-        const px=state.active.x,py=state.active.y,foe=spotsOf(state.active.level).filter(t=>liveFoe(t)&&t.kind!=='hazard'&&Math.max(Math.abs(t.x-px),Math.abs(t.y-py))<=10).sort((a,b)=>Math.hypot(a.x-px,a.y-py)-Math.hypot(b.x-px,b.y-py))[0];
-        const r=engine.rng(engine.hash(s.uid+':noise:'+state.active.steps+':'+(state.active.extra??0)));
-        if(foe&&r()<1/3){await toast('The noise draws '+foe.name+'.','warning');await trigger(foe,false);}
+        // Forcing is loud (v0.12.0): the control radius is 4 steps larger for this turn, so encounters nearby notice.
+        makeNoise();
       }
-      else if(id==='disarm'&&armed){spend(60);if(await check('thievery','Disarm a trap on a chest.')){mark('disarmed',s.uid);await toast('You disarm the trap.');}else await springTrap(s);}
+      else if(id==='disarm'&&armed){spend(60);if(await toolCheck('thievery','Disarm a trap on a chest.','finesse')){mark('disarmed',s.uid);await toast('You disarm the trap.');}else await springTrap(s);}
       else if(id==='open'&&!locked){
         // Loot (v0.8.0): the first time opens it (springing an armed trap, taking a key); the contents come from one
         // on-demand request, or none when the seed says it is empty, and are kept for the visit. A review shows them
         // with Take all; leaving them there keeps them for the next Loot.
         if(!has('opened',s.uid)){spend(10);if(armed)await springTrap(s);mark('opened',s.uid);if(s.key&&!hasKey(s.key)){gainKey(s.key);await toast('You find a key in the '+s.name.toLowerCase()+'.');}log('Opened '+s.name.toLowerCase()+' ('+s.uid+').');}
-        computeView();remember();await save();await paintAll();
+        await endTurn();computeView();remember();await save();await paintAll();
+        if(state.active?.pending)return;
         let loot=lootOf(s);
         if(!loot){try{loot=await fillLoot(s);}catch(error){await toast('The '+s.name.toLowerCase()+' could not be searched: '+String((error as any)?.message??error).replace(/^Error:\s*/,''),'warning');return;}}
         if(!loot.items.length&&!coinTotal(loot.coins)){mark('looted',s.uid);await toast(s.key?'Apart from the key, the '+s.name.toLowerCase()+' is empty.':'The '+s.name.toLowerCase()+' is empty.');}
         else await openReview(s,loot);
       }
-      else{await paintAll();return;}
-    }else{await paintAll();return;}
-    computeView();remember();await save();await paintAll();
+      else{undo();await paintAll();return;}
+    }else{undo();await paintAll();return;}
+    await endTurn();computeView();remember();await save();await paintAll();
   }
   // The way out (v0.5.0): the fewest steps from here back to the entrance, across levels by their stairs. Flee runs it.
   function wayOut(){
@@ -1914,7 +2192,10 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     return state.active.steps;
   }
   // Leave on the way out (or anywhere with the Leave cheat); Flee everywhere else, so nobody is ever stuck inside.
-  const exitOf=()=>atEntrance()||flag('cheatLeave')?{kind:'leave',text:'Leave'}:{kind:'flee',text:'Flee'};
+  // v0.14.0 (Christian 2026-12-11): once the place is cleared, Leave works from anywhere too (not while an encounter
+  // waits): the walk back along the shortest way out takes its steps, and nothing is forgotten.
+  const leaveFree=()=>atEntrance()||flag('cheatLeave')||visitRecord().cleared===true&&!state.active?.pending;
+  const exitOf=()=>leaveFree()?{kind:'leave',text:'Leave'}:{kind:'flee',text:'Flee'};
   function traversalHere(){if(!current||!state.active)return undefined;const l=loadLevel(state.active.level);return tileAt(l,state.active.x,state.active.y);}
   // Tile art (v0.11.0, concept/dungeon-art.md): the keys of every cell come from the engine's artGrid (ground, walls,
   // features, rims, decor, lights, traversals) by the place's look; lootables, encounters, traps and doors go on top.
@@ -1939,6 +2220,33 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     if(s.boss)return 'encounter.boss';
     return s.stance==='friendly'?'encounter.friendly':s.stance==='neutral'?'encounter.neutral':s.kind==='people'?'encounter.group':'encounter.foe';
   }
+  // Explore (v0.13.0, Christian 2026-12-11): what EFD-Base hands to the story when the protagonist steps into the
+  // narrative from the Local Map: the place, the level, the spot, the light, and only what is in sight right now
+  // (encounters, lootables, found traps, closed doors, stairs and the way out, with their distance in metres).
+  const GROUND:Record<string,string>={'.':'a chamber',',':'a passage','o':'open ground','p':'a path','k':'a ship\'s deck','b':'a breach in a wall','E':'the way in and out'};
+  function sceneData(){
+    if(!current||!state.active)return null;
+    const l=loadLevel(state.active.level),px=state.active.x,py=state.active.y,c=cell(l,px,py);
+    const metres=(x:number,y:number)=>Math.round(Math.hypot(x-px,y-py)*2);
+    const inSight=(x:number,y:number)=>visible.has(y*l.W+x);
+    const sights:string[]=[];
+    for(const t of spotsOf(state.active.level)){
+      if(!inSight(t.x,t.y)||(t.x===px&&t.y===py&&t.kind!=='chest'))continue;
+      if(t.kind==='chest'){if(!has('looted',t.uid))sights.push(article(t.name).toLowerCase()+(has('opened',t.uid)?' (opened)':'')+', '+metres(t.x,t.y)+' m away');continue;}
+      if(t.kind==='trap'){if(armedTrap(t)&&has('found',t.uid))sights.push('a '+t.name.toLowerCase()+' you have spotted, '+metres(t.x,t.y)+' m away');continue;}
+      if(!liveFoe(t)||!seenFoe(t))continue;
+      sights.push(t.name+(t.boss?' (the master of this place)':'')+(t.stance?' ('+t.stance+')':chaseList().has(t.uid)?' (has noticed you)':' (has not noticed you)')+', '+metres(t.x,t.y)+' m away');
+    }
+    let doors=0;for(const d of doorsOf(state.active.level).sites)if(doorClosed(d)&&doorKnown(d)&&d.edges.some((e:string)=>e.split('|').some((q:string)=>{const [x,y]=q.split(',').map(Number);return inSight(x,y);})))doors++;
+    if(doors)sights.push(doors===1?'a closed door':doors+' closed doors');
+    for(const t of l.tiles)if(inSight(t.x,t.y))sights.push((t.kind==='stairs-down'?'stairs leading down':t.kind==='stairs-up'?'stairs leading up':'a way on ('+t.kind+')')+(t.x===px&&t.y===py?' right here':', '+metres(t.x,t.y)+' m away'));
+    if(state.active.level===0)l.grid.forEach((row:string,y:number)=>{const x=row.indexOf('E');if(x>=0&&inSight(x,y)&&!(x===px&&y===py))sights.push('the way out, '+metres(x,y)+' m away');});
+    const st=stanceOf(),dark=!litAt(l,px,py);
+    return {place:current.place.name,kind:current.place.kind??null,type:current.place.type,level:l.name,levelNumber:state.active.level+1,levels:current.spec.levels.length,
+      natural:!!l.natural,overground:!!l.overground,where:GROUND[c]??'the floor',
+      light:l.overground?(current.daylight?'open sky, daylight':'open sky, night'):dark?'dark':'lit',carryingLight:carrying(),darkvision:darkRange()>0,
+      ...(st?{moving:st.kind==='stealth'?'sneaking':'running'}:{}),cleared:visitRecord().cleared===true,inSight:sights.slice(0,12)};
+  }
   function frame(){
     if(!current||!state.active)return {type:'efd-dungeons/frame',protocol:1,active:false};
     const l=loadLevel(state.active.level),px=state.active.x,py=state.active.y,minX=px-(VIEW>>1),minY=py-(VIEW>>1),reveal=flag('cheatReveal'),cells:string[]=[];
@@ -1952,6 +2260,8 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     }
     const shut=shutEdges(state.active.level),spotList=spotsOf(state.active.level);
     const moves=state.active.pending?[]:[[0,-1],[1,0],[0,1],[-1,0]].filter(([dx,dy])=>walkable(cell(l,px+dx,py+dy))&&!shut.has(edgeKey(px,py,px+dx,py+dy))&&!spotList.some(s=>s.x===px+dx&&s.y===py+dy&&armedTrap(s)&&has('found',s.uid)));
+    // v0.12.0: running reaches every tile two steps away along a free way.
+    if(!state.active.pending&&stanceOf()?.kind==='run')for(const [dx,dy] of [[0,-2],[2,0],[0,2],[-2,0],[1,-1],[1,1],[-1,1],[-1,-1]])if(pathOf(dx,dy))moves.push([dx,dy]);
     // Door edges for EFD-Base: per window cell index the sides with a bar colour (wall colour while a hidden door is unfound).
     const sides:Record<number,[string,string][]>={};
     for(const dr of doorsOf(state.active.level).sites){
@@ -1985,9 +2295,14 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
       const keys=[...art[y][x]];for(const k of objects.get(idx)??[])if(v==='v'||k.startsWith('door.')||k.startsWith('loot.'))keys.push(k);
       artCells.push(keys.map(idOf));
     }
+    // v0.15.0 (EFD-Base Cheats): open = per window cell '1' where a teleport may land (teleportable), else '0'.
+    let open='';
+    for(let y=minY;y<minY+VIEW;y++)for(let x=minX;x<minX+VIEW;x++)open+=teleportable(x,y)?'1':'0';
     const t=traversalHere();
-    return {type:'efd-dungeons/frame',protocol:1,active:true,art:{keys:keyList,cells:artCells},vis,place:current.place.name,level:state.active.level,levelKey:current.key+':'+current.spec.seed+':'+state.active.level,
-      x:px,y:py,minX,minY,size:VIEW,cells,moves,stairs:t&&!state.active.pending?{kind:t.kind,text:t.kind==='stairs-up'?'Go up':'Go down'}:null,sides,keys:visitRecord().keys.length,light:{available:lightItem,on:lightOn},cleared:visitRecord().cleared===true,actions:actions(),pending:state.active.pending?{name:pendingSpot()?.name??''}:null,canLeave:atEntrance()||flag('cheatLeave'),exit:exitOf(),info:infoText(),minutes:minutesSpent()};
+    return {type:'efd-dungeons/frame',protocol:1,active:true,art:{keys:keyList,cells:artCells},vis,open,place:current.place.name,level:state.active.level,levelKey:current.key+':'+current.spec.seed+':'+state.active.level,
+      x:px,y:py,minX,minY,size:VIEW,cells,moves,stairs:t&&!state.active.pending?{kind:t.kind,text:t.kind==='stairs-up'?'Go up':'Go down'}:null,sides,keys:visitRecord().keys.length,light:{available:lightItem,on:lightOn},
+      stance:{stealth:stanceOf()?.kind==='stealth',run:stanceOf()?.kind==='run',locked:stanceLocked()||!!state.active.pending},
+      scene:state.active.pending?null:sceneData(),cleared:visitRecord().cleared===true,actions:actions(),pending:state.active.pending?{name:pendingSpot()?.name??''}:null,canLeave:leaveFree(),exit:exitOf(),camp:campState(),info:infoText(),minutes:minutesSpent()};
   }
   async function sendFrame(target=baseId){
     if(!target)return;
@@ -1995,33 +2310,121 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
   }
   async function paintAll(){await sendFrame();}
   let busy=false;
+  // Time (v0.13.1, Christian 2026-12-11: the clock stood still while walking): every whole minute spent inside goes to
+  // EFD-Base at once (efd-dungeons/time), so the clock, the light outside and an Explore scene follow the visit;
+  // Leave and Flee report only the rest.
+  // Not awaited inside the busy lock: the next command must never find the dungeon busy after its frame went out.
+  function reportTime(){
+    if(!current||!state.active)return;
+    const spent=minutesSpent(),told=Number.isInteger(state.active.reported)?state.active.reported:0;
+    if(spent<=told)return;
+    state.active={...state.active,reported:spent};void save().catch(error=>log('Time report: '+String(error)));
+    void Promise.resolve(host.messaging.broadcast({type:'efd-dungeons/time',protocol:1,place:current.place.name,minutes:spent-told},BASE_CHANNEL)).catch(error=>log('Time report: '+String(error)));
+  }
   async function run(work:()=>Promise<any>){
     if(busy)return;busy=true;
-    try{await work();}catch(error){log(String(error));try{await host.ui.toast('Dungeon: '+String((error as any)?.message??error),{type:'warning'});}catch{}}
+    try{await work();reportTime();}catch(error){log(String(error));try{await host.ui.toast('Dungeon: '+String((error as any)?.message??error),{type:'warning'});}catch{}}
     finally{busy=false;}
   }
 
+  // ---------- Camping (v0.14.0, Christian 2026-12-11) ----------
+  // EFD-Base's Camp row works inside too (Enter, Wait, Sleep). EFD-Base owns the clock and the rest; this script only
+  // says whether and when a foe finds the camp: only the encounters of this level that roam (live, seen or not hidden,
+  // not hazards, not the boss, who keeps to its lair), and only those that can walk here (no closed door between). Per
+  // hour each one finds the camp by Camp encounter chance, times reach / its walking steps (reach = twice the control
+  // radius, at most 1), so a camp far from everyone is quieter; once every roaming foe here is beaten, nothing comes.
+  // Not while an encounter waits or something hunts the protagonist. The foe stands next to the camp and the encounter
+  // waits like any other (Defeated / Avoided); camp minutes are not dungeon steps (EFD-Base moves the clock itself).
+  function campState(){
+    if(!current||!state.active)return {ok:false};
+    const why=state.active.pending?'An encounter waits.':chaseList().size?'Something is hunting you.':'';
+    return why?{ok:false,why}:{ok:true};
+  }
+  function campRoamers(){
+    const l=loadLevel(state.active.level),dist=stepsFromMe(4096),reach=2*settings.controlRadius,out:{s:Spot;w:number}[]=[];
+    for(const s of spotsOf(state.active.level)){
+      if(!movable(s)||!seenFoe(s)||s.boss)continue;
+      const d=dist.get(s.y*l.W+s.x);if(d===undefined)continue;
+      out.push({s,w:Math.min(1,reach/Math.max(1,d))});
+    }
+    return out;
+  }
+  const chance=()=>(host.random.int(1,1000000)-1)/1000000;
+  async function camp(data:any){
+    if(!current||!state.active)throw new Error('Not in a dungeon.');
+    const st=campState();if(!st.ok)throw new Error(st.why??'You cannot camp here now.');
+    const minutes=Math.round(Number(data.minutes));if(!Number.isInteger(minutes)||minutes<1||minutes>1440)throw new Error('Camp takes 1 to 1440 minutes.');
+    const hours=Array.isArray(data.hours)?data.hours:[];
+    const roamers=campRoamers(),c=settings.campChance/100;
+    let hit:{s:Spot;minute:number;hour:number}|undefined;
+    for(let h=0;h*60<minutes&&!hit&&roamers.length&&c>0;h++){
+      const len=Math.min(60,minutes-h*60),p=(1-roamers.reduce((q,r)=>q*(1-c*r.w),1))*len/60;
+      if(chance()>=p)continue;
+      let x=chance()*roamers.reduce((a,r)=>a+r.w,0),s=roamers[roamers.length-1].s;
+      for(const r of roamers){x-=r.w;if(x<0){s=r.s;break;}}
+      hit={s,minute:h*60+Math.max(1,Math.ceil(chance()*len)),hour:h};
+    }
+    const used=hit?hit.minute:minutes;
+    // Camping ends Stealth or Run; nobody noticed anybody meanwhile.
+    state.active={...state.active,camped:(Number.isInteger(state.active.camped)?state.active.camped:0)+used,stance:null,near:[],noise:null};
+    let encounter:any=null;
+    if(hit){
+      const l=loadLevel(state.active.level),shut=shutEdges(state.active.level),px=state.active.x,py=state.active.y,blocked=occupied(hit.s);
+      const next=DIRS.map(([dx,dy])=>[px+dx,py+dy]).filter(([x,y])=>walkable(cell(l,x,y))&&!shut.has(edgeKey(px,py,x,y))&&!blocked.has(y*l.W+x)&&cell(l,x,y)!=='E'&&!/[0-9]/.test(cell(l,x,y)));
+      if(next.length){const [x,y]=next[0];setPos(hit.s,x,y);}
+      const hour=plain(hours[hit.hour])?hours[hit.hour]:{};
+      const watch=plain(hour.watch)?(hour.watch.protagonist===true?{protagonist:true}:typeof hour.watch.by==='string'?{by:hour.watch.by.slice(0,120)}:undefined):undefined;
+      encounter=await trigger(hit.s,false,false,{asleep:hour.asleep===true,...(watch?{watch}:{})});
+    }else await save();
+    log((data.kind==='sleep'?'Slept':'Waited')+' in '+current.place.name+' for '+used+' minutes'+(hit?' until '+hit.s.name+' found the camp':'')+' ('+roamers.length+' roaming foe(s) on this level).');
+    return {minutes:used,encounter};
+  }
+
   // ---------- Walking ----------
+  // One tile, or two while running (v0.12.0); then the encounters' turn.
   async function step(dx:number,dy:number){
     if(!current||!state.active){await paintAll();return;}
-    if(Math.abs(dx)+Math.abs(dy)!==1){await paintAll();return;}
     if(state.active.pending){await paintAll();return;}
-    const l=loadLevel(state.active.level),x=state.active.x+dx,y=state.active.y+dy;
-    if(!walkable(cell(l,x,y))){await paintAll();return;}
-    // v0.7.0: a closed door blocks the step (open it from the panel); a spotted trap blocks its cell until disarmed.
-    if(shutEdges(state.active.level).has(edgeKey(state.active.x,state.active.y,x,y))){await paintAll();return;}
+    const len=Math.abs(dx)+Math.abs(dy);
+    if(!(len===1||len===2&&stanceOf()?.kind==='run')){await paintAll();return;}
+    const path=pathOf(dx,dy);if(!path){await paintAll();return;}
+    beginTurn();
+    for(const [sx,sy] of path)if(await stepOnce(sx,sy)!=='moved')break;
+    await endTurn();computeView();remember();await save();await paintAll();
+  }
+  // One tile: a hidden trap springs (the move stops there), an encounter on the tile starts (hidden and not found: an
+  // ambush), else the protagonist moves and passive Perception looks around.
+  async function stepOnce(dx:number,dy:number):Promise<'moved'|'stop'>{
+    const x=state.active.x+dx,y=state.active.y+dy;
     const trap=spotsOf(state.active.level).find(s=>s.x===x&&s.y===y&&armedTrap(s));
-    if(trap&&has('found',trap.uid)){await paintAll();return;}
     if(trap){
       state.active={...state.active,x,y,steps:state.active.steps+1};mark('found',trap.uid);mark('disarmed',trap.uid);
-      await toast('You set off a '+trap.name.toLowerCase()+'!','warning');await harm(trap.poison?'poisoned':'wounded','A '+trap.name.toLowerCase()+' in '+current.place.name+'.');
-      computeView();await passive();remember();await save();await paintAll();return;
+      await toast('You set off a '+trap.name.toLowerCase()+'!','warning');await harm(trap.poison?'poisoned':'wounded','A '+trap.name.toLowerCase()+' in '+current!.place.name+'.');
+      computeView();await passive();return 'stop';
     }
-    // An encounter on the next cell: the step meets it there (hidden and not found: an ambush) and the visit waits.
     const foe=spotsOf(state.active.level).find(s=>s.x===x&&s.y===y&&liveFoe(s));
-    if(foe){state.active={...state.active,steps:state.active.steps+1};await trigger(foe,!!foe.hidden&&!has('found',foe.uid));computeView();remember();await save();await paintAll();return;}
+    if(foe){state.active={...state.active,steps:state.active.steps+1};await trigger(foe,!!foe.hidden&&!has('found',foe.uid));return 'stop';}
     state.active={...state.active,x,y,steps:state.active.steps+1};
-    computeView();await passive();remember();await save();await paintAll();
+    computeView();await passive();return 'moved';
+  }
+  // ---------- Teleport (v0.15.0, Christian 2026-12-11) ----------
+  // With EFD-Base's Cheats on, a click on a Local Map tile outside the moves asks "Teleport to: X,Y". A teleport lands
+  // only on a known floor tile of this level (seen, in sight or shown by the reveal cheat) without a live foe or an
+  // armed trap, never while an encounter waits. It is not a turn: no steps (so no time), foes stay where they are, no
+  // passive Perception; hunters lose the protagonist (as on the stairs).
+  function teleportable(x:number,y:number){
+    if(!current||!state.active||state.active.pending)return false;
+    const l=loadLevel(state.active.level);
+    if(x<0||y<0||x>=l.W||y>=l.H||x===state.active.x&&y===state.active.y)return false;
+    const idx=y*l.W+x;if(!(visible.has(idx)||l.seen[idx]||flag('cheatReveal'))||!walkable(cell(l,x,y)))return false;
+    return !spotsOf(state.active.level).some(s=>s.x===x&&s.y===y&&(liveFoe(s)||armedTrap(s)));
+  }
+  async function teleport(x:number,y:number){
+    if(!current||!state.active){await paintAll();return;}
+    if(!teleportable(x,y)){await paintAll();return;}
+    state.active={...state.active,x,y,chase:[],near:[]};
+    log('Teleported to '+x+','+y+' on '+loadLevel(state.active.level).name+'.');
+    computeView();remember();await save();await paintAll();
   }
   async function takeTraversal(){
     if(!current||!state.active){await paintAll();return;}
@@ -2030,14 +2433,19 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     if(t.to?.map){await leave();return;}
     const index=current.spec.levels.findIndex((l:any)=>l.id===t.to?.level);if(index<0)throw new Error('These stairs lead nowhere.');
     const target=loadLevel(index),there=target.tiles.find((u:any)=>u.id===t.to.id);if(!there)throw new Error('The other end of these stairs is missing.');
-    state.active={...state.active,level:index,x:there.x,y:there.y,steps:state.active.steps+1};
-    computeView();remember();await save();await paintAll();
+    // v0.12.0: the stairs are a turn; hunters on the level left behind lose the protagonist.
+    beginTurn();
+    state.active={...state.active,level:index,x:there.x,y:there.y,steps:state.active.steps+1,chase:[],near:[]};
+    computeView();await endTurn();computeView();remember();await save();await paintAll();
   }
   async function leave(fled?:{steps:number}){
     if(!current||!state.active){await paintAll();return;}
-    if(!fled&&!atEntrance()&&!flag('cheatLeave')){await paintAll();return;}
+    if(!fled&&!leaveFree()){await paintAll();return;}
     if(fled)state.active={...state.active,steps:state.active.steps+fled.steps,pending:null};
-    const minutes=minutesSpent(),place=current.place.name;
+    // v0.14.0: Leave from a cleared place walks the way out (the Leave cheat still leaves at once).
+    let walked=0;
+    if(!fled&&!atEntrance()&&!flag('cheatLeave')){walked=wayOut();state.active={...state.active,steps:state.active.steps+walked};}
+    const total=minutesSpent(),told=Number.isInteger(state.active.reported)?state.active.reported:0,minutes=Math.max(0,total-told),place=current.place.name;
     remember();
     // Fleeing costs the progress (Christian 2026-12-08): the place forgets what was mapped, and foes beaten there come
     // back (defeated is cleared; the encounters use it from a later version). What was looted stays looted (looted is
@@ -2045,11 +2453,12 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     // (v0.9.0) Beaten bosses stay beaten; the time of leaving starts the restock wait.
     const visit=visitRecord();
     if(fled){visit.seen={};restock();visit.fled=(Number.isInteger(visit.fled)?visit.fled:0)+1;}
-    if(Number.isFinite(current.enteredAt))visit.leftAt=current.enteredAt+minutes;
+    if(Number.isFinite(current.enteredAt))visit.leftAt=current.enteredAt+total+(Number.isInteger(state.active.camped)?state.active.camped:0);
     state.active=null;await save();current=null;visible=new Set();
     await sendFrame();
-    try{await host.messaging.broadcast({type:'efd-dungeons/left',protocol:1,place,minutes,...(fled?{fled:true,wayOut:fled.steps}:{})},BASE_CHANNEL);}catch(error){log('Leave report: '+String(error));}
-    log((fled?'Fled ':'Left ')+place+' after '+minutes+' minutes'+(fled?' ('+fled.steps+' steps back to the way out)':'')+'.');
+    try{await host.messaging.broadcast({type:'efd-dungeons/left',protocol:1,place,minutes,total,...(fled?{fled:true,wayOut:fled.steps}:{}),...(walked?{walked}:{})},BASE_CHANNEL);}catch(error){log('Leave report: '+String(error));}
+    log((fled?'Fled ':'Left ')+place+' after '+total+' minutes'+(fled?' ('+fled.steps+' steps back to the way out)':walked?' (walked '+walked+' steps back out of the cleared place)':'')+'.');
+    if(walked)await toast(place+' is cleared: you walk back out ('+walked+' steps).');
   }
   // Flee (v0.5.0, Christian 2026-12-08): leave from anywhere; the run back along the way out takes its steps, and the
   // place forgets what was mapped (see leave).
@@ -2105,7 +2514,10 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     if(message?.channel===DATA_CHANNEL){dataMessage(message);return;}
     if(message?.channel===INVENTORY_CHANNEL){const d=message.data;if(d?.type==='efd-inventory/received'&&typeof d.requestId==='string')inventoryWaiters.get(d.requestId)?.(d);
       // EFD-Inventory status (v0.9.0): whether the protagonist has a light.
-      if(d?.type==='efd-inventory/status'){const has=d.light===true;if(has!==lightItem){lightItem=has;if(current&&state.active)void run(async()=>{computeView();remember();await paintAll();});}}
+      if(d?.type==='efd-inventory/damage-tool-result'&&typeof d.requestId==='string')inventoryReplies.get(d.requestId)?.(d);
+      if(d?.type==='efd-inventory/status'){const has=d.light===true;if(has!==lightItem){lightItem=has;if(current&&state.active)void run(async()=>{computeView();remember();await paintAll();});}
+        // v0.21.0: entry tools change the door and chest buttons.
+        const tools=readEntryTools(d.entryTools);if(JSON.stringify(tools)!==JSON.stringify(entryTools)){entryTools=tools;if(current&&state.active)void run(()=>paintAll());}}
       return;}
     if(message?.channel===CHARACTER_CHANNEL){const d=message.data;if(d?.type==='efd-character/check-result'&&typeof d.requestId==='string')checkWaiters.get(d.requestId)?.(d);
       if(d?.type==='efd-character/status'){const has=d.darkvision===true;if(has!==raceDarkvision){raceDarkvision=has;if(current&&state.active)void run(async()=>{computeView();remember();await paintAll();});}}
@@ -2123,12 +2535,21 @@ function artGrid(grid:string[],{look='stone',natural=false,seed=1,tiles={} as Re
     // The Local Map in EFD-Base (v0.4.0): a frame on request, a step to a neighbour, the stairs here, Leave.
     if(data.type==='efd-dungeons/frame-request'){baseId=sender;void run(async()=>{await restore(typeof data.daylight==='boolean'?data.daylight:undefined);await sendFrame(sender);});return;}
     if(data.type==='efd-dungeons/step'&&Number.isInteger(data.dx)&&Number.isInteger(data.dy)){baseId=sender;void run(()=>step(data.dx,data.dy));return;}
+    if(data.type==='efd-dungeons/teleport'&&Number.isInteger(data.x)&&Number.isInteger(data.y)){baseId=sender;void run(()=>teleport(data.x,data.y));return;}
     if(data.type==='efd-dungeons/stairs'){baseId=sender;void run(takeTraversal);return;}
     if(data.type==='efd-dungeons/leave'){baseId=sender;void run(()=>leave());return;}
     if(data.type==='efd-dungeons/flee'){baseId=sender;void run(flee);return;}
+    // v0.14.0: Wait or Sleep from EFD-Base's Camp row -> efd-dungeons/camped {ok, minutes, encounter|null, error}.
+    if(data.type==='efd-dungeons/camp'&&typeof data.requestId==='string'&&data.requestId.length<=100){
+      baseId=sender;
+      const reply=(packet:any)=>Promise.resolve(host.messaging.send(sender,{type:'efd-dungeons/camped',protocol:1,requestId:data.requestId,...packet},CHANNEL)).catch((error:any)=>log('Camp reply: '+String(error)));
+      void (async()=>{if(busy)throw new Error('The dungeon is busy.');busy=true;try{await restore();return await camp(data);}finally{busy=false;}})().then(async(result:any)=>{await reply({ok:true,...result});await sendFrame(sender);},error=>{log('Camp: '+String(error));return reply({ok:false,error:String((error as any)?.message??error)});});
+      return;
+    }
+    if(data.type==='efd-dungeons/stance'&&typeof data.kind==='string'&&typeof data.on==='boolean'){baseId=sender;void run(()=>setStance(data.kind,data.on));return;}
     if(data.type==='efd-dungeons/light'&&typeof data.on==='boolean'){baseId=sender;lightOn=data.on;void run(async()=>{if(current&&state.active){computeView();remember();}await paintAll();});return;}
     // Inspect (for tests and debugging): the encounters and chests of the active level with what happened to them.
-    if(data.type==='efd-dungeons/inspect'){void run(async()=>{await restore();const spots=current&&state.active?spotsOf(state.active.level).map(t=>({...t,defeated:has('defeated',t.uid),looted:has('looted',t.uid),found:has('found',t.uid),disarmed:has('disarmed',t.uid)})):[];const doors=current&&state.active?doorsOf(state.active.level).sites.map((d:any)=>({uid:d.uid,kind:d.kind,edges:d.edges,trapped:!!d.trapped,keyUid:d.key,opened:has('opened',d.uid),unlocked:has('unlocked',d.uid),found:has('found',d.uid),trapFound:has('found',d.uid+':trap'),disarmed:has('disarmed',d.uid)})):[];await host.messaging.send(sender,{type:'efd-dungeons/inspected',protocol:1,spots,doors,keys:current?visitRecord().keys:[],at:state.active?{level:state.active.level,x:state.active.x,y:state.active.y}:null},CHANNEL);});return;}
+    if(data.type==='efd-dungeons/inspect'){void run(async()=>{await restore();const spots=current&&state.active?spotsOf(state.active.level).map(t=>({...t,defeated:has('defeated',t.uid),looted:has('looted',t.uid),found:has('found',t.uid),disarmed:has('disarmed',t.uid)})):[];const doors=current&&state.active?doorsOf(state.active.level).sites.map((d:any)=>({uid:d.uid,kind:d.kind,edges:d.edges,trapped:!!d.trapped,keyUid:d.key,opened:has('opened',d.uid),unlocked:has('unlocked',d.uid),found:has('found',d.uid),trapFound:has('found',d.uid+':trap'),disarmed:has('disarmed',d.uid)})):[];await host.messaging.send(sender,{type:'efd-dungeons/inspected',protocol:1,spots,doors,keys:current?visitRecord().keys:[],at:state.active?{level:state.active.level,x:state.active.x,y:state.active.y,turn:turnOf(),chase:[...chaseList()],near:state.active.near??[],stance:stanceOf()}:null},CHANNEL);});return;}
     if(data.type==='efd-dungeons/action'&&typeof data.id==='string'&&data.id.length<=20){baseId=sender;void run(()=>act(data.id));return;}
   });
 

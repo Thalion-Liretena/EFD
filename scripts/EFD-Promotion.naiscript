@@ -2,12 +2,12 @@
 compatibilityVersion: naiscript-1.0
 id: 5b0c8e2a-3f4d-4a61-9b7e-2d8c1f6a9e30
 name: EFD-Promotion
-version: 0.1.0
+version: 0.1.1
 author: EFD
 description: Promotes people and places from the story into Lorebook sheets with the templates of EFD Suite, from the right-click menu or for EFD-Relationships; requires EFD-Core v0.30.0.
 memoryLimit: 32
 ---*/
-/* EFD-Promotion v0.1.0 - promotes people and places from the story into Lorebook sheets, with the templates of EFD Suite. Requires EFD-Core v0.30.0. */
+/* EFD-Promotion v0.1.1 - promotes people and places from the story into Lorebook sheets, with the templates of EFD Suite. Requires EFD-Core v0.30.0. */
 // BEGIN CORE CLIENT
 /* EFD-Core client helper. Include this file in a module, not as a standalone script. */
 // BEGIN CORE TRANSPORT
@@ -65,6 +65,7 @@ function efdCoreTransport(api: any, receive: (sender: string, packet: any) => vo
 function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:any)=>void}={}){
   let peer:string|undefined,instance:string|undefined,connecting:Promise<void>|undefined,closed=false;
   let registration:any;
+  let decisionHandlers:{choose?:(event:any)=>any;dropped?:(event:any)=>any}={};
   const pending=new Map<string,any>(),buttons=new Map<string,any>(),subscribers=new Map<string,any>(),seen=new Set<string>(),listeners=new Map<string,Set<(data:any)=>any>>();
   const report=(error:any)=>{try{options.onError?.(error);}catch{api.log('EFD-Core client error handler failed.');}};
   const transport=efdCoreTransport(api,(sender,p)=>{void receive(sender,p).catch(report);});
@@ -147,6 +148,12 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       }catch(e){error=String(e);report(e);}
       await request('script.settings.result',{invocationId:p.data.invocationId,...(error?{error}:{result})});return;
     }
+    if(p.event==='decision.choose'||p.event==='decision.dropped'){
+      // Core 0.37.0 decisions: what a choice or a drop means is up to the script (onDecision handlers).
+      let error:string|undefined;
+      try{const {invocationId,...data}=p.data??{};const fn=p.event==='decision.choose'?decisionHandlers.choose:decisionHandlers.dropped;if(typeof fn==='function')await fn(data);}catch(e){error=String(e);report(e);}
+      await request('script.settings.result',{invocationId:p.data?.invocationId,...(error?{error}:{result:{}})});return;
+    }
     if(typeof p.event==='string'&&p.event.startsWith('generation.')){
       for(const fn of listeners.get(p.event)??[])try{await fn(p.data);}catch(e){report(e);}
       return;
@@ -185,6 +192,14 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
     updateView:(viewId:string,pageId:string,elements:any[])=>request('script.view.update',{viewId,pageId,elements}),
     contribute:(continuityId:string,contribution:{entries?:any[];authorsNote?:string})=>request('context.contribute',{continuityId,...contribution}),
     preferences:()=>request('preferences.get'),
+    // Decisions (Core 0.37.0): a movable window with a statement and buttons; one option may postpone it to a panel alert button.
+    // spec {decisionId,title,text,options:[{optionId,text,iconId?,postpone?}],window?:{width,height,x,y},data?}
+    openDecision:(spec:any)=>request('decision.open',spec),
+    resolveDecision:(decisionId:string)=>request('decision.resolve',{decisionId}),
+    clearDecisions:(reason?:string,options:{own?:boolean}={})=>request('decision.clear',{...(reason!==undefined?{reason}:{}),...(options.own?{own:true}:{})}),
+    listDecisions:()=>request('decision.list'),
+    // choose({decisionId,optionId,data}) after a resolving button; dropped({decisionId,reason,data}) after decision.clear.
+    onDecision:(handlers:{choose?:(event:any)=>any;dropped?:(event:any)=>any})=>{decisionHandlers={...handlers};},
     on:(eventName:string,handler:(data:any)=>any)=>{if(!listeners.has(eventName))listeners.set(eventName,new Set());listeners.get(eventName)!.add(handler);return ()=>listeners.get(eventName)?.delete(handler);},
     updateSettings:async(settings:any)=>{if(!registration)throw new Error('Script is not registered.');await request('script.settings.update',{settings});registration.spec.settings=JSON.parse(JSON.stringify(settings));},
     unregisterScript:async()=>{await request('script.unregister');registration=undefined;buttons.clear();},
@@ -230,7 +245,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
 // END CORE CLIENT
 (async()=>{
   const host=api.v1;
-  const VERSION='0.1.0',KEY='efd-promotion-v1',CHANNEL='efd-promotion-v1',VIEW='promote',TOAST='efd-promotion';
+  const VERSION='0.1.1',KEY='efd-promotion-v1',CHANNEL='efd-promotion-v1',VIEW='promote',TOAST='efd-promotion';
   const LIMITS={title:40,template:120,target:80,configs:12,name:120,keys:10,key:80,text:20000,subject:6000,story:6000,notes:2000};
   // A configuration names the Suite template the AI fills and the category the new sheet goes into.
   const DEFAULTS=[
@@ -324,7 +339,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       const template=await templateText(config.template);
       await host.ui.toast('Writing the '+config.title.toLowerCase()+' sheet…',{id:TOAST,type:'info',autoClose:false});
       const answer=parseAnswer(await core.analyze(INSTRUCTIONS,{subject:subject.slice(0,LIMITS.subject),notes:notes.slice(0,LIMITS.notes),recentStory:story||await recentStory(),template},{waiting:true}));
-      draft={configId:config.id,title:config.title,target:config.target,name:answer.name,keys:answer.name,text:answer.text,requester};
+      draft={configId:config.id,title:config.title,target:config.target,name:answer.name,keys:answer.name,text:bracketSpace(answer.text),requester};
       draft.duplicate=await duplicateOf(draft.name,[]);revision++;
       await host.ui.toast('Check the sheet and create it.',{id:TOAST,type:'info',autoClose:3000});
       await closing;
@@ -342,6 +357,8 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
       await promote(config,subject,'','');
     }catch(error){await host.ui.toast('Promotion failed: '+errorText(error),{id:TOAST,type:'error',autoClose:10000});}
   }
+  // Lorebook rule: an opening bracket is always followed by a space or a line break ("[ Character: Name").
+  const bracketSpace=(v:string)=>v.replace(/\[(?=[^ \r\n])/g,'[ ');
   const keyList=(v:string)=>[...new Set(v.split(',').map(k=>k.trim().slice(0,LIMITS.key)).filter(Boolean))].slice(0,LIMITS.keys);
   // The window closes after Core has finished the button action; a new promotion waits for that close before it opens.
   let closing:Promise<void>=Promise.resolve();
@@ -352,7 +369,7 @@ function createEfdCoreClient(api:any,options:{timeoutMs?:number;onError?:(error:
   }
   async function create(){
     const d=draft;if(!d)return;
-    const name=d.name.trim(),text=d.text.trim(),keys=keyList(d.keys);
+    const name=d.name.trim(),text=bracketSpace(d.text.trim()),keys=keyList(d.keys);
     if(!name)throw new Error('Give the sheet a name.');
     if(!text)throw new Error('The sheet text is empty.');
     const category=await core.request('lorebook.category.ensure',{name:d.target});
